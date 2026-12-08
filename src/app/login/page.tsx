@@ -141,7 +141,7 @@ export default function LoginPage() {
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center mb-8"
         >
-          <Mascot mood="wave" size={72} interactive={false} className="mb-3" />
+          <Mascot mood="wave" size={72} className="mb-3" />
           <h1 className="text-2xl font-bold" style={{ color: "var(--ink)" }}>
             {mode === "signup" ? "Créer un compte" : "Connexion"}
           </h1>

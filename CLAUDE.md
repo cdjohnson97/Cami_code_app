@@ -495,6 +495,15 @@ sont validés par `ObjectId.isValid` avant `new ObjectId()` (sinon 500). Collect
   visière blanche.
 - **Écran de lancement** : la mascotte et la barre de progression seulement, sans texte
   (`aria-label="Chargement de KyaCode"` pour les lecteurs d'écran).
+- **Gestes de Kya (2026-12-09)** : deux humeurs en plus, `clap` (applaudit, yeux plissés, grand
+  sourire) et `crossed` (bras croisés, regard ailleurs, moue, pied qui tape), en 3D comme en SVG.
+  Dans le SVG, ces deux poses masquent les bras latéraux et dessinent des bras **devant** le corps,
+  avec un contour blanc (sinon ils se confondent avec le corps). `Mascot` gère une humeur
+  temporaire (`reaction`) qui passe devant `mood` : toucher Kya = saut + salut + bulle ; 5 touches
+  rapides = bras croisés (« Hé, ça chatouille ! »). Prop `lively` (Kya de l'accueil seulement) :
+  toutes les 6 à 11 s, geste spontané (applaudir, bras croisés, salut, saut) si l'humeur est calme,
+  désactivé en mouvement réduit. La fenêtre « Partie terminée » applaudit. Le nom s'écrit
+  **KyaCode** (avec un y), la mascotte **Kya**.
 
 ## Mise en page mobile
 

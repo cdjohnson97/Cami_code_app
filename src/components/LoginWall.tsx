@@ -16,7 +16,7 @@ export function LoginWall({ chapterTitle }: { chapterTitle: string }) {
       className="flex flex-col items-center text-center max-w-[54ch] mx-auto my-12 px-8 py-9 rounded-(--radius) border"
       style={{ background: "var(--paper)", borderColor: "var(--line)", boxShadow: "var(--shadow)" }}
     >
-      <Mascot mood="wave" size={80} interactive={false} className="mb-2.5" />
+      <Mascot mood="wave" size={80} className="mb-2.5" />
       <span className="font-mono text-xs uppercase tracking-wide mb-2.5" style={{ color: "var(--accent)" }}>🔐 Connexion requise</span>
       {/*   = non-breaking space: French quotes stay glued to the title. */}
       <h2 className="text-xl mb-2.5">Pour continuer vers «{" "}{chapterTitle}{" "}», connecte-toi</h2>

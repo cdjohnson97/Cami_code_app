@@ -21,7 +21,7 @@ export function CertificatePage() {
   if (!finished) {
     return (
       <div className="flex flex-col items-center text-center max-w-[52ch] mx-auto my-16 px-8 py-9 rounded-(--radius) border" style={{ background: "var(--paper)", borderColor: "var(--line)", boxShadow: "var(--shadow)" }}>
-        <Mascot mood="think" size={76} interactive={false} className="mb-2.5" />
+        <Mascot mood="think" size={76} className="mb-2.5" />
         <span className="font-mono text-xs uppercase tracking-wide mb-2.5" style={{ color: "var(--ink-faint)" }}>🔒 Pas encore débloqué</span>
         <h2 className="text-xl mb-2.5">Termine le parcours pour l&apos;obtenir</h2>
         <p className="text-[14.5px] leading-relaxed mb-5" style={{ color: "var(--ink-soft)" }}>

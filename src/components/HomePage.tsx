@@ -74,7 +74,7 @@ export function HomePage() {
               animate={{ rotate: [0, -4, 4, -2, 0] }}
               transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 3, ease: "easeInOut", delay: 0.6 }}
             >
-              <Mascot mood={heroMood} size={140} />
+              <Mascot mood={heroMood} size={140} lively />
             </motion.div>
           </motion.div>
           <motion.div

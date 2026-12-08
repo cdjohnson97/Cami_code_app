@@ -18,6 +18,8 @@ const MOUTHS: Record<MascotMood, string> = {
   idea: "M -7 6 Q 0 19 7 6",
   curious: "M -8 11 Q -2 6 7 10",
   victory: "M -13 4 Q 0 24 13 4",
+  clap: "M -12 4 Q 0 23 12 4",
+  crossed: "M -7 10 Q 0 8 7 10",
 };
 
 export const MASCOT_BUBBLES: Record<MascotMood, string[]> = {
@@ -34,6 +36,8 @@ export const MASCOT_BUBBLES: Record<MascotMood, string[]> = {
   idea: ["Eurêka ! 💡", "Et si on essayait ça ?", "J'ai une piste pour toi !"],
   curious: ["Tiens, que s'est-il passé ?", "Un petit bug ? On va le trouver ensemble ! 🔍"],
   victory: ["Incroyable ! 🌟", "Tu as tout déchiré !", "Mission accomplie ! 🚀"],
+  clap: ["Bravo ! 👏", "Clap clap clap !", "Quel talent ! ✨"],
+  crossed: ["Alors, on s'y remet ? 😤", "J'attends ton code…", "Hé, ça chatouille !"],
 };
 
 function MascotSVG({
@@ -50,9 +54,29 @@ function MascotSVG({
   const isCoding = mood === "coding";
   const isIdea = mood === "idea";
   const isCurious = mood === "curious";
+  const isClap = mood === "clap";
+  const isCrossed = mood === "crossed";
   const isHappy = mood === "happy" || isVictory;
+  // Clap and crossed arms put both arms in front of the body: the side arms are hidden and
+  // drawn again *after* the body (see "Bras devant").
+  const armsInFront = isClap || isCrossed;
 
   const leftEye = useMemo(() => {
+    if (isClap) {
+      // Yeux plissés de joie « ^ »
+      return <path d="M -13 -4 Q -8 -11 -3 -4" stroke="var(--m-pupil)" strokeWidth={3.2} fill="none" strokeLinecap="round" />;
+    }
+    if (isCrossed) {
+      // Paupière mi-close + regard en coin : « j'attends… »
+      return (
+        <>
+          <circle cx={-8} cy={-6} r={4.2} fill="var(--m-pupil)" />
+          <circle cx={-6.2} cy={-5} r={1.3} fill="var(--m-eye)" />
+          <rect x={-13.5} y={-11.5} width={11} height={5.8} fill="var(--m-face)" />
+          <line x1={-13} y1={-5.8} x2={-3} y2={-5.8} stroke="var(--m-pupil)" strokeWidth={1.8} strokeLinecap="round" />
+        </>
+      );
+    }
     if (mood === "wink") {
       return <path d="M -14 -6 Q -8 -2 -2 -6" stroke="var(--m-pupil)" strokeWidth={3.2} fill="none" strokeLinecap="round" />;
     }
@@ -88,9 +112,22 @@ function MascotSVG({
         />
       </>
     );
-  }, [mood, isVictory, isCoding, isIdea]);
+  }, [mood, isVictory, isCoding, isIdea, isClap, isCrossed]);
 
   const rightEye = useMemo(() => {
+    if (isClap) {
+      return <path d="M 3 -4 Q 8 -11 13 -4" stroke="var(--m-pupil)" strokeWidth={3.2} fill="none" strokeLinecap="round" />;
+    }
+    if (isCrossed) {
+      return (
+        <>
+          <circle cx={8} cy={-6} r={4.2} fill="var(--m-pupil)" />
+          <circle cx={9.8} cy={-5} r={1.3} fill="var(--m-eye)" />
+          <rect x={2.5} y={-11.5} width={11} height={5.8} fill="var(--m-face)" />
+          <line x1={3} y1={-5.8} x2={13} y2={-5.8} stroke="var(--m-pupil)" strokeWidth={1.8} strokeLinecap="round" />
+        </>
+      );
+    }
     if (isVictory) {
       return (
         <path
@@ -121,7 +158,7 @@ function MascotSVG({
         />
       </>
     );
-  }, [isVictory, isCoding, isIdea]);
+  }, [isVictory, isCoding, isIdea, isClap, isCrossed]);
 
   return (
     <motion.div
@@ -185,57 +222,61 @@ function MascotSVG({
             </motion.g>
           )}
 
-          {/* Bras gauche */}
-          <motion.rect
-            x={-30}
-            y={-4}
-            width={10}
-            height={20}
-            rx={5}
-            fill="var(--m-body)"
-            style={{ transformBox: "fill-box", transformOrigin: "top left" }}
-            animate={
-              isVictory
-                ? { y: [-24, -30, -24], rotate: [0, 35, 0] }
-                : isCoding
-                ? { y: [-6, -2, -6], rotate: [8, -8, 8] }
-                : isCurious
-                ? { y: -16, rotate: 25 }
-                : { y: -4, rotate: 0 }
-            }
-            transition={{
-              duration: isCoding ? 0.6 : isVictory ? 1 : 0.4,
-              repeat: isCoding || isVictory ? Infinity : 0,
-              ease: "easeInOut",
-            }}
-          />
+          {!armsInFront && (
+            <>
+            {/* Bras gauche */}
+            <motion.rect
+              x={-30}
+              y={-4}
+              width={10}
+              height={20}
+              rx={5}
+              fill="var(--m-body)"
+              style={{ transformBox: "fill-box", transformOrigin: "top left" }}
+              animate={
+                isVictory
+                  ? { y: [-24, -30, -24], rotate: [0, 35, 0] }
+                  : isCoding
+                  ? { y: [-6, -2, -6], rotate: [8, -8, 8] }
+                  : isCurious
+                  ? { y: -16, rotate: 25 }
+                  : { y: -4, rotate: 0 }
+              }
+              transition={{
+                duration: isCoding ? 0.6 : isVictory ? 1 : 0.4,
+                repeat: isCoding || isVictory ? Infinity : 0,
+                ease: "easeInOut",
+              }}
+            />
 
-          {/* Bras droit */}
-          <motion.rect
-            x={20}
-            y={-4}
-            width={10}
-            height={20}
-            rx={5}
-            fill="var(--m-body)"
-            style={{ transformBox: "fill-box", transformOrigin: "top right" }}
-            animate={
-              isWave
-                ? { y: -32, rotate: [0, -32, 10, -32, 10, -32, 0] }
-                : isVictory
-                ? { y: [-24, -30, -24], rotate: [0, -35, 0] }
-                : isCoding
-                ? { y: [-2, -6, -2], rotate: [-8, 8, -8] }
-                : isHappy
-                ? { y: [-28, -32, -28], rotate: [0, -20, 0] }
-                : { y: -4, rotate: 0 }
-            }
-            transition={{
-              duration: isWave ? 1.4 : isCoding ? 0.6 : isVictory || isHappy ? 1 : 0.3,
-              repeat: isWave || isCoding || isVictory || isHappy ? Infinity : 0,
-              ease: "easeInOut",
-            }}
-          />
+            {/* Bras droit */}
+            <motion.rect
+              x={20}
+              y={-4}
+              width={10}
+              height={20}
+              rx={5}
+              fill="var(--m-body)"
+              style={{ transformBox: "fill-box", transformOrigin: "top right" }}
+              animate={
+                isWave
+                  ? { y: -32, rotate: [0, -32, 10, -32, 10, -32, 0] }
+                  : isVictory
+                  ? { y: [-24, -30, -24], rotate: [0, -35, 0] }
+                  : isCoding
+                  ? { y: [-2, -6, -2], rotate: [-8, 8, -8] }
+                  : isHappy
+                  ? { y: [-28, -32, -28], rotate: [0, -20, 0] }
+                  : { y: -4, rotate: 0 }
+              }
+              transition={{
+                duration: isWave ? 1.4 : isCoding ? 0.6 : isVictory || isHappy ? 1 : 0.3,
+                repeat: isWave || isCoding || isVictory || isHappy ? Infinity : 0,
+                ease: "easeInOut",
+              }}
+            />
+            </>
+          )}
 
           {/* Corps principal */}
           <g>
@@ -285,6 +326,42 @@ function MascotSVG({
             />
           </g>
 
+          {/* Bras devant le corps : applaudir ou croiser les bras */}
+          {isClap && (
+            <g>
+              {/* each arm = a white outline line under a body-coloured one, so it reads on the body */}
+              {([-1, 1] as const).map((side) => (
+                <g key={side}>
+                  {[{ w: 9.5, c: "var(--m-face)" }, { w: 6.5, c: "var(--m-body)" }].map(({ w, c }) => (
+                    <motion.line
+                      key={w}
+                      x1={side * 21} y1={2} y2={13} stroke={c} strokeWidth={w} strokeLinecap="round"
+                      initial={false} x2={side * 11}
+                      animate={{ x2: [side * 11, side * 4.5, side * 11] }}
+                      transition={{ duration: 0.34, repeat: Infinity, ease: "easeInOut" }}
+                    />
+                  ))}
+                </g>
+              ))}
+              {/* Petites étincelles quand les mains se touchent */}
+              <motion.g
+                animate={{ opacity: [0, 1, 0] }}
+                transition={{ duration: 0.34, repeat: Infinity, ease: "easeInOut" }}
+                stroke="var(--m-accent2)" strokeWidth={1.6} strokeLinecap="round"
+              >
+                <line x1={0} y1={6} x2={0} y2={1} />
+                <line x1={-5.5} y1={7} x2={-9} y2={3.5} />
+                <line x1={5.5} y1={7} x2={9} y2={3.5} />
+              </motion.g>
+            </g>
+          )}
+          {isCrossed && (
+            <g fill="var(--m-body)" stroke="var(--m-face)" strokeWidth={1.6}>
+              <rect x={-23} y={14} width={46} height={8.5} rx={4.25} transform="rotate(9 0 18)" />
+              <rect x={-23} y={14} width={46} height={8.5} rx={4.25} transform="rotate(-9 0 18)" />
+            </g>
+          )}
+
           {/* Accessoire loupe si en mode curieux */}
           {isCurious && (
             <motion.g
@@ -314,7 +391,25 @@ export type MascotProps = {
   variant?: "auto" | "2d" | "3d";
   /** Forces the walk cycle on the 3D character (chapter transition, splash entrance). */
   walking?: boolean;
+  /**
+   * Plays a spontaneous gesture every few seconds (clap, crossed arms, wave, jump) while the
+   * mood is calm. Meant for the home-page Kya; off when motion is reduced.
+   */
+  lively?: boolean;
 };
+
+/** Gestures the lively mascot picks from, with how long each one lasts. */
+const IDLE_GESTURES: { mood: MascotMood | "jump"; ms: number }[] = [
+  { mood: "clap", ms: 2000 },
+  { mood: "crossed", ms: 3200 },
+  { mood: "wave", ms: 2000 },
+  { mood: "jump", ms: 0 },
+];
+/** Moods calm enough to be interrupted by a spontaneous gesture. */
+const CALM_MOODS: MascotMood[] = ["idle", "happy", "celebrate"];
+/** Pokes in a row (each less than POKE_WINDOW_MS apart) before Kya crosses her arms. */
+const POKES_BEFORE_SULK = 5;
+const POKE_WINDOW_MS = 1200;
 
 /** If WebGL throws (context lost, driver bug…), fall back to the SVG mascot. */
 class Mascot3DBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
@@ -355,18 +450,50 @@ export function Mascot({
   speechBubble,
   variant = "auto",
   walking = false,
+  lively = false,
 }: MascotProps) {
   const [bubble, setBubble] = useState<string | null>(null);
   const [pokeKey, setPokeKey] = useState(0);
+  // A short-lived mood that overrides `mood`: the wave after a touch, a spontaneous gesture…
+  const [reaction, setReaction] = useState<MascotMood | null>(null);
   const webgl = useSyncExternalStore(noSubscribe, detectWebgl, () => false);
   const reduced = useReducedMotion();
   const timeout = useRef<number | null>(null);
+  const reactionTimeout = useRef<number | null>(null);
+  const pokes = useRef({ count: 0, last: 0 });
 
   useEffect(() => {
     return () => {
       if (timeout.current) window.clearTimeout(timeout.current);
+      if (reactionTimeout.current) window.clearTimeout(reactionTimeout.current);
     };
   }, []);
+
+  function react(next: MascotMood, ms: number) {
+    setReaction(next);
+    if (reactionTimeout.current) window.clearTimeout(reactionTimeout.current);
+    reactionTimeout.current = window.setTimeout(() => setReaction(null), ms);
+  }
+
+  // Lively mode: every 6–11 s, if nobody touched Kya recently and her mood is calm, she does a
+  // little something on her own. Timers only: nothing is set synchronously in the effect.
+  useEffect(() => {
+    if (!lively || reduced || !CALM_MOODS.includes(mood)) return;
+    let timer = 0;
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        const touchedRecently = Date.now() - pokes.current.last < 4000;
+        if (!document.hidden && !touchedRecently) {
+          const gesture = IDLE_GESTURES[(Math.random() * IDLE_GESTURES.length) | 0];
+          if (gesture.mood === "jump") setPokeKey((k) => k + 1);
+          else react(gesture.mood, gesture.ms);
+        }
+        schedule();
+      }, 6000 + Math.random() * 5000);
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, [lively, reduced, mood]);
 
   // Warm the 3D chunk while the browser is idle: the chapter transition and the splash then
   // don't have to download three.js mid-animation (the SVG stays on screen until it is ready).
@@ -381,18 +508,35 @@ export function Mascot({
     }
   }, [webgl]);
 
-  function handleClick() {
-    if (!interactive) return;
-    setPokeKey((k) => k + 1);
-    const pool = MASCOT_BUBBLES[mood] || MASCOT_BUBBLES.idle;
-    setBubble(pool[(Math.random() * pool.length) | 0]);
+  function say(text: string) {
+    setBubble(text);
     if (timeout.current) window.clearTimeout(timeout.current);
     timeout.current = window.setTimeout(() => setBubble(null), 2400);
   }
 
+  // Touch: Kya hops, waves and smiles. Poke her too many times in a row and she crosses her arms.
+  function handleClick() {
+    if (!interactive) return;
+    const now = Date.now();
+    const p = pokes.current;
+    p.count = now - p.last < POKE_WINDOW_MS ? p.count + 1 : 1;
+    p.last = now;
+    if (p.count >= POKES_BEFORE_SULK) {
+      p.count = 0;
+      react("crossed", 3000);
+      say("Hé, ça chatouille !");
+      return;
+    }
+    setPokeKey((k) => k + 1);
+    react("wave", 1800);
+    const pool = MASCOT_BUBBLES.wave;
+    say(pool[(Math.random() * pool.length) | 0]);
+  }
+
+  const shownMood = reaction ?? mood;
   const use3D = webgl && variant !== "2d" && (variant === "3d" || size >= 76);
   const activeBubble = speechBubble ?? bubble;
-  const fallback = <MascotSVG mood={mood} size={size} pokeKey={pokeKey} />;
+  const fallback = <MascotSVG mood={shownMood} size={size} pokeKey={pokeKey} />;
 
   return (
     <div
@@ -428,7 +572,7 @@ export function Mascot({
       {use3D ? (
         <Mascot3DBoundary fallback={fallback}>
           <Suspense fallback={fallback}>
-            <Mascot3D mood={mood} size={size} interactive={interactive} pokeKey={pokeKey} reduced={!!reduced} walking={walking} />
+            <Mascot3D mood={shownMood} size={size} interactive={interactive} pokeKey={pokeKey} reduced={!!reduced} walking={walking} />
           </Suspense>
         </Mascot3DBoundary>
       ) : (
