@@ -25,7 +25,7 @@ export function PartIllustration({
   }
 }
 
-/** 1. Algorithmique : CaMI résout un labyrinthe logique et connecte des blocs de puzzle */
+/** 1. Algorithmique : Kia résout un labyrinthe logique et connecte des blocs de puzzle */
 function AlgoIllustration({ size, interactive }: { size: number; interactive: boolean }) {
   return (
     <motion.div
@@ -93,7 +93,7 @@ function AlgoIllustration({ size, interactive }: { size: number; interactive: bo
           </text>
         </motion.g>
 
-        {/* Petit CaMI au centre qui guide le flux */}
+        {/* Petit Kia au centre qui guide le flux */}
         <g transform="translate(68, 30)">
           <rect x="-12" y="-14" width="24" height="26" rx="10" fill="var(--m-body)" />
           <line x1="0" y1="-14" x2="0" y2="-19" stroke="var(--m-body)" strokeWidth="2" />
@@ -188,7 +188,7 @@ function PythonIllustration({ size, interactive }: { size: number; interactive: 
           />
         </motion.g>
 
-        {/* Mascotte CaMI qui observe joyeusement depuis le côté droit */}
+        {/* Mascotte Kia qui observe joyeusement depuis le côté droit */}
         <g transform="translate(136, 85)">
           <rect x="-9" y="-12" width="18" height="20" rx="7" fill="var(--m-body)" />
           <circle cx="-3" cy="-3" r="1.8" fill="var(--m-eye)" />
@@ -263,9 +263,9 @@ function AvanceIllustration({ size, interactive }: { size: number; interactive: 
           ))}
         </motion.g>
 
-        {/* CaMI ingénieur au premier plan avec casque & clé */}
+        {/* Kia ingénieur au premier plan avec casque & clé */}
         <g transform="translate(108, 92)">
-          {/* Corps CaMI */}
+          {/* Corps Kia */}
           <rect x="-14" y="-16" width="28" height="30" rx="11" fill="var(--m-body)" />
           {/* Petit casque de chantier violet */}
           <path d="M -16 -16 C -16 -24, 16 -24, 16 -16 Z" fill="#8B5CF6" />
@@ -283,7 +283,7 @@ function AvanceIllustration({ size, interactive }: { size: number; interactive: 
   );
 }
 
-/** 4. Intelligence Artificielle : CaMI en apesanteur dans un réseau neuronal galactique */
+/** 4. Intelligence Artificielle : Kia en apesanteur dans un réseau neuronal galactique */
 function IAIllustration({ size, interactive }: { size: number; interactive: boolean }) {
   return (
     <motion.div
@@ -332,7 +332,7 @@ function IAIllustration({ size, interactive }: { size: number; interactive: bool
           />
         ))}
 
-        {/* CaMI flottant en apesanteur au centre avec petite visière spatiale */}
+        {/* Kia flottant en apesanteur au centre avec petite visière spatiale */}
         <motion.g
           animate={{ y: [0, -6, 0], rotate: [-2, 3, -2] }}
           transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
@@ -341,7 +341,7 @@ function IAIllustration({ size, interactive }: { size: number; interactive: bool
           {/* Halo d'apesanteur */}
           <circle cx="0" cy="0" r="25" fill="rgba(90, 168, 224, 0.12)" />
 
-          {/* Corps CaMI */}
+          {/* Corps Kia */}
           <rect x="-15" y="-16" width="30" height="32" rx="12" fill="var(--m-body)" />
 
           {/* Antenne stellaire */}

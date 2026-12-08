@@ -8,7 +8,7 @@ import { MAP_ICONS } from "@/lib/curriculum";
 import { PART_META } from "@/lib/partMeta";
 import { Mascot } from "./Mascot";
 
-/** Plays a short "CaMI travels to the next chapter" animation whenever the store's
+/** Plays a short "Kia travels to the next chapter" animation whenever the store's
  * `travelAnimation` token changes — set by goTo() when moving from one chapter to another. */
 export function ChapterTravelOverlay() {
   const travel = useAppStore((s) => s.travelAnimation);
@@ -77,7 +77,7 @@ export function ChapterTravelOverlay() {
             ))}
           </div>
 
-          {/* CaMI walks in from the left, then stops and waves at the destination */}
+          {/* Kia walks in from the left, then stops and waves at the destination */}
           <motion.div
             className="absolute"
             initial={{ left: "6%", top: "42%" }}

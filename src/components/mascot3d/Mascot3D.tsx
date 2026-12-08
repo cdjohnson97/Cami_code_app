@@ -91,13 +91,13 @@ export default function Mascot3D({ mood, size, interactive, pokeKey, reduced, wa
         <directionalLight position={[2.5, 4, 3.5]} intensity={2.1} />
         <directionalLight position={[-3, 1.5, 2]} intensity={0.85} color="#D6EBFF" />
         <pointLight position={[0, 0.4, 3]} intensity={0.7} />
-        <CaMI mood={mood} interactive={interactive} pokeKey={pokeKey} reduced={reduced} walking={walking} palette={palette} />
+        <Kia mood={mood} interactive={interactive} pokeKey={pokeKey} reduced={reduced} walking={walking} palette={palette} />
       </Canvas>
     </div>
   );
 }
 
-function CaMI({
+function Kia({
   mood,
   interactive,
   pokeKey,

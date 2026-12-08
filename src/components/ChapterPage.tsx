@@ -61,7 +61,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
         <Mascot mood="think" size={76} interactive={false} className="mb-2.5" />
         <span className="font-mono text-xs uppercase tracking-wide mb-2.5" style={{ color: "var(--ink-faint)" }}>🔒 Chapitre verrouillé</span>
         <h2 className="text-xl mb-2.5">{chapter.title}, pas encore</h2>
-        <p className="text-[14.5px] leading-relaxed mb-5" style={{ color: "var(--ink-soft)" }}>Le parcours se suit dans l&apos;ordre, comme l&apos;histoire de CaMI.</p>
+        <p className="text-[14.5px] leading-relaxed mb-5" style={{ color: "var(--ink-soft)" }}>Le parcours se suit dans l&apos;ordre, comme l&apos;histoire de Kia.</p>
         <button className="btn-primary" onClick={() => goTo(targetId)}>Continuer le parcours →</button>
       </div>
     );
