@@ -53,9 +53,10 @@
   --part-ia-soft: #D6F1F5;
 
   --m-body: var(--accent);
+  --m-face: #FFFFFF;
   --m-eye: #fff;
   --m-pupil: #0B2540;
-  --m-accent2: var(--success);
+  --m-accent2: #7CC4F2;
 }
 
 @media (prefers-color-scheme: dark) {

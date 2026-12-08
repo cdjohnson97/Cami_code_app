@@ -54,7 +54,7 @@ function MascotSVG({
 
   const leftEye = useMemo(() => {
     if (mood === "wink") {
-      return <path d="M -14 -6 Q -8 -2 -2 -6" stroke="var(--m-eye)" strokeWidth={3.2} fill="none" strokeLinecap="round" />;
+      return <path d="M -14 -6 Q -8 -2 -2 -6" stroke="var(--m-pupil)" strokeWidth={3.2} fill="none" strokeLinecap="round" />;
     }
     if (isVictory) {
       // Star eye for victory
@@ -240,6 +240,8 @@ function MascotSVG({
           {/* Corps principal */}
           <g>
             <rect x={-24} y={-30} width={48} height={52} rx={20} fill="var(--m-body)" />
+            {/* Visière blanche (Kia : corps bleu, visage blanc) — yeux et bouche en bleu nuit dessus */}
+            <rect x={-19} y={-17} width={38} height={29} rx={11} fill="var(--m-face)" />
 
             {/* Antenne */}
             <line x1={0} y1={-30} x2={0} y2={-38} stroke="var(--m-body)" strokeWidth={3} />
@@ -276,7 +278,7 @@ function MascotSVG({
               animate={{ d: MOUTHS[mood] }}
               transition={{ duration: 0.3, ease: "easeOut" }}
               d={MOUTHS[mood]}
-              stroke="var(--m-eye)"
+              stroke="var(--m-pupil)"
               strokeWidth={3.2}
               fill="none"
               strokeLinecap="round"

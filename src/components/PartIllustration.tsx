@@ -145,7 +145,7 @@ function PythonIllustration({ size, interactive }: { size: number; interactive: 
 
         {/* Lignes de code fluo sur l'écran */}
         <rect x="52" y="49" width="22" height="3" rx="1.5" fill="#38BDF8" />
-        <rect x="78" y="49" width="16" height="3" rx="1.5" fill="#F472B6" />
+        <rect x="78" y="49" width="16" height="3" rx="1.5" fill="#7CC4F2" />
         <rect x="56" y="56" width="34" height="3" rx="1.5" fill="#A7F3D0" />
         <rect x="56" y="63" width="28" height="3" rx="1.5" fill="#FDE047" />
 
@@ -294,7 +294,7 @@ function IAIllustration({ size, interactive }: { size: number; interactive: bool
       <svg viewBox="0 0 160 140" width={size} height={(size * 140) / 160} xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="ia-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#EC4899" stopOpacity="0.18" />
+            <stop offset="0%" stopColor="#5AA8E0" stopOpacity="0.18" />
             <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.04" />
           </linearGradient>
         </defs>
@@ -302,7 +302,7 @@ function IAIllustration({ size, interactive }: { size: number; interactive: bool
         <ellipse cx="80" cy="70" rx="68" ry="56" fill="url(#ia-bg)" />
 
         {/* Lignes de synapses neuronales */}
-        <g stroke="rgba(236, 72, 153, 0.35)" strokeWidth="1.8" strokeDasharray="3 3">
+        <g stroke="rgba(90, 168, 224, 0.35)" strokeWidth="1.8" strokeDasharray="3 3">
           <line x1="28" y1="42" x2="65" y2="35" />
           <line x1="28" y1="42" x2="52" y2="82" />
           <line x1="65" y1="35" x2="105" y2="45" />
@@ -326,7 +326,7 @@ function IAIllustration({ size, interactive }: { size: number; interactive: bool
             cx={node.cx}
             cy={node.cy}
             r="4.5"
-            fill="#EC4899"
+            fill="#5AA8E0"
             animate={{ scale: [1, 1.5, 1], opacity: [0.7, 1, 0.7] }}
             transition={{ duration: 2, repeat: Infinity, delay: node.delay, ease: "easeInOut" }}
           />
@@ -339,7 +339,7 @@ function IAIllustration({ size, interactive }: { size: number; interactive: bool
           transform="translate(80, 68)"
         >
           {/* Halo d'apesanteur */}
-          <circle cx="0" cy="0" r="25" fill="rgba(236, 72, 153, 0.12)" />
+          <circle cx="0" cy="0" r="25" fill="rgba(90, 168, 224, 0.12)" />
 
           {/* Corps CaMI */}
           <rect x="-15" y="-16" width="30" height="32" rx="12" fill="var(--m-body)" />
@@ -350,7 +350,7 @@ function IAIllustration({ size, interactive }: { size: number; interactive: bool
             cx="0"
             cy="-24"
             r="3.5"
-            fill="#EC4899"
+            fill="#5AA8E0"
             animate={{ scale: [1, 1.4, 1] }}
             transition={{ duration: 1.5, repeat: Infinity }}
           />
