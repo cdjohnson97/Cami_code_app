@@ -46,7 +46,10 @@ export function NotificationCenter() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastEarnedBadges]);
 
-  // Chapter-complete celebration: confetti + toast/modal + next-chapter teaser
+  // Chapter-complete celebration: confetti + toast/modal + next-chapter teaser.
+  // This effect turns a one-off store event (a new celebration token) into UI, once per token
+  // (handledCelebration) — the modal can't be derived from state, hence the setState calls here.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!lastChapterCelebration || handledCelebration.current === lastChapterCelebration.token) return;
     handledCelebration.current = lastChapterCelebration.token;
@@ -87,6 +90,7 @@ export function NotificationCenter() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastChapterCelebration]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   return (
     <>

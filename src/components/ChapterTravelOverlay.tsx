@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
 import { findChapterEntry } from "@/lib/progress";
 import { MAP_ICONS } from "@/lib/curriculum";
@@ -13,13 +13,11 @@ import { Mascot } from "./Mascot";
 export function ChapterTravelOverlay() {
   const travel = useAppStore((s) => s.travelAnimation);
   const clearTravelAnimation = useAppStore((s) => s.clearTravelAnimation);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  // Switches from "walking in" to "waving hello" once the mascot has reached the badge.
-  const [arrived, setArrived] = useState(false);
-
-  useEffect(() => {
-    setReducedMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }, []);
+  const reducedMotion = Boolean(useReducedMotion());
+  // Switches from "walking in" to "waving hello" once the mascot has reached the badge. Keyed by
+  // the travel token, so a new trip starts "walking" again without resetting state in an effect.
+  const [arrivedToken, setArrivedToken] = useState<number | null>(null);
+  const arrived = !!travel && (reducedMotion || arrivedToken === travel.token);
 
   useEffect(() => {
     if (!travel) return;
@@ -29,15 +27,9 @@ export function ChapterTravelOverlay() {
   }, [travel, reducedMotion, clearTravelAnimation]);
 
   useEffect(() => {
-    if (!travel) {
-      setArrived(false);
-      return;
-    }
-    if (reducedMotion) {
-      setArrived(true);
-      return;
-    }
-    const t = window.setTimeout(() => setArrived(true), 1000);
+    if (!travel || reducedMotion) return;
+    const token = travel.token;
+    const t = window.setTimeout(() => setArrivedToken(token), 1000);
     return () => window.clearTimeout(t);
   }, [travel, reducedMotion]);
 

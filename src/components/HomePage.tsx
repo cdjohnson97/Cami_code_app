@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { motion, type Variants } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
+import { useAuthStore } from "@/store/useAuthStore";
+import { cloudEnabled } from "@/lib/cloud/config";
 import type { MascotMood } from "@/lib/types";
 import { PHASE_ORDER, CURRICULUM } from "@/lib/curriculum";
 import { PART_META } from "@/lib/partMeta";
@@ -44,6 +47,9 @@ export function HomePage() {
   const pct = total ? Math.round((done / total) * 100) : 0;
   const started = done > 0;
   const targetId = firstUnfinishedChapterId(completed);
+  const user = useAuthStore((s) => s.user);
+  const authLoading = useAuthStore((s) => s.authLoading);
+  const showSignIn = cloudEnabled && !authLoading && !user;
 
   // Greet with a wave for a moment when the home page first shows up, then settle into the
   // usual idle/happy sway.
@@ -116,11 +122,19 @@ export function HomePage() {
           </p>
         </motion.div>
 
-        <motion.div variants={item} className="mt-6 flex items-center justify-center gap-3 flex-wrap">
+        <motion.div variants={item} className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 flex-wrap">
           <button className="btn-primary" onClick={() => goTo(targetId)}>
-            {started ? "Continuer le parcours" : "Commencer l'aventure"} →
+            {started ? "Continuer le parcours" : "Commencer l’aventure"} →
           </button>
-          <button className="btn-ghost" onClick={() => goTo("carte")}>🗺️ Voir la carte du voyage</button>
+          <button className="btn-ghost" onClick={() => goTo("carte")}>
+            🗺️ Voir la carte du voyage
+          </button>
+          {/* Seulement si les comptes existent (backend configuré) et que personne n'est connecté. */}
+          {showSignIn && (
+            <Link href="/login" className="btn-ghost no-underline">
+              🔑 Se connecter
+            </Link>
+          )}
         </motion.div>
 
         {started && (

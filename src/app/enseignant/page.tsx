@@ -259,7 +259,7 @@ export default function EnseignantDashboard() {
             </button>
           </form>
           <p className="mt-3 text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
-            Le code d'invitation à 6 caractères sera généré automatiquement. Partagez-le avec vos élèves pour qu'ils rejoignent la classe.
+            Le code d&apos;invitation à 6 caractères sera généré automatiquement. Partagez-le avec vos élèves pour qu&apos;ils rejoignent la classe.
           </p>
         </Card>
       </motion.div>
@@ -280,9 +280,9 @@ export default function EnseignantDashboard() {
           <Card>
             <div className="px-6 py-12 text-center" style={{ color: "var(--ink-soft)" }}>
               <div className="text-4xl mb-4">📭</div>
-              <p className="mb-4">Vous n'avez aucune classe pour l'instant.</p>
+              <p className="mb-4">Vous n&apos;avez aucune classe pour l&apos;instant.</p>
               <p className="text-[13px] mb-6">
-                Créez votre première classe ci-dessus, puis partagez le code d'invitation avec vos élèves.
+                Créez votre première classe ci-dessus, puis partagez le code d&apos;invitation avec vos élèves.
               </p>
               <button
                 onClick={() => {

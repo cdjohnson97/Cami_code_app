@@ -185,7 +185,7 @@ export default function AdminClassDetailPage({ params }: { params: Promise<{ id:
             <div>
               <h1 className="text-3xl font-bold mb-1" style={{ color: "var(--ink)" }}>{data.name}</h1>
               <p className="text-[14px]" style={{ color: "var(--ink-soft)" }}>
-                Code d'invitation à partager avec vos élèves et enseignants.
+                Code d&apos;invitation à partager avec vos élèves et enseignants.
               </p>
             </div>
             <div className="flex flex-col items-end gap-2">
@@ -218,7 +218,7 @@ export default function AdminClassDetailPage({ params }: { params: Promise<{ id:
         >
           <div className="flex items-center gap-2 mb-4">
             <Lottie src={LOTTIE_CLASS} style={{ height: 24, width: 24 }} />
-            <h2 className="text-lg font-semibold" style={{ color: "var(--ink)" }}>QR Code d'inscription</h2>
+            <h2 className="text-lg font-semibold" style={{ color: "var(--ink)" }}>QR Code d&apos;inscription</h2>
           </div>
           <p className="text-[13px] mb-6" style={{ color: "var(--ink-soft)" }}>
             Les élèves scannent ce code pour rejoindre la classe depuis leur téléphone.
@@ -281,7 +281,7 @@ export default function AdminClassDetailPage({ params }: { params: Promise<{ id:
               <tbody>
                 {teachers.length === 0 ? (
                   <tr><td colSpan={3} className="px-4 py-8 text-center" style={{ color: "var(--ink-faint)" }}>
-                    Aucun enseignant·e pour l'instant.
+                    Aucun enseignant·e pour l&apos;instant.
                   </td></tr>
                 ) : (
                   teachers.map((m) => (
@@ -321,7 +321,7 @@ export default function AdminClassDetailPage({ params }: { params: Promise<{ id:
               <tbody>
                 {students.length === 0 ? (
                   <tr><td colSpan={3} className="px-4 py-8 text-center" style={{ color: "var(--ink-faint)" }}>
-                    Aucun élève pour l'instant.
+                    Aucun élève pour l&apos;instant.
                   </td></tr>
                 ) : (
                   students.map((m) => (

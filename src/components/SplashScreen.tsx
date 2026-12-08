@@ -26,7 +26,9 @@ export function SplashScreen({ ready, onDone }: { ready: boolean; onDone: () => 
   const minDuration = reduced ? MIN_DURATION_REDUCED_MS : MIN_DURATION_MS;
   const [minElapsed, setMinElapsed] = useState(false);
   // CaMI walks in from the left, then stops and waves while the wordmark settles.
-  const [arrived, setArrived] = useState(false);
+  // En mouvement réduit, pas de marche : CaMI est « arrivé » d'emblée.
+  const [walkedIn, setWalkedIn] = useState(false);
+  const arrived = walkedIn || Boolean(reduced);
 
   useEffect(() => {
     const t = window.setTimeout(() => setMinElapsed(true), minDuration);
@@ -34,11 +36,8 @@ export function SplashScreen({ ready, onDone }: { ready: boolean; onDone: () => 
   }, [minDuration]);
 
   useEffect(() => {
-    if (reduced) {
-      setArrived(true);
-      return;
-    }
-    const t = window.setTimeout(() => setArrived(true), 950);
+    if (reduced) return;
+    const t = window.setTimeout(() => setWalkedIn(true), 950);
     return () => window.clearTimeout(t);
   }, [reduced]);
 

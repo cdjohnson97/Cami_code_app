@@ -10,7 +10,8 @@ async function currentUser() {
   if (!cloudEnabled) return null;
   const session = await auth();
   const id = session?.user?.id;
-  return id && ObjectId.isValid(id) ? { id: new ObjectId(id), role: (session as any).user?.role as string | undefined } : null;
+  // Le rôle n'est pas pris dans la session : chaque route le relit en base (il peut avoir changé).
+  return id && ObjectId.isValid(id) ? { id: new ObjectId(id) } : null;
 }
 
 // GET /api/devoirs — enseignant: ses devoirs par classe ; élève: devoirs de sa classe
@@ -21,11 +22,12 @@ export async function GET(request: Request) {
   const { users, classes, devoirs } = collections();
   const { searchParams } = new URL(request.url);
   const classId = searchParams.get("classId");
+  if (classId && !ObjectId.isValid(classId)) return error(400, "ID de classe invalide");
 
   const meUser = await users.findOne({ _id: me.id }, { projection: { role: 1, classId: 1 } });
   const role = meUser?.role ?? "student";
 
-  let filter: Record<string, unknown> = {};
+  const filter: Record<string, unknown> = {};
   if (role === "admin") {
     if (classId) filter.classId = new ObjectId(classId as string);
   } else if (role === "teacher") {

@@ -290,7 +290,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
             <div>
               <h1 className="text-3xl font-bold mb-1" style={{ color: "var(--ink)" }}>{data.name}</h1>
               <p className="text-[14px]" style={{ color: "var(--ink-soft)" }}>
-                Code d'invitation à partager avec vos élèves.
+                Code d&apos;invitation à partager avec vos élèves.
               </p>
             </div>
             <div className="flex flex-col items-end gap-2">
@@ -448,7 +448,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
               <tbody>
                 {data.devoirs.length === 0 ? (
                   <tr><td colSpan={5} className="px-4 py-8 text-center" style={{ color: "var(--ink-faint)" }}>
-                    Aucun devoir pour l'instant. Créez-en un ci-dessus.
+                    Aucun devoir pour l&apos;instant. Créez-en un ci-dessus.
                   </td></tr>
                 ) : (
                   data.devoirs.map((d) => (
@@ -490,7 +490,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
               </div>
               {soumisData.length === 0 ? (
                 <p className="text-[13px] text-center py-6" style={{ color: "var(--ink-faint)" }}>
-                  Aucune soumission pour l'instant.
+                  Aucune soumission pour l&apos;instant.
                 </p>
               ) : (
                 <table className="w-full text-[13.5px] border-collapse">
@@ -561,7 +561,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
               <tbody>
                 {data.members.length === 0 ? (
                   <tr><td colSpan={4} className="px-4 py-8 text-center" style={{ color: "var(--ink-faint)" }}>
-                    Aucun membre pour l'instant.
+                    Aucun membre pour l&apos;instant.
                   </td></tr>
                 ) : (
                   data.members.map((m) => (
@@ -629,11 +629,11 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
                   required
                 ></textarea>
               </div>
-              <button className="btn-primary btn-sm col-span-4 md:col-span-1 self-end md:self-start">Publier l'annonce</button>
+              <button className="btn-primary btn-sm col-span-4 md:col-span-1 self-end md:self-start">Publier l&apos;annonce</button>
             </form>
             {annonces.length === 0 ? (
               <p className="text-[13px] text-center py-8" style={{ color: "var(--ink-faint)" }}>
-                Aucune annonce pour l'instant.
+                Aucune annonce pour l&apos;instant.
               </p>
             ) : (
               <div className="space-y-3">
@@ -665,7 +665,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
             <div className="flex flex-wrap gap-4">
               {data.badges.length === 0 ? (
                 <p className="text-[13px] text-center py-8" style={{ color: "var(--ink-faint)" }}>
-                  Aucun badge pour l'instant. Créez votre premier badge ci-dessous.
+                  Aucun badge pour l&apos;instant. Créez votre premier badge ci-dessous.
                 </p>
               ) : (
                 data.badges.map((b) => (

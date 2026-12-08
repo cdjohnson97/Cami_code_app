@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import type { MascotMood } from "@/lib/types";
 
@@ -328,6 +328,23 @@ class Mascot3DBoundary extends Component<{ fallback: ReactNode; children: ReactN
 // One idle prefetch for the whole page, however many mascots are mounted.
 let mascot3DRequested = false;
 
+// WebGL support, probed once per page (each probe opens a GL context, and browsers cap how many
+// can be alive at once). Read through useSyncExternalStore: false on the server and during
+// hydration, the real value right after — no setState-in-effect, no hydration mismatch.
+let webglSupport: boolean | null = null;
+function detectWebgl(): boolean {
+  if (webglSupport === null) {
+    try {
+      const canvas = document.createElement("canvas");
+      webglSupport = Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+    } catch {
+      webglSupport = false;
+    }
+  }
+  return webglSupport;
+}
+const noSubscribe = () => () => {};
+
 export function Mascot({
   mood = "idle",
   size = 64,
@@ -339,17 +356,11 @@ export function Mascot({
 }: MascotProps) {
   const [bubble, setBubble] = useState<string | null>(null);
   const [pokeKey, setPokeKey] = useState(0);
-  const [webgl, setWebgl] = useState(false);
+  const webgl = useSyncExternalStore(noSubscribe, detectWebgl, () => false);
   const reduced = useReducedMotion();
   const timeout = useRef<number | null>(null);
 
   useEffect(() => {
-    try {
-      const canvas = document.createElement("canvas");
-      setWebgl(Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl")));
-    } catch {
-      setWebgl(false);
-    }
     return () => {
       if (timeout.current) window.clearTimeout(timeout.current);
     };

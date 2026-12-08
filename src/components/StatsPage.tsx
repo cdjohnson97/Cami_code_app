@@ -76,7 +76,7 @@ export function StatsPage() {
   return (
     <div>
       <h1 className="text-2xl mb-2">Mes statistiques</h1>
-      <p className="text-[14.5px] mb-7" style={{ color: "var(--ink-soft)" }}>Ta progression, en un coup d'œil.</p>
+      <p className="text-[14.5px] mb-7" style={{ color: "var(--ink-soft)" }}>Ta progression, en un coup d&apos;œil.</p>
 
       {/* Cartes de stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 max-w-[760px] mb-8">

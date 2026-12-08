@@ -13,6 +13,18 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  // Code porté tel quel depuis l'ancienne version (fichier HTML unique), déjà validé sur les 109
+  // exercices : on ne le retouche pas pour plaire au linter (voir CLAUDE.md, « Porting »).
+  // `algoEngineCore.js` est l'interpréteur copié octet par octet ; `curriculum.ts` et
+  // `algoEngine.ts` gardent `// @ts-nocheck` volontairement.
+  globalIgnores(["src/lib/algoEngineCore.js"]),
+  {
+    files: ["src/lib/curriculum.ts", "src/lib/algoEngine.ts"],
+    rules: {
+      "@typescript-eslint/ban-ts-comment": "off",
+      "@typescript-eslint/no-unused-vars": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;

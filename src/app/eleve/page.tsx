@@ -143,7 +143,7 @@ export default function ElevePage() {
     return (
       <Shell>
         <Message text="Vous n'êtes inscrit dans aucune classe." />
-        <p className="mt-4 text-center">Demandez à votre enseignant·e un code d'invitation à 6 caractères, puis saisissez-le dans vos réglages.</p>
+        <p className="mt-4 text-center">Demandez à votre enseignant·e un code d&apos;invitation à 6 caractères, puis saisissez-le dans vos réglages.</p>
       </Shell>
     );
   }
@@ -193,7 +193,7 @@ export default function ElevePage() {
               <div className="flex flex-col items-end">
                 <QrCode data={joinUrl} size={140} />
                 <p className="text-[11px] text-center mt-1" style={{ color: "var(--ink-faint)" }}>
-                  Code d'invitation
+                  Code d&apos;invitation
                 </p>
               </div>
             </div>
@@ -213,7 +213,7 @@ export default function ElevePage() {
           <Card>
             {annonces.length === 0 ? (
               <p className="text-[13px] text-center py-8" style={{ color: "var(--ink-faint)" }}>
-                Aucune annonce pour l'instant.
+                Aucune annonce pour l&apos;instant.
               </p>
             ) : (
               <div className="space-y-3">
@@ -245,7 +245,7 @@ export default function ElevePage() {
           <Card>
             {devoirs.length === 0 ? (
               <p className="text-[13px] text-center py-8" style={{ color: "var(--ink-faint)" }}>
-                Aucun devoir pour l'instant.
+                Aucun devoir pour l&apos;instant.
               </p>
             ) : (
               <table className="w-full text-[13.5px] border-collapse">
@@ -299,7 +299,7 @@ export default function ElevePage() {
             <div className="flex flex-wrap gap-4">
               {badges.length === 0 ? (
                 <p className="text-[13px] text-center py-8" style={{ color: "var(--ink-faint)" }}>
-                  Aucun badge pour l'instant.
+                  Aucun badge pour l&apos;instant.
                 </p>
               ) : (
                 badges.map((b) => (
