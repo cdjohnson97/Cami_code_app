@@ -9,7 +9,7 @@ import { Confetti } from "./Confetti";
 import type { Badge } from "@/lib/types";
 
 type Toast = { id: number; kind: "badge" | "teaser" | "simple"; icon?: string; title: string; text?: string };
-type Modal = { title: string; message: string; mood: "celebrate" | "happy"; cta?: { label: string; onClick: () => void } };
+type Modal = { title: string; message: string; mood: "celebrate" | "happy" | "clap"; cta?: { label: string; onClick: () => void } };
 
 let toastSeq = 0;
 
@@ -74,7 +74,7 @@ export function NotificationCenter() {
       setModal({
         title: "🎉 Partie terminée !",
         message: `${phase.label} est terminée${name ? ", " + name : ""} ! Une nouvelle partie du voyage commence.`,
-        mood: "happy",
+        mood: "clap",
       });
       const next = nextChapterAfter(chapter.id);
       if (next?.teaser) {

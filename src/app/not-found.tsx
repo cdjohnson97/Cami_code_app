@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Page introuvable · KiaCode" };
+export const metadata: Metadata = { title: "Page introuvable · KyaCode" };
 
 export default function NotFound() {
   return (

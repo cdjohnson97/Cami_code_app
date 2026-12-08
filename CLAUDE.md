@@ -1,4 +1,4 @@
-# Notes de passation — KiaCode (Next.js, anciennement CaMI)
+# Notes de passation — KyaCode (Next.js, anciennement CaMI)
 
 Ce fichier est destiné à toi, l'agent qui reprend ce projet (Claude Code ou autre). Il résume
 le contexte, les décisions prises et les pièges déjà rencontrés, pour éviter de reproduire des
@@ -8,7 +8,7 @@ activation du backend) — les deux sont à jour au moment de la rédaction.
 
 ## Contexte
 
-KiaCode (anciennement CaMI) est une appli pédagogique en français (algorithmique → Python → mini-IA, 109 exercices
+KyaCode (anciennement CaMI) est une appli pédagogique en français (algorithmique → Python → mini-IA, 109 exercices
 corrigés automatiquement par un interpréteur maison). Ce projet Next.js est une **réécriture
 complète** d'une version précédente qui tenait dans un unique fichier HTML (un Claude
 Artifact). Cette réécriture a été motivée par deux demandes de l'utilisateur, dans l'ordre :
@@ -32,8 +32,8 @@ Artifact). Cette réécriture a été motivée par deux demandes de l'utilisateu
    page `/login`, alertes SweetAlert, statistiques en Recharts, détection du copier-coller,
    accès encadré à la solution, mascotte en favicon/icônes PWA. Voir la section « V2 » plus bas.
 6. 2026-12-08 : remise en ordre (sécurité de la connexion email, lint à zéro erreur, docs).
-7. 2026-12-08 : **CaMI devient KiaCode**, la mascotte s'appelle **Kia**, palette bleue `#014F86`
-   à la place du rose, écran de lancement sans texte. Voir la section « KiaCode » plus bas.
+7. 2026-12-08 : **CaMI devient KyaCode**, la mascotte s'appelle **Kya**, palette bleue `#014F86`
+   à la place du rose, écran de lancement sans texte. Voir la section « KyaCode » plus bas.
 
 ## Ce qui a été vérifié et marche (au moment de la rédaction)
 
@@ -471,12 +471,12 @@ sont validés par `ObjectId.isValid` avant `new ObjectId()` (sinon 500). Collect
   /page ») et recharger la page sans fin. Remède : arrêter `next dev`, supprimer `.next/dev`,
   relancer.
 
-## KiaCode — nom, palette et mascotte (2026-12-08)
+## KyaCode — nom, palette et mascotte (2026-12-08)
 
-- **Noms** : l'app s'appelle **KiaCode** dans tout texte visible (titres d'onglet, manifeste,
-  logo « Kia » + « Code » en couleur d'accent, certificat, badges) ; le personnage s'appelle
-  **Kia** (au féminin : « elle », dans l'histoire du cours, les messages et les illustrations).
-  Dans `curriculum.ts`, le projet final utilise `Assistant("Kia")` ; les 77 solutions passent
+- **Noms** : l'app s'appelle **KyaCode** dans tout texte visible (titres d'onglet, manifeste,
+  logo « Kya » + « Code » en couleur d'accent, certificat, badges) ; le personnage s'appelle
+  **Kya** (au féminin : « elle », dans l'histoire du cours, les messages et les illustrations).
+  Dans `curriculum.ts`, le projet final utilise `Assistant("Kya")` ; les 77 solutions passent
   leur correcteur et aucun énoncé de départ ne passe (vérifié après le renommage).
 - **Identifiants internes volontairement inchangés** : les clés de stockage (`cami_state_v1`,
   `cami_splash_shown`, `cami_install_banner_dismissed`), les caches du service worker
@@ -494,7 +494,16 @@ sont validés par `ObjectId.isValid` avant `new ObjectId()` (sinon 500). Collect
   régénérées avec sharp (script jetable, hors du repo) : tuile bleu clair, robot bleu marine,
   visière blanche.
 - **Écran de lancement** : la mascotte et la barre de progression seulement, sans texte
-  (`aria-label="Chargement de KiaCode"` pour les lecteurs d'écran).
+  (`aria-label="Chargement de KyaCode"` pour les lecteurs d'écran).
+- **Gestes de Kya (2026-12-09)** : deux humeurs en plus, `clap` (applaudit, yeux plissés, grand
+  sourire) et `crossed` (bras croisés, regard ailleurs, moue, pied qui tape), en 3D comme en SVG.
+  Dans le SVG, ces deux poses masquent les bras latéraux et dessinent des bras **devant** le corps,
+  avec un contour blanc (sinon ils se confondent avec le corps). `Mascot` gère une humeur
+  temporaire (`reaction`) qui passe devant `mood` : toucher Kya = saut + salut + bulle ; 5 touches
+  rapides = bras croisés (« Hé, ça chatouille ! »). Prop `lively` (Kya de l'accueil seulement) :
+  toutes les 6 à 11 s, geste spontané (applaudir, bras croisés, salut, saut) si l'humeur est calme,
+  désactivé en mouvement réduit. La fenêtre « Partie terminée » applaudit. Le nom s'écrit
+  **KyaCode** (avec un y), la mascotte **Kya**.
 
 ## Mise en page mobile
 

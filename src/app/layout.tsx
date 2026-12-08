@@ -19,12 +19,12 @@ import "@fontsource/jetbrains-mono/600.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "KiaCode — apprendre à coder et découvrir l'IA",
+  title: "KyaCode — apprendre à coder et découvrir l'IA",
   description:
-    "KiaCode — un parcours pas à pas pour apprendre la logique de la programmation, du pseudocode jusqu'à Python avancé et l'intelligence artificielle.",
-  applicationName: "KiaCode",
-  // iOS "Sur l'écran d'accueil": open full screen, named KiaCode (icon: app/apple-icon.png).
-  appleWebApp: { capable: true, title: "KiaCode", statusBarStyle: "default" },
+    "KyaCode — un parcours pas à pas pour apprendre la logique de la programmation, du pseudocode jusqu'à Python avancé et l'intelligence artificielle.",
+  applicationName: "KyaCode",
+  // iOS "Sur l'écran d'accueil": open full screen, named KyaCode (icon: app/apple-icon.png).
+  appleWebApp: { capable: true, title: "KyaCode", statusBarStyle: "default" },
 };
 
 // Browser / status bar colour, following the system theme like the app does by default.

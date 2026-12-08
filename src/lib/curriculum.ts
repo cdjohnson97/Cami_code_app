@@ -122,7 +122,7 @@ const CURRICULUM = {
     chapters:[
       {
         id:"a-variables", title:"Variables & affichage",
-        story:"Kia sort sa calculette (mentale) : il faut chiffrer le voyage et caler le programme télé avant le grand départ. Direction les <b>variables</b> — la toute première brique pour qu'un programme retienne des informations.",
+        story:"Kya sort sa calculette (mentale) : il faut chiffrer le voyage et caler le programme télé avant le grand départ. Direction les <b>variables</b> — la toute première brique pour qu'un programme retienne des informations.",
         teaser:"Prochaine étape : le repas d'équipe... et un choix de film qui va diviser tout le monde.",
         intro:[
           "Un <strong>algorithme</strong>, c'est simplement une suite d'instructions précises pour résoudre un problème — un peu comme une recette de cuisine : on suit les étapes, dans l'ordre, et on obtient un résultat.",
@@ -191,7 +191,7 @@ nb_episodes = 10
       },
       {
         id:"a-conditions", title:"Conditions",
-        story:"Ce soir, repas d'équipe avant le grand départ, et petit débat sur le film à lancer juste après. Kia a besoin d'un programme capable de choisir selon la situation — bienvenue dans les <b>conditions</b>.",
+        story:"Ce soir, repas d'équipe avant le grand départ, et petit débat sur le film à lancer juste après. Kya a besoin d'un programme capable de choisir selon la situation — bienvenue dans les <b>conditions</b>.",
         teaser:"Ensuite : les économies s'accumulent, jour après jour — il va falloir tout recompter.",
         intro:[
           "Une <strong>condition</strong> permet de faire des choix dans un programme : « si telle chose est vraie, fais ceci ; sinon, fais autre chose ».",
@@ -260,8 +260,8 @@ FINSI
       },
       {
         id:"a-boucles", title:"Boucles",
-        story:"Les économies s'accumulent jour après jour, et la recette du dîner doit être multipliée pour nourrir toute la bande. Plutôt que tout recalculer à la main, Kia apprend à répéter des instructions automatiquement : les <b>boucles</b>.",
-        teaser:"À suivre : Kia veut ranger son code dans des outils réutilisables, avant le grand saut.",
+        story:"Les économies s'accumulent jour après jour, et la recette du dîner doit être multipliée pour nourrir toute la bande. Plutôt que tout recalculer à la main, Kya apprend à répéter des instructions automatiquement : les <b>boucles</b>.",
+        teaser:"À suivre : Kya veut ranger son code dans des outils réutilisables, avant le grand saut.",
         intro:[
           "Une <strong>boucle</strong> répète une série d'instructions, sans avoir à les recopier à la main.",
           "<code>POUR i DE a A b</code> répète le bloc pour chaque valeur de <code>i</code>, de <code>a</code> jusqu'à <code>b</code> inclus. Pratique quand on connaît le nombre de répétitions à l'avance.",
@@ -331,7 +331,7 @@ FINPOUR
       },
       {
         id:"a-fonctions", title:"Fonctions",
-        story:"Derniers réglages avant le grand saut : Kia veut des petits outils réutilisables, pour ne plus jamais refaire deux fois le même calcul. Bienvenue dans le monde des <b>fonctions</b>.",
+        story:"Derniers réglages avant le grand saut : Kya veut des petits outils réutilisables, pour ne plus jamais refaire deux fois le même calcul. Bienvenue dans le monde des <b>fonctions</b>.",
         teaser:"Prochaine étape : un dernier défi pour rassembler tout ce que tu as appris, avant de boucler les valises.",
         intro:[
           "Une <strong>fonction</strong> est un petit programme réutilisable : on lui donne des <em>paramètres</em> en entrée, elle effectue un calcul, et elle <code>RETOURNE</code> un résultat.",
@@ -415,7 +415,7 @@ FINSI
       },
       {
         id:"a-projet", title:"Projet : le budget du voyage",
-        story:"Dernier arrêt avant l'aéroport : Kia veut boucler le budget du voyage une bonne fois pour toutes. Un vrai petit projet t'attend, pour rassembler variables, conditions, boucles et fonctions dans un seul programme.",
+        story:"Dernier arrêt avant l'aéroport : Kya veut boucler le budget du voyage une bonne fois pour toutes. Un vrai petit projet t'attend, pour rassembler variables, conditions, boucles et fonctions dans un seul programme.",
         teaser:"Prochaine étape : les valises sont prêtes, direction l'aéroport — et un vrai langage de programmation.",
         intro:[
           "Ce chapitre n'introduit aucune nouvelle notion : c'est l'occasion de combiner tout ce que tu as appris jusqu'ici — <strong>variables</strong>, <strong>conditions</strong>, <strong>boucles</strong> et <strong>fonctions</strong> — dans un seul petit projet, comme dans un vrai programme.",
@@ -545,7 +545,7 @@ FINFONCTION
     chapters:[
       {
         id:"p-variables", title:"Variables & affichage",
-        story:"Embarquement ! Cette fois, Kia code avec un vrai langage : <b>Python</b>. Même logique que dans la partie Algo, nouvelle syntaxe — les valises sont prêtes, direction l'aéroport.",
+        story:"Embarquement ! Cette fois, Kya code avec un vrai langage : <b>Python</b>. Même logique que dans la partie Algo, nouvelle syntaxe — les valises sont prêtes, direction l'aéroport.",
         teaser:"Ensuite : l'arrivée à destination, et un choix à faire selon la météo du jour.",
         intro:[
           "Bonne nouvelle : tu connais déjà toute la logique ! Il ne reste plus qu'à apprendre la <strong>syntaxe de Python</strong>, le langage le plus utilisé pour débuter.",
@@ -746,7 +746,7 @@ for i in range():
       },
       {
         id:"p-fonctions", title:"Fonctions",
-        story:"Kia range son code dans des <b>fonctions</b> bien organisées, prêtes à resservir pour la prochaine aventure. Le voyage est bien lancé — et il reste encore de quoi s'occuper une fois sur place.",
+        story:"Kya range son code dans des <b>fonctions</b> bien organisées, prêtes à resservir pour la prochaine aventure. Le voyage est bien lancé — et il reste encore de quoi s'occuper une fois sur place.",
         teaser:"Ensuite : il va falloir tout centraliser — les lieux à visiter, les plats à goûter, les épisodes du soir.",
         intro:[
           "En Python : <code>def nom(parametres):</code> puis le corps indenté, avec <code>return expression</code> pour renvoyer un résultat. On appelle la fonction avec <code>nom(valeur)</code>, comme <code>print(...)</code>.",
@@ -927,7 +927,7 @@ print("VOYAGE" in propre)`},
       },
       {
         id:"p-dictionnaires", title:"Dictionnaires",
-        story:"Pour s'y retrouver, Kia associe chaque mot à sa traduction, chaque plat à son prix : direction les <b>dictionnaires</b>, pour ranger des informations par étiquette plutôt que par position.",
+        story:"Pour s'y retrouver, Kya associe chaque mot à sa traduction, chaque plat à son prix : direction les <b>dictionnaires</b>, pour ranger des informations par étiquette plutôt que par position.",
         teaser:"Ensuite : certaines données du voyage sont mal renseignées... il va falloir apprendre à ne pas planter.",
         intro:[
           "Un dictionnaire associe des <strong>clés</strong> à des <strong>valeurs</strong> : <code>prix = {\"pizza\": 12, \"salade\": 8}</code>. On accède à une valeur avec sa clé : <code>prix[\"pizza\"]</code> donne 12. On ajoute ou modifie une entrée avec <code>prix[\"dessert\"] = 5</code>.",
@@ -983,7 +983,7 @@ print(prix.get("boisson", 0))`},
       },
       {
         id:"p-erreurs", title:"Gestion des erreurs",
-        story:"Dernière étape avant la suite de l'aventure : certaines données du voyage sont mal renseignées (un prix écrit en toutes lettres, un plat absent du menu). Plutôt que de laisser planter le programme, Kia apprend à <b>gérer les erreurs</b> proprement.",
+        story:"Dernière étape avant la suite de l'aventure : certaines données du voyage sont mal renseignées (un prix écrit en toutes lettres, un plat absent du menu). Plutôt que de laisser planter le programme, Kya apprend à <b>gérer les erreurs</b> proprement.",
         teaser:"Pour finir : un dernier projet pour refermer le carnet de voyage, en rassemblant tout ce que tu as appris en Python.",
         intro:[
           "Quand une instruction risque d'échouer (une conversion invalide, une clé absente, une division par zéro...), on peut l'entourer d'un bloc <code>try: ... except: ...</code>. Le code dans <code>try</code> s'exécute normalement ; s'il provoque une erreur, Python arrête ce bloc et exécute directement le bloc <code>except</code> à la place — sans planter le programme.",
@@ -1054,7 +1054,7 @@ for t in textes:
       },
       {
         id:"p-projet", title:"Projet : le carnet de voyage",
-        story:"Le voyage touche à sa fin. Avant de rentrer, Kia veut refermer le carnet de voyage avec un dernier programme qui rassemble tout : listes, dictionnaires, texte et gestion des erreurs.",
+        story:"Le voyage touche à sa fin. Avant de rentrer, Kya veut refermer le carnet de voyage avec un dernier programme qui rassemble tout : listes, dictionnaires, texte et gestion des erreurs.",
         intro:[
           "Ce chapitre n'introduit aucune nouvelle notion : c'est l'occasion de combiner tout ce que tu as appris en Python — <strong>listes</strong>, <strong>dictionnaires</strong>, <strong>chaînes</strong> et <strong>gestion des erreurs</strong> — dans un dernier petit projet.",
           "Chaque étape s'appuie sur les précédentes. Si tu bloques, c'est normal : relis le chapitre correspondant à la notion utilisée, rien de nouveau n'est demandé ici."
@@ -1163,8 +1163,8 @@ avance: {
   chapters:[
     {
       id:"pa-boucles", title:"Boucles avancées : break et continue",
-      teaser:"De retour à la maison, nouveaux projets en tête : Kia veut des outils plus costauds, à commencer par un meilleur contrôle des boucles.",
-      story:"De retour à la maison, Kia a plein d'idées de nouveaux projets — mais ils demandent des outils plus costauds que ceux du voyage. Premier arrêt : mieux contrôler les boucles.",
+      teaser:"De retour à la maison, nouveaux projets en tête : Kya veut des outils plus costauds, à commencer par un meilleur contrôle des boucles.",
+      story:"De retour à la maison, Kya a plein d'idées de nouveaux projets — mais ils demandent des outils plus costauds que ceux du voyage. Premier arrêt : mieux contrôler les boucles.",
       intro:[
         "Jusqu'ici, une boucle allait toujours jusqu'au bout de son parcours. Deux mots-clés permettent de mieux la piloter : <strong>break</strong> arrête complètement la boucle immédiatement, et <strong>continue</strong> saute directement à l'itération suivante sans exécuter le reste du tour en cours.",
         "Ce sont des outils très utilisés en pratique : chercher un élément et s'arrêter dès qu'on l'a trouvé (inutile de continuer), ou ignorer certaines valeurs sans les traiter."
@@ -1249,7 +1249,7 @@ for tentative in essais:
     {
       id:"pa-fonctions", title:"Fonctions avancées : les arguments *args",
       teaser:"Prochaine étape : des fonctions capables d'accepter autant d'arguments qu'on veut, sans les compter à l'avance.",
-      story:"Kia veut des fonctions plus souples, capables d'accepter un nombre variable d'informations — sans savoir à l'avance combien on va lui en donner.",
+      story:"Kya veut des fonctions plus souples, capables d'accepter un nombre variable d'informations — sans savoir à l'avance combien on va lui en donner.",
       intro:[
         "Jusqu'ici, une fonction attendait un nombre fixe de paramètres. Avec <code>*args</code> (le nom <code>args</code> est une simple convention, tu peux en choisir un autre), une fonction peut accepter <strong>autant d'arguments que tu veux</strong> — ils arrivent regroupés dans une liste.",
         "C'est très pratique quand on ne connaît pas à l'avance combien de valeurs on va fournir : additionner 2 nombres ou 10, saluer 1 ami ou toute une bande."
@@ -1350,7 +1350,7 @@ print(moyenne(8))
     {
       id:"pa-comprehensions", title:"Compréhensions de liste",
       teaser:"Ensuite : une syntaxe Python pour construire une liste en une seule ligne, directement à partir d'une autre.",
-      story:"Kia a pris goût à écrire du code court et élégant. Une syntaxe Python permet de construire une liste en une seule ligne, à partir d'une autre : la compréhension de liste.",
+      story:"Kya a pris goût à écrire du code court et élégant. Une syntaxe Python permet de construire une liste en une seule ligne, à partir d'une autre : la compréhension de liste.",
       intro:[
         "Une <strong>compréhension de liste</strong> transforme un <code>for</code> qui construit une liste en une seule ligne : <code>[expression for variable in iterable]</code>. C'est strictement équivalent à une boucle qui fait <code>.append()</code> à chaque tour, mais en plus court.",
         "On peut aussi filtrer les éléments avec un <code>if</code> à la fin : <code>[expression for variable in iterable if condition]</code> ne garde que les éléments qui passent le test. La même idée fonctionne aussi pour construire un dictionnaire : <code>{cle: valeur for variable in iterable}</code>."
@@ -1424,7 +1424,7 @@ print(longueurs)`,
     {
       id:"pa-recursivite", title:"La récursivité",
       teaser:"À suivre : une idée un peu vertigineuse — une fonction qui s'appelle elle-même.",
-      story:"Pour calculer certaines quantités, Kia découvre une idée un peu vertigineuse : une fonction qui s'appelle elle-même.",
+      story:"Pour calculer certaines quantités, Kya découvre une idée un peu vertigineuse : une fonction qui s'appelle elle-même.",
       intro:[
         "Une fonction <strong>récursive</strong> est une fonction qui s'appelle elle-même, avec un problème un peu plus petit à chaque fois. Elle a toujours besoin de deux choses : un <strong>cas de base</strong> (la situation la plus simple, où la fonction s'arrête et retourne directement une réponse) et un <strong>cas récursif</strong> (où elle se rappelle elle-même sur un problème réduit).",
         "Sans cas de base, une fonction récursive ne s'arrête jamais — jusqu'à ce que l'interpréteur, ici comme en vrai Python, refuse de continuer (erreur de récursion trop profonde)."
@@ -1536,7 +1536,7 @@ compte_a_rebours(4)
     {
       id:"pa-poo", title:"Programmation orientée objet : les classes",
       teaser:"Prochaine étape : représenter des personnages avec leur propre nom, leurs propres points de vie — la programmation orientée objet.",
-      story:"Pour son prochain projet — un petit jeu de voyage — Kia a besoin de représenter des personnages avec leur propre nom, leurs propres points de vie... Bienvenue dans la programmation orientée objet.",
+      story:"Pour son prochain projet — un petit jeu de voyage — Kya a besoin de représenter des personnages avec leur propre nom, leurs propres points de vie... Bienvenue dans la programmation orientée objet.",
       intro:[
         "Une <strong>classe</strong> est un modèle pour créer des <strong>objets</strong> : elle décrit quelles informations (les attributs) et quelles actions (les méthodes) chaque objet possédera. Chaque objet créé à partir d'une classe est une <strong>instance</strong>, indépendante des autres.",
         "La méthode spéciale <code>__init__(self, ...)</code> s'exécute automatiquement à la création d'un objet — c'est le constructeur, qui initialise ses attributs. Le premier paramètre de chaque méthode, toujours nommé <code>self</code> par convention, représente l'objet lui-même : <code>self.nom</code> lit ou modifie l'attribut <code>nom</code> de CET objet précis."
@@ -1681,8 +1681,8 @@ print(p.articles)`,
     },
     {
       id:"pa-fichiers", title:"Fichiers : lire et écrire des données",
-      teaser:"Ensuite : faire en sorte que les notes de Kia survivent au-delà d'un seul programme.",
-      story:"Kia veut que ses notes de voyage survivent au-delà d'un seul programme : il faut pouvoir les écrire quelque part, puis les relire plus tard.",
+      teaser:"Ensuite : faire en sorte que les notes de Kya survivent au-delà d'un seul programme.",
+      story:"Kya veut que ses notes de voyage survivent au-delà d'un seul programme : il faut pouvoir les écrire quelque part, puis les relire plus tard.",
       intro:[
         "En vrai Python, on lit et on écrit des fichiers avec <code>open()</code>. Ce mini-interpréteur propose une version simplifiée avec deux fonctions : <code>write_file(nom, contenu)</code> écrit du texte dans un fichier (le crée s'il n'existe pas, ou l'écrase s'il existe déjà), et <code>read_file(nom)</code> relit ce texte.",
         "Une troisième fonction, <code>file_exists(nom)</code>, permet de vérifier si un fichier existe déjà avant d'essayer de le lire — utile pour éviter une erreur."
@@ -1754,7 +1754,7 @@ print(read_file("journal.txt"))`,
     {
       id:"pa-organiser", title:"Organiser et réutiliser son code",
       teaser:"À suivre : garder un programme qui grandit lisible, et une idée maligne pour ajouter un comportement à une fonction sans la réécrire.",
-      story:"À mesure que ses programmes grandissent, Kia apprend à les garder lisibles : des fonctions bien découpées, avec un rôle précis chacune — et une idée maligne pour ajouter un comportement à une fonction sans la réécrire.",
+      story:"À mesure que ses programmes grandissent, Kya apprend à les garder lisibles : des fonctions bien découpées, avec un rôle précis chacune — et une idée maligne pour ajouter un comportement à une fonction sans la réécrire.",
       intro:[
         "Un programme qui grandit devient vite difficile à suivre si tout est mélangé. La règle d'or : chaque fonction doit faire <strong>une seule chose</strong>, avec un nom qui dit clairement quoi. Plutôt qu'une fonction géante qui fait tout, on préfère plusieurs petites fonctions qui s'appellent entre elles et se réutilisent.",
         "En vrai Python, on peut aussi répartir ce code dans plusieurs fichiers (des <strong>modules</strong>) qu'on assemble avec <code>import</code> — ce mini-interpréteur ne simule pas plusieurs fichiers, mais le principe (découper, nommer, réutiliser) reste exactement le même dans un seul fichier."
@@ -1872,7 +1872,7 @@ print(compter_pairs([1, 2, 3, 4, 5, 6]))`,
     {
       id:"pa-projet", title:"Projet : le carnet de voyage nouvelle génération",
       teaser:"Pour finir cette partie : un projet qui rassemble classes, compréhensions, *args et fichiers pour gérer toute une équipe de voyageurs.",
-      story:"Kia a acquis de nouveaux outils : classes, compréhensions, *args, fichiers. Dernier projet de cette partie : les rassembler pour gérer une équipe de voyageurs, leur budget, et sauvegarder un résumé.",
+      story:"Kya a acquis de nouveaux outils : classes, compréhensions, *args, fichiers. Dernier projet de cette partie : les rassembler pour gérer une équipe de voyageurs, leur budget, et sauvegarder un résumé.",
       intro:[
         "Ce chapitre n'introduit aucune nouvelle notion : c'est l'occasion de combiner ce que tu as appris dans cette partie — <strong>classes</strong>, <strong>compréhensions</strong>, <strong>*args</strong> et <strong>fichiers</strong> — dans un projet un peu plus ambitieux.",
         "Chaque étape s'appuie sur les précédentes. Si tu bloques, relis le chapitre correspondant à la notion utilisée : rien de nouveau n'est demandé ici."
@@ -2036,8 +2036,8 @@ ia: {
   chapters:[
     {
       id:"ia-intro", title:"Introduction à l'intelligence artificielle",
-      teaser:"Après le voyage : un nouveau chantier pour Kia — rendre son appli un peu plus intelligente.",
-      story:"De retour de voyage, Kia a une nouvelle idée : rendre son appli plus « intelligente ». Avant de foncer, un peu de théorie s'impose — c'est quoi, une intelligence artificielle ?",
+      teaser:"Après le voyage : un nouveau chantier pour Kya — rendre son appli un peu plus intelligente.",
+      story:"De retour de voyage, Kya a une nouvelle idée : rendre son appli plus « intelligente ». Avant de foncer, un peu de théorie s'impose — c'est quoi, une intelligence artificielle ?",
       intro:[
         "Une <strong>intelligence artificielle</strong> (IA), dans son sens le plus large, est un programme qui prend des décisions ou fait des prédictions à partir de données. Il existe deux grandes familles : les IA <strong>à base de règles</strong> (tu écris toi-même les conditions, comme un gros <code>if</code>/<code>elif</code>), et les IA qui <strong>apprennent</strong> à partir d'exemples (on lui montre des données, et elle ajuste elle-même ses paramètres).",
         "Dans les prochains chapitres, tu vas coder les deux : d'abord un agent à règles (un petit chatbot), puis des programmes qui « apprennent » — un classifieur, un neurone artificiel, une régression. Rien de magique : ce sont des additions, des comparaisons et des boucles, organisées intelligemment."
@@ -2153,7 +2153,7 @@ print(predire_meteo(["soleil", "chaleur"]))
     {
       id:"ia-chatbot", title:"Un agent à règles : le chatbot à mots-clés",
       teaser:"Premier vrai projet d'IA : un petit chatbot capable de répondre selon les mots employés.",
-      story:"Premier vrai projet d'IA pour Kia : un petit chatbot capable de répondre selon les mots employés — sans aucun apprentissage, juste des règles bien construites.",
+      story:"Premier vrai projet d'IA pour Kya : un petit chatbot capable de répondre selon les mots employés — sans aucun apprentissage, juste des règles bien construites.",
       intro:[
         "Un <strong>chatbot à mots-clés</strong> est une IA à base de règles : il cherche certains mots dans le message reçu, et répond en conséquence. Pas d'apprentissage ici — seulement de la détection de motifs, avec les outils que tu maîtrises déjà : dictionnaires, chaînes de caractères, boucles.",
         "La méthode <code>.lower()</code> est essentielle : elle met tout en minuscules, pour que <code>\"Bonjour\"</code> et <code>\"bonjour\"</code> soient traités pareil."
@@ -2287,7 +2287,7 @@ for message in messages:
     {
       id:"ia-classification", title:"Apprentissage supervisé : classer à la main",
       teaser:"À suivre : reconnaître automatiquement des catégories, en s'appuyant sur des exemples déjà classés plutôt que des règles écrites à la main.",
-      story:"Kia veut que son appli reconnaisse automatiquement des catégories — pas avec des règles écrites à la main, mais en s'appuyant sur des exemples déjà classés. Bienvenue dans l'apprentissage supervisé.",
+      story:"Kya veut que son appli reconnaisse automatiquement des catégories — pas avec des règles écrites à la main, mais en s'appuyant sur des exemples déjà classés. Bienvenue dans l'apprentissage supervisé.",
       intro:[
         "En <strong>apprentissage supervisé</strong>, on donne au programme des exemples déjà étiquetés (le poids d'un fruit → \"petit\" ou \"grand\", par exemple), et il apprend à prédire l'étiquette d'un nouvel exemple jamais vu, en se basant sur ce qu'il a observé.",
         "Une des méthodes les plus simples s'appelle le <strong>plus proche voisin</strong> : pour classer une nouvelle valeur, on regarde quel exemple connu lui ressemble le plus (la distance la plus petite), et on lui donne la même étiquette."
@@ -2438,7 +2438,7 @@ print(corrects / len(tests) * 100)`,
     {
       id:"ia-neurone", title:"Un neurone artificiel : le perceptron",
       teaser:"Prochaine étape : coder un vrai petit bout de réseau de neurones, capable d'apprendre en ajustant ses propres réglages.",
-      story:"Kia a entendu parler de « réseaux de neurones ». Avant de rêver trop grand, elle commence par le tout premier brique : un seul neurone artificiel, et sa façon d'apprendre.",
+      story:"Kya a entendu parler de « réseaux de neurones ». Avant de rêver trop grand, elle commence par le tout premier brique : un seul neurone artificiel, et sa façon d'apprendre.",
       intro:[
         "Un <strong>neurone artificiel</strong> reçoit plusieurs entrées, chacune multipliée par un <strong>poids</strong> (son importance), additionne le tout avec un <strong>biais</strong>, puis applique une <strong>fonction d'activation</strong> pour décider de sa sortie. Ici, on utilise la plus simple : une fonction « en escalier » qui répond <code>1</code> si la somme est positive ou nulle, <code>0</code> sinon.",
         "Ce qui rend le neurone capable d'« apprendre », c'est la <strong>règle d'apprentissage du perceptron</strong> : à chaque exemple, on compare sa prédiction à la bonne réponse, et on ajuste légèrement les poids et le biais dans la bonne direction. Répétée sur plusieurs exemples et plusieurs passages (des <em>époques</em>), cette petite correction suffit à faire converger le neurone vers les bons réglages."
@@ -2645,7 +2645,7 @@ for entree in entrees_entrainement:
     {
       id:"ia-regression", title:"Entraîner un modèle par tâtonnement",
       teaser:"Ensuite : trouver automatiquement la meilleure droite pour décrire un jeu de données, en testant plusieurs réglages.",
-      story:"Kia veut prédire une valeur à partir d'une autre (le score selon les heures de révision, par exemple) avec une droite. Reste à trouver la MEILLEURE droite — sans la deviner, en la faisant chercher par le programme.",
+      story:"Kya veut prédire une valeur à partir d'une autre (le score selon les heures de révision, par exemple) avec une droite. Reste à trouver la MEILLEURE droite — sans la deviner, en la faisant chercher par le programme.",
       intro:[
         "Une <strong>régression linéaire</strong> cherche la droite <code>y = a * x + b</code> qui décrit le mieux un ensemble de points. Pour savoir si une droite est bonne, on mesure son <strong>erreur</strong> : pour chaque point, l'écart entre la valeur prédite et la vraie valeur, mis au carré (pour que les écarts positifs et négatifs comptent pareil), puis additionné sur tous les points.",
         "Plutôt que de résoudre une formule mathématique compliquée, on peut <strong>tâtonner</strong> : tester plusieurs valeurs candidates pour <code>a</code> et <code>b</code>, calculer l'erreur de chacune, et garder la meilleure. C'est une version très simplifiée de ce qui se passe réellement quand un modèle « s'entraîne »."
@@ -2813,8 +2813,8 @@ print(meilleur_b)`,
       ]
     },
     {
-      id:"ia-projet", title:"Projet final : le mini-assistant intelligent de Kia",
-      story:"Dernière étape du parcours : Kia rassemble tout ce qu'elle a appris — classes, dictionnaires, règles, classification — pour construire un assistant qui répond ET qui classe.",
+      id:"ia-projet", title:"Projet final : le mini-assistant intelligent de Kya",
+      story:"Dernière étape du parcours : Kya rassemble tout ce qu'elle a appris — classes, dictionnaires, règles, classification — pour construire un assistant qui répond ET qui classe.",
       intro:[
         "Ce chapitre n'introduit aucune nouvelle notion : c'est l'occasion de combiner <strong>classes</strong>, <strong>dictionnaires</strong>, un <strong>chatbot à règles</strong> et un <strong>classifieur</strong> dans un dernier projet, pour clore le parcours.",
         "Chaque étape s'appuie sur les précédentes. Si tu bloques, relis le chapitre correspondant : rien de nouveau n'est demandé ici."
@@ -2829,13 +2829,13 @@ print(meilleur_b)`,
     def apprendre_regle(self, mot_cle, reponse):
         self.regles[mot_cle] = reponse
 
-a = Assistant("Kia")
+a = Assistant("Kya")
 a.apprendre_regle("bonjour", "Salut !")
 print(a.regles)`},
       exercises:[
         {
           id:"iaproj-1", title:"Étape 1 — La classe Assistant",
-          instr:`Crée une classe <code>Assistant</code> avec <code>__init__(self, nom)</code> qui stocke <code>self.nom = nom</code> et <code>self.regles = {}</code> (dictionnaire vide). Ajoute <code>apprendre_regle(self, mot_cle, reponse)</code> qui fait <code>self.regles[mot_cle] = reponse</code>. Crée <code>a = Assistant("Kia")</code>, appelle <code>a.apprendre_regle("bonjour", "Salut !")</code>, puis affiche <code>a.regles</code>.`,
+          instr:`Crée une classe <code>Assistant</code> avec <code>__init__(self, nom)</code> qui stocke <code>self.nom = nom</code> et <code>self.regles = {}</code> (dictionnaire vide). Ajoute <code>apprendre_regle(self, mot_cle, reponse)</code> qui fait <code>self.regles[mot_cle] = reponse</code>. Crée <code>a = Assistant("Kya")</code>, appelle <code>a.apprendre_regle("bonjour", "Salut !")</code>, puis affiche <code>a.regles</code>.`,
           starter:`class Assistant:
 `,
           hints:[
@@ -2847,7 +2847,7 @@ print(a.regles)`},
     def apprendre_regle(self, mot_cle, reponse):
         self.regles[mot_cle] = reponse
 
-a = Assistant("Kia")
+a = Assistant("Kya")
 a.apprendre_regle("bonjour", "Salut !")
 print(a.regles)`
           ],
@@ -2858,14 +2858,14 @@ print(a.regles)`
     def apprendre_regle(self, mot_cle, reponse):
         self.regles[mot_cle] = reponse
 
-a = Assistant("Kia")
+a = Assistant("Kya")
 a.apprendre_regle("bonjour", "Salut !")
 print(a.regles)`,
           checker:(r)=>outputCheck(r, ["{'bonjour': 'Salut !'}"], {fullMatch:true, failMsg:()=>"a.regles devait contenir {'bonjour': 'Salut !'}."})
         },
         {
           id:"iaproj-2", title:"Étape 2 — L'assistant répond",
-          instr:`Reprends la classe <code>Assistant</code>. Ajoute une méthode <code>repondre(self, message)</code> qui parcourt <code>self.regles</code> et retourne la réponse associée au premier mot-clé trouvé dans <code>message.lower()</code>, ou <code>"Je ne sais pas encore."</code> si aucun ne correspond. Crée <code>a = Assistant("Kia")</code>, apprends-lui <code>("bonjour", "Salut !")</code> et <code>("merci", "Avec plaisir !")</code>, puis affiche <code>a.repondre("Bonjour !")</code> et <code>a.repondre("???")</code>.`,
+          instr:`Reprends la classe <code>Assistant</code>. Ajoute une méthode <code>repondre(self, message)</code> qui parcourt <code>self.regles</code> et retourne la réponse associée au premier mot-clé trouvé dans <code>message.lower()</code>, ou <code>"Je ne sais pas encore."</code> si aucun ne correspond. Crée <code>a = Assistant("Kya")</code>, apprends-lui <code>("bonjour", "Salut !")</code> et <code>("merci", "Avec plaisir !")</code>, puis affiche <code>a.repondre("Bonjour !")</code> et <code>a.repondre("???")</code>.`,
           starter:`class Assistant:
     def __init__(self, nom):
         self.nom = nom
@@ -2889,7 +2889,7 @@ print(a.regles)`,
                 return self.regles[mot_cle]
         return "Je ne sais pas encore."
 
-a = Assistant("Kia")
+a = Assistant("Kya")
 a.apprendre_regle("bonjour", "Salut !")
 a.apprendre_regle("merci", "Avec plaisir !")
 print(a.repondre("Bonjour !"))
@@ -2908,7 +2908,7 @@ print(a.repondre("???"))`
                 return self.regles[mot_cle]
         return "Je ne sais pas encore."
 
-a = Assistant("Kia")
+a = Assistant("Kya")
 a.apprendre_regle("bonjour", "Salut !")
 a.apprendre_regle("merci", "Avec plaisir !")
 print(a.repondre("Bonjour !"))
@@ -2952,7 +2952,7 @@ print(classer_poids(7, exemples))`,
         },
         {
           id:"iaproj-4", title:"Étape 4 — Tout assembler",
-          instr:`Reprends <code>Assistant</code> (avec <code>repondre</code>) et <code>classer_poids</code>. Crée <code>a = Assistant("Kia")</code>, apprends-lui la règle <code>("bagage", "Je verifie la categorie de ton bagage.")</code>. Construis <code>reponse = a.repondre("J ai un bagage")</code> et <code>categorie = classer_poids(7, [[5, "cabine"], [20, "soute"]])</code>. Écris dans un fichier <code>"rapport.txt"</code> le texte <code>reponse + " -> " + categorie</code> avec <code>write_file()</code>, puis relis-le et affiche-le avec <code>read_file()</code>.`,
+          instr:`Reprends <code>Assistant</code> (avec <code>repondre</code>) et <code>classer_poids</code>. Crée <code>a = Assistant("Kya")</code>, apprends-lui la règle <code>("bagage", "Je verifie la categorie de ton bagage.")</code>. Construis <code>reponse = a.repondre("J ai un bagage")</code> et <code>categorie = classer_poids(7, [[5, "cabine"], [20, "soute"]])</code>. Écris dans un fichier <code>"rapport.txt"</code> le texte <code>reponse + " -> " + categorie</code> avec <code>write_file()</code>, puis relis-le et affiche-le avec <code>read_file()</code>.`,
           starter:`class Assistant:
     def __init__(self, nom):
         self.nom = nom
@@ -2979,7 +2979,7 @@ def classer_poids(poids, exemples):
 `,
           hints:[
             `Construis d'abord reponse et categorie séparément, puis assemble-les dans une seule chaîne avant de l'écrire dans le fichier.`,
-            `a = Assistant("Kia")
+            `a = Assistant("Kya")
 a.apprendre_regle("bagage", "Je verifie la categorie de ton bagage.")
 reponse = a.repondre("J ai un bagage")
 categorie = classer_poids(7, [[5, "cabine"], [20, "soute"]])
@@ -3009,7 +3009,7 @@ def classer_poids(poids, exemples):
             meilleure_categorie = ex[1]
     return meilleure_categorie
 
-a = Assistant("Kia")
+a = Assistant("Kya")
 a.apprendre_regle("bagage", "Je verifie la categorie de ton bagage.")
 reponse = a.repondre("J ai un bagage")
 categorie = classer_poids(7, [[5, "cabine"], [20, "soute"]])

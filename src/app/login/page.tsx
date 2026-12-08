@@ -92,7 +92,7 @@ export default function LoginPage() {
         const result = await swal({
           icon: "warning",
           title: "Ce compte existe déjà",
-          text: "Un compte KiaCode est déjà associé à cet email. Voulez-vous vous connecter à la place ?",
+          text: "Un compte KyaCode est déjà associé à cet email. Voulez-vous vous connecter à la place ?",
           showCancelButton: true,
           confirmButtonText: "Se connecter",
           cancelButtonText: "Réessayer",
@@ -141,12 +141,12 @@ export default function LoginPage() {
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center mb-8"
         >
-          <Mascot mood="wave" size={72} interactive={false} className="mb-3" />
+          <Mascot mood="wave" size={72} className="mb-3" />
           <h1 className="text-2xl font-bold" style={{ color: "var(--ink)" }}>
             {mode === "signup" ? "Créer un compte" : "Connexion"}
           </h1>
           <p className="text-[14px]" style={{ color: "var(--ink-soft)" }}>
-            KiaCode — apprendre à coder, puis apprivoiser l’IA.
+            KyaCode — apprendre à coder, puis apprivoiser l’IA.
           </p>
         </motion.div>
 

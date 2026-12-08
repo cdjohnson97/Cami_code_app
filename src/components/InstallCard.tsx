@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { promptInstall, useInstallState } from "@/lib/pwa";
 
-/** Réglages → "Application": install KiaCode on this device, whatever the browser. */
+/** Réglages → "Application": install KyaCode on this device, whatever the browser. */
 export function InstallCard() {
   const { installed, canPrompt, ios } = useInstallState();
   const [declined, setDeclined] = useState(false);
@@ -13,12 +13,12 @@ export function InstallCard() {
       <h3 className="text-base mb-1.5">Application</h3>
       {installed ? (
         <p className="text-[13.5px]" style={{ color: "var(--success-ink)" }}>
-          ✓ KiaCode est installée sur cet appareil. Elle fonctionne aussi sans connexion.
+          ✓ KyaCode est installée sur cet appareil. Elle fonctionne aussi sans connexion.
         </p>
       ) : (
         <>
           <p className="text-[13.5px] mb-3" style={{ color: "var(--ink-soft)" }}>
-            Installe KiaCode comme une application : une icône sur ton écran d&apos;accueil, en plein écran, et
+            Installe KyaCode comme une application : une icône sur ton écran d&apos;accueil, en plein écran, et
             utilisable même sans connexion.
           </p>
           {canPrompt ? (

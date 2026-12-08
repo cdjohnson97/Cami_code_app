@@ -22,7 +22,7 @@ const SLUGS: Record<Exclude<View, "home">, string> = {
 };
 const VIEW_BY_SLUG = Object.fromEntries(Object.entries(SLUGS).map(([view, slug]) => [slug, view])) as Record<string, View>;
 
-const SITE_TITLE = "KiaCode — apprendre à coder et découvrir l'IA";
+const SITE_TITLE = "KyaCode — apprendre à coder et découvrir l'IA";
 const VIEW_TITLES: Record<Exclude<View, "home">, string> = {
   carte: "Carte du voyage",
   glossaire: "Glossaire",
@@ -73,9 +73,9 @@ export function titleFor(route: Route): string {
   if (route.view === "home") return SITE_TITLE;
   if (route.view === "chapter") {
     const entry = findChapterEntry(route.chapterId);
-    return entry ? `${entry.chapter.title} · ${entry.phase.label} · KiaCode` : "KiaCode";
+    return entry ? `${entry.chapter.title} · ${entry.phase.label} · KyaCode` : "KyaCode";
   }
-  return `${VIEW_TITLES[route.view]} · KiaCode`;
+  return `${VIEW_TITLES[route.view]} · KyaCode`;
 }
 
 /** Every page of the app as path segments — what the server pre-renders (anything else is a 404). */

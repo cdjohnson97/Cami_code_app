@@ -25,7 +25,7 @@ const item: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
 };
 
-const BRAND_LETTERS = ["K", "i", "a", "C", "o", "d", "e"];
+const BRAND_LETTERS = ["K", "y", "a", "C", "o", "d", "e"];
 const letters: Variants = {
   hidden: {},
   // Wait for the mascot to hop in and start waving, then the wordmark bounces in behind it.
@@ -74,7 +74,7 @@ export function HomePage() {
               animate={{ rotate: [0, -4, 4, -2, 0] }}
               transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 3, ease: "easeInOut", delay: 0.6 }}
             >
-              <Mascot mood={heroMood} size={140} />
+              <Mascot mood={heroMood} size={140} lively />
             </motion.div>
           </motion.div>
           <motion.div

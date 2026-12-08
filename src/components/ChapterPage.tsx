@@ -48,7 +48,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   if (checkingAccount) {
     return (
       <div className="flex justify-center py-24" aria-label="Vérification du compte">
-        <Mascot mood="think" size={64} interactive={false} />
+        <Mascot mood="think" size={64} />
       </div>
     );
   }
@@ -58,10 +58,10 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
     const targetId = firstUnfinishedChapterId(completed);
     return (
       <div className="flex flex-col items-center text-center max-w-[52ch] mx-auto my-16 px-8 py-9 rounded-(--radius) border" style={{ background: "var(--paper)", borderColor: "var(--line)", boxShadow: "var(--shadow)" }}>
-        <Mascot mood="think" size={76} interactive={false} className="mb-2.5" />
+        <Mascot mood="think" size={76} className="mb-2.5" />
         <span className="font-mono text-xs uppercase tracking-wide mb-2.5" style={{ color: "var(--ink-faint)" }}>🔒 Chapitre verrouillé</span>
         <h2 className="text-xl mb-2.5">{chapter.title}, pas encore</h2>
-        <p className="text-[14.5px] leading-relaxed mb-5" style={{ color: "var(--ink-soft)" }}>Le parcours se suit dans l&apos;ordre, comme l&apos;histoire de Kia.</p>
+        <p className="text-[14.5px] leading-relaxed mb-5" style={{ color: "var(--ink-soft)" }}>Le parcours se suit dans l&apos;ordre, comme l&apos;histoire de Kya.</p>
         <button className="btn-primary" onClick={() => goTo(targetId)}>Continuer le parcours →</button>
       </div>
     );
@@ -111,7 +111,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
 
       {chapter.story && (
         <div className="flex gap-3.5 items-start rounded-(--radius) border px-5 py-4 mb-7 max-w-[66ch]" style={{ background: "var(--paper)", borderColor: "var(--line)", boxShadow: "var(--shadow)" }}>
-          <Mascot mood="idle" size={44} interactive={false} className="flex-none mt-0.5" />
+          <Mascot mood="idle" size={44} className="flex-none mt-0.5" />
           <div>
             <span className="block font-mono text-[10.5px] uppercase tracking-wide mb-1" style={{ color: "var(--accent)" }}>L&apos;histoire continue</span>
             <div className="text-[14.5px] leading-relaxed" style={{ color: "var(--ink-soft)" }} dangerouslySetInnerHTML={{ __html: chapter.story }} />

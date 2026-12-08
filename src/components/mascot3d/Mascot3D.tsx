@@ -31,7 +31,7 @@ type Palette = {
   cheek: string;
 };
 
-// Kia : corps bleu marine (#014F86, plus clair en sombre), visière blanche, antenne bleu ciel.
+// Kya : corps bleu marine (#014F86, plus clair en sombre), visière blanche, antenne bleu ciel.
 const LIGHT: Palette = {
   body: "#014F86",
   bodyShade: "#013A63",
@@ -91,13 +91,13 @@ export default function Mascot3D({ mood, size, interactive, pokeKey, reduced, wa
         <directionalLight position={[2.5, 4, 3.5]} intensity={2.1} />
         <directionalLight position={[-3, 1.5, 2]} intensity={0.85} color="#D6EBFF" />
         <pointLight position={[0, 0.4, 3]} intensity={0.7} />
-        <Kia mood={mood} interactive={interactive} pokeKey={pokeKey} reduced={reduced} walking={walking} palette={palette} />
+        <Kya mood={mood} interactive={interactive} pokeKey={pokeKey} reduced={reduced} walking={walking} palette={palette} />
       </Canvas>
     </div>
   );
 }
 
-function Kia({
+function Kya({
   mood,
   interactive,
   pokeKey,
@@ -178,7 +178,9 @@ function Kia({
   const thinking = mood === "think";
   const curious = mood === "curious";
   const idea = mood === "idea";
-  const happy = mood === "happy" || celebrating || waving;
+  const clapping = mood === "clap";
+  const crossed = mood === "crossed";
+  const happy = mood === "happy" || celebrating || waving || clapping;
 
   useFrame((_state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
@@ -208,7 +210,7 @@ function Kia({
     if (forcedWalk) {
       w.moving = false;
       w.wait = 1.4;
-    } else if (motion && !celebrating && !coding) {
+    } else if (motion && !celebrating && !coding && !clapping && !crossed) {
       if (w.moving) {
         const dx = w.target - r.position.x;
         if (Math.abs(dx) < 0.015) {
@@ -233,7 +235,8 @@ function Kia({
     // ---- Vertical bob, celebration bounce, jump -----------------------
     const bob =
       (Math.sin(t * 1.7) * 0.018 + Math.abs(Math.sin(t * 9)) * 0.05 * w.blend) * motion +
-      (celebrating ? Math.abs(Math.sin(t * 3.1)) * 0.13 * motion : 0);
+      (celebrating ? Math.abs(Math.sin(t * 3.1)) * 0.13 * motion : 0) +
+      (clapping ? Math.abs(Math.sin(t * 9.2)) * 0.035 * motion : 0);
     r.position.y = damp(r.position.y, bob + jump.current.y, 14, delta);
     r.rotation.y = damp(
       r.rotation.y,
@@ -245,8 +248,9 @@ function Kia({
     // ---- Head: look at the pointer, tilt with the mood ----------------
     const gazeY = reduced ? 0 : p.x * 0.42;
     const gazeX = reduced ? 0 : -p.y * 0.22;
-    const tilt = thinking ? 0.16 : curious ? 0.13 : idea ? -0.06 : 0;
-    head.current.rotation.y = damp(head.current.rotation.y, gazeY, 7, delta);
+    const tilt = thinking ? 0.16 : curious ? 0.13 : idea ? -0.06 : crossed ? 0.1 : 0;
+    // Crossed arms: she looks away, a little offended (and ignores the pointer).
+    head.current.rotation.y = damp(head.current.rotation.y, crossed ? -0.32 : gazeY, 7, delta);
     head.current.rotation.x = damp(head.current.rotation.x, gazeX + (thinking ? 0.08 : 0), 7, delta);
     head.current.rotation.z = damp(head.current.rotation.z, tilt * motion, 6, delta);
 
@@ -273,6 +277,15 @@ function Kia({
       openL = 1.18;
       openR = 1.18;
     }
+    if (clapping) {
+      // eyes squeezed by a big smile
+      openL = 0.32;
+      openR = 0.32;
+    }
+    if (crossed) {
+      openL = 0.5;
+      openR = 0.5;
+    }
     if (blink.current.closing > 0) {
       openL = 0.08;
       openR = 0.08;
@@ -280,7 +293,7 @@ function Kia({
     eyeL.current.scale.y = damp(eyeL.current.scale.y, openL, 22, delta);
     eyeR.current.scale.y = damp(eyeR.current.scale.y, openR, 22, delta);
 
-    const lookX = reduced ? 0 : p.x * 0.028;
+    const lookX = crossed ? -0.04 : reduced ? 0 : p.x * 0.028;
     const lookY = reduced ? 0 : p.y * 0.02;
     pupilL.current.position.x = lookX;
     pupilL.current.position.y = lookY;
@@ -313,25 +326,60 @@ function Kia({
     if (curious) {
       targetZL = -0.62;
     }
-    if (happy && !celebrating && !waving) {
+    if (happy && !celebrating && !waving && !clapping) {
       targetZL = -0.36;
       targetZR = 0.36;
     }
+    // Clap and crossed arms bring the shoulders forward so the arms show in front of the body.
+    let shoulderX = 0.56;
+    let shoulderZ = 0;
+    let shoulderDropL = 0;
+    let shoulderDropR = 0;
+    if (clapping) {
+      // hands swing in and out; they touch at the inner end of the swing (~1.5 claps/s… ×2)
+      const open = reduced ? 0.4 : 0.5 + 0.5 * Math.sin(t * 18.4);
+      targetXL = -1.3;
+      targetXR = -1.3;
+      targetZL = 0.84 - open * 0.42;
+      targetZR = -targetZL;
+      shoulderX = 0.46;
+      shoulderZ = 0.3;
+    }
+    if (crossed) {
+      targetXL = -1.42;
+      targetXR = -1.42;
+      targetZL = 1.22;
+      targetZR = -1.22;
+      shoulderX = 0.47;
+      shoulderZ = 0.34;
+      shoulderDropL = -0.02;
+      shoulderDropR = -0.08;
+    }
+    armL.current.position.x = damp(armL.current.position.x, -shoulderX, 12, delta);
+    armR.current.position.x = damp(armR.current.position.x, shoulderX, 12, delta);
+    armL.current.position.z = damp(armL.current.position.z, shoulderZ, 12, delta);
+    // the right arm sits a hair in front of the left one, so crossed forearms never z-fight
+    armR.current.position.z = damp(armR.current.position.z, shoulderZ + (crossed ? 0.07 : 0), 12, delta);
+    armL.current.position.y = damp(armL.current.position.y, -0.12 + shoulderDropL, 12, delta);
+    armR.current.position.y = damp(armR.current.position.y, -0.12 + shoulderDropR, 12, delta);
     const armSwingL = -swing * 0.7;
     const armSwingR = swing * 0.7;
-    armL.current.rotation.z = damp(armL.current.rotation.z, targetZL, 10, delta);
-    armR.current.rotation.z = damp(armR.current.rotation.z, targetZR, 10, delta);
+    const armSpeed = clapping ? 26 : 10;
+    armL.current.rotation.z = damp(armL.current.rotation.z, targetZL, armSpeed, delta);
+    armR.current.rotation.z = damp(armR.current.rotation.z, targetZR, armSpeed, delta);
     armL.current.rotation.x = damp(armL.current.rotation.x, targetXL + armSwingL, 14, delta);
     armR.current.rotation.x = damp(armR.current.rotation.x, targetXR + armSwingR, 14, delta);
 
     // ---- Legs ----------------------------------------------------------
     legL.current.rotation.x = damp(legL.current.rotation.x, swing, 18, delta);
-    legR.current.rotation.x = damp(legR.current.rotation.x, -swing, 18, delta);
+    // crossed arms: impatient toe tap
+    const tap = crossed ? -Math.max(0, Math.sin(t * 7.5)) * 0.28 * motion : 0;
+    legR.current.rotation.x = damp(legR.current.rotation.x, -swing + tap, 18, delta);
 
     // ---- Antenna wobble + glow ----------------------------------------
     antenna.current.rotation.z = Math.sin(t * 2.2) * 0.09 * motion + (w.moving ? w.dir * 0.12 : 0);
     antenna.current.rotation.x = Math.sin(t * 1.6) * 0.05 * motion;
-    const glow = idea ? 1.6 + Math.sin(t * 7) * 0.5 : celebrating ? 1.1 : 0.45;
+    const glow = idea ? 1.6 + Math.sin(t * 7) * 0.5 : celebrating || clapping ? 1.1 : 0.45;
     bulbMaterial.current.emissiveIntensity = damp(bulbMaterial.current.emissiveIntensity, glow, 8, delta);
 
     // ---- Ground shadow shrinks when the character is in the air -------
@@ -500,6 +548,16 @@ function Mouth({ mood, color }: { mood: MascotMood; color: string }) {
     );
   }
 
+  if (mood === "crossed") {
+    // small sulky pout, off-centre
+    return (
+      <mesh position={[0.05, base.y + 0.03, base.z]} rotation={[0, 0, 0.16]}>
+        <boxGeometry args={[0.17, 0.035, 0.035]} />
+        <meshStandardMaterial color={color} roughness={0.4} />
+      </mesh>
+    );
+  }
+
   if (mood === "idea") {
     return (
       <mesh position={[0, base.y + 0.02, base.z]}>
@@ -514,7 +572,7 @@ function Mouth({ mood, color }: { mood: MascotMood; color: string }) {
   let tilt = 0;
 
   if (mood === "happy" || mood === "wave") arc = Math.PI * 0.88;
-  if (mood === "celebrate" || mood === "victory") {
+  if (mood === "celebrate" || mood === "victory" || mood === "clap") {
     radius = 0.22;
     arc = Math.PI * 0.98;
   }

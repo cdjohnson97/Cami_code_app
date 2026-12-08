@@ -1,4 +1,4 @@
-// Shared types for the KiaCode app. The curriculum content itself (CURRICULUM, exercises, checkers)
+// Shared types for the KyaCode app. The curriculum content itself (CURRICULUM, exercises, checkers)
 // stays loosely typed (see curriculum.ts) since it's ported verbatim from tested JS — these types
 // describe its *shape* for everything downstream (store, components) without constraining it.
 
@@ -81,7 +81,11 @@ export type MascotMood =
   | "coding"
   | "idea"
   | "curious"
-  | "victory";
+  | "victory"
+  /** Applaudit (réussite, ou geste spontané de la mascotte d'accueil). */
+  | "clap"
+  /** Bras croisés, petite moue : « j'attends ». */
+  | "crossed";
 
 /** How the app addresses the learner: "f" féminin, "m" masculin, null = inclusive forms (prêt·e). */
 export type Gender = "f" | "m" | null;

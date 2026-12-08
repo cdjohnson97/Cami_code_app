@@ -25,7 +25,7 @@ export function FeaturesSection() {
     },
     {
       icon: "🐰",
-      title: "Mascotte Kia",
+      title: "Mascotte Kya",
       desc: "Une compagne animée qui vous encourage, célèbre vos réussites et vous guide tout au long du parcours.",
     },
     {
@@ -60,7 +60,7 @@ export function FeaturesSection() {
     {
       icon: "📱",
       title: "Application installable (PWA)",
-      desc: "Installez KiaCode sur téléphone ou ordinateur, utilisez-la en plein écran et hors-ligne.",
+      desc: "Installez KyaCode sur téléphone ou ordinateur, utilisez-la en plein écran et hors-ligne.",
     },
   ];
 
@@ -68,7 +68,7 @@ export function FeaturesSection() {
     <section className="mt-16 border-t pt-12" style={{ borderColor: "var(--line)" }}>
       <div className="text-center mb-10">
         <h2 className="text-2xl font-bold mb-3" style={{ color: "var(--ink)" }}>
-          Ce que vous pouvez faire avec KiaCode
+          Ce que vous pouvez faire avec KyaCode
         </h2>
         <p className="text-[14.5px] max-w-[60ch] mx-auto" style={{ color: "var(--ink-soft)" }}>
           Un parcours complet, en français, pour apprendre à coder et construire vos premières intelligences
