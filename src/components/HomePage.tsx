@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, type Variants } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { cloudEnabled } from "@/lib/cloud/config";
-import type { MascotMood } from "@/lib/types";
 import { PHASE_ORDER, CURRICULUM } from "@/lib/curriculum";
 import { PART_META } from "@/lib/partMeta";
 import { chapterDone, completedCount, firstUnfinishedChapterId, isChapterUnlocked, phaseProgress, totalExerciseCount } from "@/lib/progress";
 import { Mascot } from "./Mascot";
+import { KyaStage } from "./KyaStage";
 import { PartIllustration } from "./PartIllustration";
 import { FeaturesSection } from "./FeaturesSection";
 import type { Chapter } from "@/lib/types";
@@ -23,17 +22,6 @@ const container: Variants = {
 const item: Variants = {
   hidden: { opacity: 0, y: 18 },
   show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
-};
-
-const BRAND_LETTERS = ["K", "y", "a", "C", "o", "d", "e"];
-const letters: Variants = {
-  hidden: {},
-  // Wait for the mascot to hop in and start waving, then the wordmark bounces in behind it.
-  show: { transition: { staggerChildren: 0.09, delayChildren: 0.5 } },
-};
-const letterPop: Variants = {
-  hidden: { opacity: 0, y: 22, scale: 0.4, rotate: -12 },
-  show: { opacity: 1, y: 0, scale: 1, rotate: 0, transition: { type: "spring", stiffness: 460, damping: 13 } },
 };
 
 export function HomePage() {
@@ -51,62 +39,13 @@ export function HomePage() {
   const authLoading = useAuthStore((s) => s.authLoading);
   const showSignIn = cloudEnabled && !authLoading && !user;
 
-  // Greet with a wave for a moment when the home page first shows up, then settle into the
-  // usual idle/happy sway.
-  const [heroMood, setHeroMood] = useState<MascotMood>("wave");
-  useEffect(() => {
-    const t = window.setTimeout(() => setHeroMood(started ? "happy" : "celebrate"), 1700);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   return (
     <div>
       {/* ---- Hero ---- */}
       <motion.div initial="hidden" animate="show" variants={container} className="pt-4 pb-4 flex flex-col items-center text-center">
-        <motion.div className="flex flex-col items-center gap-2 mb-1">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.4, y: -18 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 14 }}
-          >
-            <motion.div
-              animate={{ rotate: [0, -4, 4, -2, 0] }}
-              transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 3, ease: "easeInOut", delay: 0.6 }}
-            >
-              <Mascot mood={heroMood} size={140} lively />
-            </motion.div>
-          </motion.div>
-          <motion.div
-            initial="hidden"
-            animate="show"
-            variants={letters}
-            className="font-display text-[26px] font-bold tracking-tight leading-none flex items-center"
-          >
-            {BRAND_LETTERS.map((ch, i) => (
-              <motion.span
-                key={i}
-                variants={letterPop}
-                className="inline-block"
-                style={i >= 3 ? { color: "var(--accent)" } : undefined}
-              >
-                {ch}
-              </motion.span>
-            ))}
-            <motion.span
-              aria-hidden="true"
-              className="inline-block ml-1.5 origin-bottom"
-              initial={{ opacity: 0, rotate: -20, scale: 0.5 }}
-              animate={{ opacity: 1, scale: 1, rotate: [0, 22, -12, 22, -8, 0] }}
-              transition={{
-                opacity: { delay: 0.95, duration: 0.25 },
-                scale: { delay: 0.95, duration: 0.25, type: "spring", stiffness: 400, damping: 12 },
-                rotate: { delay: 0.95, duration: 1.3, repeat: Infinity, repeatDelay: 1.6, ease: "easeInOut" },
-              }}
-            >
-              👋
-            </motion.span>
-          </motion.div>
+        {/* Kya walks across the hero and plays with the letters of the name */}
+        <motion.div variants={item} className="w-full self-stretch mb-3">
+          <KyaStage started={started} />
         </motion.div>
 
         <motion.span variants={item} className="font-mono text-[12.5px] tracking-wide uppercase font-semibold mb-3.5 inline-block" style={{ color: "var(--accent)" }}>

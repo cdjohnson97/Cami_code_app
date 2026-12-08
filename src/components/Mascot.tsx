@@ -20,6 +20,7 @@ const MOUTHS: Record<MascotMood, string> = {
   victory: "M -13 4 Q 0 24 13 4",
   clap: "M -12 4 Q 0 23 12 4",
   crossed: "M -7 10 Q 0 8 7 10",
+  lift: "M -6 6 Q 0 16 6 6",
 };
 
 export const MASCOT_BUBBLES: Record<MascotMood, string[]> = {
@@ -38,6 +39,7 @@ export const MASCOT_BUBBLES: Record<MascotMood, string[]> = {
   victory: ["Incroyable ! 🌟", "Tu as tout déchiré !", "Mission accomplie ! 🚀"],
   clap: ["Bravo ! 👏", "Clap clap clap !", "Quel talent ! ✨"],
   crossed: ["Alors, on s'y remet ? 😤", "J'attends ton code…", "Hé, ça chatouille !"],
+  lift: ["Hop !", "Elle pèse lourd, celle-là !", "Et hop, en l'air !"],
 };
 
 function MascotSVG({
@@ -51,6 +53,8 @@ function MascotSVG({
 }) {
   const isWave = mood === "wave";
   const isVictory = mood === "victory" || mood === "celebrate";
+  // lift: arms up like a victory, but without the star eyes and the bounce
+  const armsUp = isVictory || mood === "lift";
   const isCoding = mood === "coding";
   const isIdea = mood === "idea";
   const isCurious = mood === "curious";
@@ -234,7 +238,7 @@ function MascotSVG({
               fill="var(--m-body)"
               style={{ transformBox: "fill-box", transformOrigin: "top left" }}
               animate={
-                isVictory
+                armsUp
                   ? { y: [-24, -30, -24], rotate: [0, 35, 0] }
                   : isCoding
                   ? { y: [-6, -2, -6], rotate: [8, -8, 8] }
@@ -243,8 +247,8 @@ function MascotSVG({
                   : { y: -4, rotate: 0 }
               }
               transition={{
-                duration: isCoding ? 0.6 : isVictory ? 1 : 0.4,
-                repeat: isCoding || isVictory ? Infinity : 0,
+                duration: isCoding ? 0.6 : armsUp ? 1 : 0.4,
+                repeat: isCoding || armsUp ? Infinity : 0,
                 ease: "easeInOut",
               }}
             />
@@ -261,7 +265,7 @@ function MascotSVG({
               animate={
                 isWave
                   ? { y: -32, rotate: [0, -32, 10, -32, 10, -32, 0] }
-                  : isVictory
+                  : armsUp
                   ? { y: [-24, -30, -24], rotate: [0, -35, 0] }
                   : isCoding
                   ? { y: [-2, -6, -2], rotate: [-8, 8, -8] }
@@ -391,6 +395,10 @@ export type MascotProps = {
   variant?: "auto" | "2d" | "3d";
   /** Forces the walk cycle on the 3D character (chapter transition, splash entrance). */
   walking?: boolean;
+  /** 3D only: direction the body turns to while `walking` (-1 left, 1 right, 0 front). */
+  facing?: -1 | 0 | 1;
+  /** 3D only: little strolls inside the canvas when idle. Turn off when a parent moves Kya. */
+  wander?: boolean;
   /**
    * Plays a spontaneous gesture every few seconds (clap, crossed arms, wave, jump) while the
    * mood is calm. Meant for the home-page Kya; off when motion is reduced.
@@ -450,6 +458,8 @@ export function Mascot({
   speechBubble,
   variant = "auto",
   walking = false,
+  facing = 0,
+  wander = true,
   lively = false,
 }: MascotProps) {
   const [bubble, setBubble] = useState<string | null>(null);
@@ -572,7 +582,7 @@ export function Mascot({
       {use3D ? (
         <Mascot3DBoundary fallback={fallback}>
           <Suspense fallback={fallback}>
-            <Mascot3D mood={shownMood} size={size} interactive={interactive} pokeKey={pokeKey} reduced={!!reduced} walking={walking} />
+            <Mascot3D mood={shownMood} size={size} interactive={interactive} pokeKey={pokeKey} reduced={!!reduced} walking={walking} facing={facing} wander={wander} />
           </Suspense>
         </Mascot3DBoundary>
       ) : (
