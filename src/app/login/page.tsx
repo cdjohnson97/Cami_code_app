@@ -4,38 +4,49 @@ import { useEffect, useState } from "react";
 import { signIn, getCsrfToken } from "next-auth/react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import SweetAlert from "sweetalert2";
 import { swal } from "@/lib/swal";
 import { Mascot } from "@/components/Mascot";
 import { Shell } from "@/app/admin/ui";
-import { AppLink } from "@/components/AppLink";
+import {
+  LOGIN_ERROR_MESSAGES,
+  PASSWORD_MIN,
+  isValidEmail,
+  normalizeEmail,
+  passwordProblem,
+} from "@/lib/credentials";
+
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  OAuthCallback: "La connexion avec Google a échoué.",
+  OAuthSignin: "La connexion avec Google a échoué.",
+  OAuthCallbackError: "La connexion avec Google a échoué.",
+  OAuthAccountNotLinked:
+    "Cet email est déjà utilisé par un compte créé avec un mot de passe. Connectez-vous avec votre email et votre mot de passe.",
+  AccessDenied: "Connexion refusée.",
+};
+
+/** Message à afficher pour une erreur Auth.js (`error`) et son éventuel `code` (provider email). */
+function loginErrorMessage(error: string, code: string | null): string {
+  if (error === "CredentialsSignin") return LOGIN_ERROR_MESSAGES[code ?? ""] ?? LOGIN_ERROR_MESSAGES.credentials;
+  return AUTH_ERROR_MESSAGES[error] ?? "La connexion a échoué. Réessayez.";
+}
 
 export default function LoginPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
-    // NextAuth redirige vers /login?error=... quand la connexion échoue (Google OAuth surtout).
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const err = params.get("error");
-      if (err) {
-        const map: Record<string, string> = {
-          Callback: "Identifiant ou mot de passe incorrect.",
-          OAuthCallback: "La connexion avec Google a échoué.",
-          OAuthSignin: "La connexion avec Google a échoué.",
-          OAuthAccountNotLinked: "Ce compte Google n’est pas lié à un compte CaMI.",
-          AccessDenied: "Connexion refusée.",
-          default: "La connexion a échoué. Réessayez.",
-        };
-        swal({
-          icon: "error",
-          title: "Erreur de connexion",
-          text: map[err] ?? map.default,
-          confirmButtonText: "OK",
-        });
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
+    // Auth.js renvoie vers /login?error=…&code=… quand une connexion échoue (Google surtout :
+    // pour l'email, handleSubmit lit l'erreur sans changer de page).
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get("error");
+    if (err) {
+      swal({
+        icon: "error",
+        title: "Erreur de connexion",
+        text: loginErrorMessage(err, params.get("code")),
+        confirmButtonText: "OK",
+      });
+      window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, []);
 
@@ -55,29 +66,28 @@ export default function LoginPage() {
     }
   }
 
+  function showError(title: string, text: string) {
+    setRedirecting(false);
+    swal({ icon: "error", title, text, confirmButtonText: "Réessayer" });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setRedirecting(true);
     const form = e.currentTarget as HTMLFormElement;
     const formData = new FormData(form);
-    const email = (formData.get("email") as string).trim().toLowerCase();
-    const password = formData.get("password") as string;
+    const email = normalizeEmail(formData.get("email"));
+    const password = String(formData.get("password") ?? "");
 
-    if (!email || !password) {
-      swal({
-        icon: "error",
-        title: "Champs requis",
-        text: "Email et mot de passe sont requis.",
-        confirmButtonText: "OK",
-      });
-      setRedirecting(false);
-      return;
-    }
+    if (!email || !password) return showError("Champs requis", "Email et mot de passe sont requis.");
 
-    // À l'inscription : vérifier d'abord si l'email est déjà utilisé.
     if (mode === "signup") {
-      const exists = await checkEmailExists(email);
-      if (exists) {
+      if (!isValidEmail(email)) return showError("Email invalide", LOGIN_ERROR_MESSAGES.invalid_email);
+      const problem = passwordProblem(password);
+      if (problem) return showError("Mot de passe trop court", problem);
+
+      // Vérifier d'abord si l'email est déjà utilisé.
+      if (await checkEmailExists(email)) {
         setRedirecting(false);
         const result = await swal({
           icon: "warning",
@@ -88,50 +98,33 @@ export default function LoginPage() {
           cancelButtonText: "Réessayer",
           reverseButtons: true,
         });
-        if (result.isConfirmed) {
-          setMode("signin");
-        }
+        if (result.isConfirmed) setMode("signin");
         return;
       }
     }
 
     try {
       const csrfToken = await getCsrfToken();
+      // `X-Auth-Return-Redirect` : Auth.js répond en JSON `{ url }` au lieu de rediriger. Sans lui,
+      // fetch suivait la redirection vers /login?error=… et recevait un 200 : un échec passait
+      // pour une réussite, et l'élève revenait à l'accueil sans être connecté·e ni prévenu·e.
       const res = await fetch("/api/auth/callback/email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          password,
-          action: mode,
-          csrfToken,
-          callbackUrl: "/",
-          json: true,
-        }),
+        headers: { "Content-Type": "application/json", "X-Auth-Return-Redirect": "1" },
+        body: JSON.stringify({ email, password, action: mode, csrfToken, callbackUrl: "/" }),
       });
-      console.log("[login] fetch response status:", res.status);
-      if (res.ok) {
-        window.location.assign("/");
-      } else {
-        const data = await res.json().catch(() => ({}));
-        console.log("[login] fetch error body:", data);
-        setRedirecting(false);
-        swal({
-          icon: "error",
-          title: "Identifiants incorrects",
-          text: data?.message || data?.error || "Identifiant ou mot de passe incorrect. Réessayez.",
-          confirmButtonText: "Réessayer",
-        });
+      const data = (await res.json().catch(() => ({}))) as { url?: string };
+      const target = data.url ? new URL(data.url, window.location.origin) : null;
+      const err = target?.searchParams.get("error");
+      if (!res.ok || !target || err) {
+        return showError(
+          mode === "signup" ? "Inscription impossible" : "Connexion impossible",
+          loginErrorMessage(err ?? "default", target?.searchParams.get("code") ?? null),
+        );
       }
-    } catch (err: any) {
-      console.error("[login] fetch threw:", err);
-      setRedirecting(false);
-      swal({
-        icon: "error",
-        title: "Identifiants incorrects",
-        text: err?.message ?? "Identifiant ou mot de passe incorrect. Réessayez.",
-        confirmButtonText: "Réessayer",
-      });
+      window.location.assign("/");
+    } catch {
+      showError("Connexion impossible", "Le serveur ne répond pas. Vérifiez votre connexion et réessayez.");
     }
   }
 
@@ -166,10 +159,11 @@ export default function LoginPage() {
         >
           <form onSubmit={handleSubmit} className="space-y-3.5" id="login-form">
             <div>
-              <label className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--ink-soft)" }}>
+              <label htmlFor="login-email" className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--ink-soft)" }}>
                 Email
               </label>
               <input
+                id="login-email"
                 name="email"
                 type="email"
                 autoComplete={mode === "signup" ? "email" : "username"}
@@ -179,23 +173,32 @@ export default function LoginPage() {
               />
             </div>
             <div>
-              <label className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--ink-soft)" }}>
+              <label htmlFor="login-password" className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--ink-soft)" }}>
                 Mot de passe
               </label>
               <input
+                id="login-password"
                 name="password"
                 type="password"
                 autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 required
+                minLength={mode === "signup" ? PASSWORD_MIN : undefined}
+                aria-describedby={mode === "signup" ? "password-hint" : undefined}
                 className="rounded-[9px] border px-4 py-3 text-[14px] outline-none w-full"
                 style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
               />
+              {mode === "signup" && (
+                <p id="password-hint" className="mt-1.5 text-[12px]" style={{ color: "var(--ink-faint)" }}>
+                  Au moins {PASSWORD_MIN} caractères.
+                </p>
+              )}
             </div>
           </form>
 
           <div className="mt-5 border-t pt-4 flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-3">
               <button
+                type="button"
                 onClick={handleGoogle}
                 disabled={redirecting}
                 className="btn-ghost text-[13px] flex items-center justify-center gap-2"
@@ -214,19 +217,14 @@ export default function LoginPage() {
           </div>
 
           <p className="mt-5 text-center text-[13px]" style={{ color: "var(--ink-faint)" }}>
-            Déjà un compte ?{" "}
+            {mode === "signup" ? "Déjà un compte ?" : "Pas encore de compte ?"}{" "}
             <button
-              onClick={() => setMode("signin")}
-              className="underline underline-offset-2" style={{ color: "var(--accent)" }}
+              type="button"
+              onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
+              className="underline underline-offset-2"
+              style={{ color: "var(--accent)" }}
             >
-              Se connecter
-            </button>{" "}
-            Pas encore ?{" "}
-            <button
-              onClick={() => setMode("signup")}
-              className="underline underline-offset-2" style={{ color: "var(--accent)" }}
-            >
-              Créer un compte
+              {mode === "signup" ? "Se connecter" : "Créer un compte"}
             </button>
           </p>
         </motion.div>
@@ -240,9 +238,10 @@ export default function LoginPage() {
           <p className="text-[13px] mb-3" style={{ color: "var(--ink-soft)" }}>
             Continuer sans compte :
           </p>
-          <AppLink to="/" className="btn-ghost btn-sm text-[13px]">
-            Découvrir le premier chapitre
-          </AppLink>
+          {/* Lien de page complet : /login n'est pas dans l'app du parcours (pas de goTo ici). */}
+          <Link href="/" className="btn-ghost btn-sm text-[13px]">
+            Découvrir le parcours
+          </Link>
         </motion.div>
       </div>
     </Shell>

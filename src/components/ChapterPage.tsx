@@ -24,14 +24,18 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   const mustSignIn = gate.mustSignIn(chapterId);
   const blocked = checkingAccount || mustSignIn;
   const [showStory, setShowStory] = useState(false);
-  const [exampleOutput, setExampleOutput] = useState<{ lines?: string[]; err?: string } | null>(null);
+  // Example output, tagged with its chapter: switching chapters hides it without a reset effect.
+  const [exampleRun, setExampleRun] = useState<{ chapterId: string; lines?: string[]; err?: string } | null>(null);
+  const exampleOutput = exampleRun?.chapterId === chapterId ? exampleRun : null;
 
   useEffect(() => {
-    setExampleOutput(null);
     // Only once the chapter is really shown — not behind the sign-in wall.
     if (blocked) return;
     if (entry?.chapter.story && !storySeen[entry.chapter.id]) {
       markStorySeen(entry.chapter.id);
+      // Show-once event, tied to the store write just above: it can't be derived from state
+      // (storySeen is already true on the next render), so the effect is the right place.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowStory(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -68,8 +72,8 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
 
   function runExample() {
     const res = phase.run(chapter.example.code);
-    if (res.success) setExampleOutput({ lines: res.output.length ? res.output : ["(pas de sortie)"] });
-    else setExampleOutput({ err: (res.error?.line ? `Ligne ${res.error.line} — ` : "") + res.error?.message });
+    if (res.success) setExampleRun({ chapterId, lines: res.output.length ? res.output : ["(pas de sortie)"] });
+    else setExampleRun({ chapterId, err: (res.error?.line ? `Ligne ${res.error.line} — ` : "") + res.error?.message });
   }
 
   return (

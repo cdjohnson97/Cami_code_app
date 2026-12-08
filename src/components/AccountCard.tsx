@@ -26,10 +26,10 @@ export function AccountCard() {
   const [nameDraft, setNameDraft] = useState("");
   const [genderDraft, setGenderDraft] = useState<"f" | "m" | null>(null);
 
-  // Silently absent when the project owner hasn't set up the backend yet — no broken UI for it.
-  if (!cloudEnabled) return null;
-
+  const userId = user?.id;
   useEffect(() => {
+    // Rôle relu à chaque changement de compte (pas seulement au montage).
+    if (!cloudEnabled || !userId) return;
     let cancelled = false;
     (async () => {
       try {
@@ -42,7 +42,11 @@ export function AccountCard() {
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [userId]);
+
+  // Silently absent when the project owner hasn't set up the backend yet — no broken UI for it.
+  // (After every hook: hooks must run in the same order on every render.)
+  if (!cloudEnabled) return null;
 
   function signInWithGoogle() {
     setRedirecting(true);
@@ -131,7 +135,7 @@ export function AccountCard() {
                   </label>
                   <select
                     value={genderDraft ?? ""}
-                    onChange={(e) => setGenderDraft(e.target.value as any)}
+                    onChange={(e) => setGenderDraft(e.target.value === "f" || e.target.value === "m" ? e.target.value : null)}
                     className="rounded-[9px] border px-4 py-3 text-[14px] outline-none w-full"
                     style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
                   >

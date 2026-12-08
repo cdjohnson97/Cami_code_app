@@ -13,7 +13,9 @@ export function JourneyMapPage() {
   const gate = useLoginGate();
   const flat = flatChapters();
 
-  let currentSet = false;
+  // Étape « en cours » : le premier chapitre débloqué et pas encore terminé.
+  const currentId = flat.find((x) => !chapterDone(x.chapter, completed) && isChapterUnlocked(x.chapter.id, completed))
+    ?.chapter.id;
 
   return (
     <div>
@@ -31,8 +33,7 @@ export function JourneyMapPage() {
         {flat.map((x, i) => {
           const done = chapterDone(x.chapter, completed);
           const unlocked = isChapterUnlocked(x.chapter.id, completed);
-          const isCurrent = !done && unlocked && !currentSet;
-          if (isCurrent) currentSet = true;
+          const isCurrent = x.chapter.id === currentId;
           const icon = MAP_ICONS[x.chapter.id] || "📍";
           const passedCount = x.chapter.exercises.filter((e) => completed[e.id]).length;
           const totalEx = x.chapter.exercises.length;

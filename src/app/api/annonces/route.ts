@@ -21,11 +21,12 @@ export async function GET(request: Request) {
   const { users, classes, annonces } = collections();
   const { searchParams } = new URL(request.url);
   const classId = searchParams.get("classId");
+  if (classId && !ObjectId.isValid(classId)) return error(400, "ID de classe invalide");
 
   const meUser = await users.findOne({ _id: me.id }, { projection: { role: 1, classId: 1 } });
   const role = meUser?.role ?? "student";
 
-  let filter: Record<string, unknown> = {};
+  const filter: Record<string, unknown> = {};
   if (role === "admin") {
     if (classId) filter.classId = new ObjectId(classId as string);
   } else if (role === "teacher") {

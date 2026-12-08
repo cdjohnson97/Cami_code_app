@@ -26,6 +26,12 @@ Artifact). Cette réécriture a été motivée par deux demandes de l'utilisateu
    retiré** et remplacé par **MongoDB (Atlas) + Auth.js (next-auth v5) avec connexion Google
    uniquement**. Choix explicite de l'utilisateur parmi Firebase / MongoDB+Auth.js / garder
    Supabase. Plus aucune trace de Supabase dans le code — n'en réintroduis pas.
+5. Novembre 2026 (« V2 », en partie écrite par un autre agent, sans mise à jour de ces notes à
+   l'époque) : **connexion email/mot de passe** en plus de Google, rôle `teacher`, **espace
+   enseignant** (classes, devoirs, annonces, badges de classe, export CSV), **espace élève**,
+   page `/login`, alertes SweetAlert, statistiques en Recharts, détection du copier-coller,
+   accès encadré à la solution, mascotte en favicon/icônes PWA. Voir la section « V2 » plus bas.
+6. 2026-12-08 : remise en ordre (sécurité de la connexion email, lint à zéro erreur, docs).
 
 ## Ce qui a été vérifié et marche (au moment de la rédaction)
 
@@ -63,9 +69,15 @@ src/
     admin/eleve/[id]/page.tsx   Détail d'un élève : statut de chaque exercice + son code
     admin/access.ts       Contrôle d'accès commun à toutes les pages admin (rôle relu en base)
     admin/ui.tsx          Composants partagés des pages admin (Shell, Message, tableaux…)
+    admin/classes/…       Gestion des classes, des membres et des rôles (admin)
+    enseignant/…          Espace enseignant (V2) : classes, devoirs, annonces, badges, export
+    eleve/page.tsx        Espace élève (V2) : sa classe, devoirs, annonces, badges
+    login/page.tsx        Connexion Google + email/mot de passe (inscription incluse)
     api/auth/[...nextauth]/route.ts   Endpoints Auth.js (404 si backend non configuré)
+    api/auth/check-email/route.ts     « Email déjà inscrit ? » — public, donc limité par IP
     api/me/route.ts        GET/PUT de la progression + préférences de l'utilisateur connecté
-  auth.ts                 Config Auth.js : Google + MongoDBAdapter, sessions JWT
+    api/{classes,devoirs,annonces,export,admin}/…   API V2 (rôle relu en base à chaque appel)
+  auth.ts                 Config Auth.js : Google + Credentials (« email »), MongoDBAdapter, JWT
   components/
     AppShell.tsx          Orchestration : hydratation, thème, vue affichée selon l'URL (une
                            seule arborescence client ; `route` du store suit l'URL)
@@ -102,6 +114,8 @@ src/
     cloud/shape.ts                  Quelles clés d'AppState vont dans `progress` / `preferences`
                                     + validation serveur de chaque champ
     cloud/mongo.ts                  Client MongoDB (singleton sur globalThis) + collections typées
+    credentials.ts                  Règles email/mot de passe + messages d'erreur (client ET serveur)
+    rateLimit.ts                    Limiteur de tentatives en mémoire (par instance du serveur)
     adminStats.ts                   Calculs purs du tableau de bord (statut d'un exercice,
                                     stats par exercice, classement « où ça bloque »)
   store/
@@ -188,10 +202,17 @@ fichiers qui importent `CURRICULUM`.
 - **Types générés obsolètes dans `.next/`** : après suppression d'une route, `tsc` peut
   échouer sur `.next/dev/types/validator.ts` qui la référence encore. Supprime
   `.next/dev/types` (régénéré automatiquement), ce n'est pas un vrai bug.
-- **Lint préexistant** : `npx eslint .` remonte des erreurs dans des fichiers jamais touchés
-  par la migration MongoDB (`ChapterPage`, `ChapterTravelOverlay`, `JourneyMapPage`,
-  `NotificationCenter`, `@ts-nocheck` d'`algoEngine.ts`/`curriculum.ts`, `algoEngineCore.js`).
-  Next 16 ne lance plus ESLint pendant `next build`, donc le build passe quand même.
+- **Lint** : depuis le 2026-12-08, `npx eslint .` donne **0 erreur** (il en restait 44). Les
+  avertissements restants (imports inutilisés, redirections `window.location` volontaires après
+  connexion) ne bloquent pas. `eslint.config.mjs` exclut `algoEngineCore.js` et autorise
+  `@ts-nocheck` dans `curriculum.ts`/`algoEngine.ts` : code porté, à ne pas retoucher pour le
+  linter. Deux effets gardent un `eslint-disable react-hooks/set-state-in-effect` justifié en
+  commentaire (`ChapterPage` pour l'histoire, `NotificationCenter` pour les célébrations) : ils
+  transforment un événement ponctuel du store en UI, ce n'est pas dérivable de l'état. Next 16
+  ne lance pas ESLint pendant `next build` : lance-le toi-même.
+- **Échapper les apostrophes en JSX** : la règle `react/no-unescaped-entities` refuse `'` dans
+  le texte JSX. Écris `&apos;`, ou mets la chaîne entre accolades (`{"l'aventure"}`), ou utilise
+  l'apostrophe typographique `’`.
 - **Race condition d'hydratation Zustand** : `useAppStore.persist.rehydrate()` est asynchrone ;
   appeler `setHydrated()` juste après sans attendre la fin du rehydrate faisait brièvement
   réapparaître la modale "Bienvenue" pour un·e utilisateur·rice déjà connu·e (état par défaut
@@ -352,6 +373,45 @@ corriger.
   session et `/api/me` **simulés dans le navigateur** (`page.route`) pour ne rien écrire dans
   Atlas. Piège de test : `addInitScript(fn)` envoie le *source* de la fonction, sans ses
   variables capturées ; un état initial doit passer par `addInitScript(fn, arg)`.
+
+## V2 — connexion email et espace enseignant (novembre 2026, revu le 2026-12-08)
+
+**Connexion email / mot de passe** (provider `Credentials` d'id `"email"` dans `auth.ts`) :
+- Inscription et connexion passent par le même `authorize`, avec `action: "signup" | "signin"`.
+  Mot de passe : 8 à 128 caractères (`lib/credentials.ts`, partagé avec `/login`), hash pbkdf2
+  SHA-512 100 000 itérations + sel, comparaison `crypto.timingSafeEqual`.
+- **Erreurs** : lever `LoginError(code)` (sous-classe de `CredentialsSignin`), jamais une
+  `Error` ordinaire (Auth.js la traite comme une panne : `error=Configuration`). Codes et
+  messages : `LOGIN_ERROR_MESSAGES`. Même code `credentials` pour un email inconnu et un
+  mauvais mot de passe, exprès.
+- **Piège corrigé (2026-12-08)** : `/login` appelle `/api/auth/callback/email` en `fetch`. Sans
+  l'en-tête `X-Auth-Return-Redirect: 1`, Auth.js redirige vers `/login?error=…`, `fetch` suit la
+  redirection et reçoit **200** : un mauvais mot de passe passait pour une réussite (retour à
+  l'accueil, sans connexion ni message). Avec l'en-tête, la réponse est `{ url }` ; l'erreur se
+  lit dans `error`/`code` de cette URL. Vérifié dans le navigateur.
+- **Limitation** (`lib/rateLimit.ts`) : 10 tentatives par email et 30 par IP sur 15 min pour la
+  connexion, 20 par IP pour `check-email`. En mémoire : propre à chaque instance (Cloud Run
+  peut en lancer plusieurs) et vidée au redémarrage. Un frein, pas une garantie.
+- **Google + email sur la même adresse** : volontairement **pas** de liaison automatique
+  (`allowDangerousEmailAccountLinking`). Les emails ne sont pas vérifiés à l'inscription, donc
+  quelqu'un pourrait créer un compte avec l'adresse d'un·e autre puis récupérer son compte
+  Google. Résultat : `OAuthAccountNotLinked`, avec un message clair sur `/login`. Pour lever
+  cette limite, il faudrait d'abord une vérification d'email.
+
+**Rôles et classes** : `users.role` = `"student"` (ou absent), `"teacher"`, `"admin"`. Chaque
+route API V2 relit le rôle **en base** (jamais dans la session, qui peut être périmée) et
+vérifie l'appartenance (enseignant propriétaire de la classe, membre, ou admin). Les ids reçus
+sont validés par `ObjectId.isValid` avant `new ObjectId()` (sinon 500). Collections :
+`classes`, `devoirs`, `devoirs_soumis`, `annonces`, `class_badges` (types dans
+`lib/cloud/mongo.ts`). Un élève rejoint une classe par code dans **Réglages**
+(`POST /api/classes` `{ action: "join" }`) ; `users.classId` garde sa classe (une seule).
+
+**Connu et pas encore corrigé** :
+- Les QR codes de classe (`eleve`, `enseignant/classes/[id]`, `admin/classes/[id]`) pointent
+  vers `/rejoindre?code=…`, **route inexistante** (404), et vers `https://example.com` si
+  `NEXT_PUBLIC_APP_URL` n'est pas défini.
+- `admin/classes/page.tsx` définit `handleRemoveMember` sans bouton qui l'appelle.
+- Aucun test automatisé sur les routes V2 (contrairement à `/api/me` et `/admin`).
 
 ## Déploiement Docker (ajouté le 2026-10-17)
 

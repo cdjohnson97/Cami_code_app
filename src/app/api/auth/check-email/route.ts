@@ -1,13 +1,24 @@
 import { NextResponse } from "next/server";
+import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
+import { isValidEmail, normalizeEmail } from "@/lib/credentials";
+import { clientIp, rateLimit } from "@/lib/rateLimit";
 
-/** Vérifie si un email est déjà associé à un compte (pour éviter les doublons à l'inscription). */
+/**
+ * Vérifie si un email est déjà associé à un compte (pour proposer « Se connecter » au lieu de
+ * « Créer un compte »). Sans connexion requise, donc limité par IP : sinon n'importe qui
+ * pourrait vérifier en masse quelles adresses ont un compte CaMI.
+ */
 export async function POST(request: Request) {
+  if (!cloudEnabled) return NextResponse.json({ error: "Backend non configuré" }, { status: 404 });
+  if (!rateLimit(`check-email:${clientIp(request)}`, 20, 15 * 60_000)) {
+    return NextResponse.json({ error: "Trop de requêtes" }, { status: 429 });
+  }
   try {
-    const { email } = await request.json();
-    const normalized = (email ?? "").trim().toLowerCase();
-    if (!normalized) {
-      return NextResponse.json({ error: "Email requis" }, { status: 400 });
+    const body = await request.json().catch(() => null);
+    const normalized = normalizeEmail(body?.email);
+    if (!isValidEmail(normalized)) {
+      return NextResponse.json({ error: "Email invalide" }, { status: 400 });
     }
 
     const { users } = collections();

@@ -259,7 +259,7 @@ export default function AdminClassesPage() {
           Utilisateurs — rôles
         </h2>
         <p className="text-[13.5px] mb-4" style={{ color: "var(--ink-soft)" }}>
-          Passez un compte d'élève à enseignant (ou inversement).
+          Passez un compte d&apos;élève à enseignant (ou inversement).
         </p>
         <Card>
           <table className="w-full text-[13.5px] border-collapse min-w-[700px]">
@@ -314,7 +314,7 @@ export default function AdminClassesPage() {
               {users.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-4 py-4" style={{ color: "var(--ink-faint)" }}>
-                    Aucun utilisateur pour l'instant.
+                    Aucun utilisateur pour l&apos;instant.
                   </td>
                 </tr>
               )}
@@ -335,7 +335,7 @@ export default function AdminClassesPage() {
           Classes
         </h2>
         <p className="text-[13.5px] mb-4" style={{ color: "var(--ink-soft)" }}>
-          Créez une classe, partagez son code d'invitation avec vos élèves et enseignants.
+          Créez une classe, partagez son code d&apos;invitation avec vos élèves et enseignants.
         </p>
 
         <form
@@ -354,7 +354,7 @@ export default function AdminClassesPage() {
 
         {classes.length === 0 ? (
           <p className="text-[13.5px]" style={{ color: "var(--ink-faint)" }}>
-            Aucune classe pour l'instant.
+            Aucune classe pour l&apos;instant.
           </p>
         ) : (
           <div className="space-y-3">

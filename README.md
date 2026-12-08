@@ -8,9 +8,10 @@ compagnon de route.
 
 Construit avec **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS v4** et
 **Framer Motion**. Par défaut, la progression est sauvegardée en local (localStorage) — pas de
-backend requis. Un backend **optionnel (MongoDB + connexion Google via Auth.js)** peut être
-activé pour deux choses : des comptes avec synchronisation multi-appareils de la progression et
-des préférences, et un tableau de bord pour suivre un groupe d'apprenant·es (voir plus bas).
+backend requis. Un backend **optionnel (MongoDB + Auth.js : Google ou email/mot de passe)**
+peut être activé pour : des comptes avec synchronisation multi-appareils de la progression et
+des préférences, un tableau de bord admin, et un **espace enseignant** (classes, devoirs,
+annonces, badges de classe, export CSV) avec son pendant côté élève (voir plus bas).
 
 ## Démarrer en local
 
@@ -35,7 +36,7 @@ derrière un pare-feu strict ou hors-ligne.
 ## Backend (optionnel) — comptes, synchronisation et suivi de groupe
 
 Sans rien configurer, l'app fonctionne très bien telle quelle : chaque appareil garde sa
-progression en localStorage. Pour ajouter des comptes (connexion avec Google) avec
+progression en localStorage. Pour ajouter des comptes (Google ou email/mot de passe) avec
 synchronisation de la progression et des préférences entre appareils, plus un tableau de bord
 admin pour suivre la progression d'un groupe, active le backend :
 
@@ -66,7 +67,9 @@ admin pour suivre la progression d'un groupe, active le backend :
    AUTH_GOOGLE_SECRET=...
    ```
 4. Redémarre `npm run dev` (ou redéploie si c'est déjà en ligne). Une carte "Compte" apparaît
-   alors dans **Réglages**, avec un bouton « Se connecter avec Google ».
+   alors dans **Réglages**, et la page **`/login`** permet de se connecter avec Google ou de
+   créer un compte email/mot de passe (8 caractères minimum). Les tentatives de connexion sont
+   limitées (10 par email et 30 par adresse IP sur 15 minutes).
 5. **Pour te donner accès au tableau de bord admin** (`/admin`, qui liste tous les comptes et
    leur progression) : connecte-toi une première fois depuis l'app avec le compte Google que tu
    veux utiliser comme admin, puis dans Atlas → **Browse Collections** (ou `mongosh`), passe le
@@ -82,6 +85,18 @@ admin pour suivre la progression d'un groupe, active le backend :
      réussis après beaucoup d'essais ratés ;
    - la liste des élèves. Un clic sur un nom ouvre **son détail** : l'état de chaque exercice
      (réussi du premier coup / après N essais, en cours, pas commencé) et son code.
+   - **`/admin/classes`** : toutes les classes, leurs membres, et le rôle de chaque compte
+     (élève, enseignant, admin).
+6. **Espace enseignant** (`/enseignant`) : un admin passe un compte en `"teacher"` depuis
+   `/admin/classes` (ou dans Atlas). L'enseignant·e crée ses classes ; chacune a un **code
+   d'invitation** (avec date d'expiration et nombre maximal d'élèves en option). Par classe :
+   statistiques de progression, devoirs (un exercice du cours + date limite) et leur suivi,
+   annonces, badges de classe, export CSV des résultats.
+7. **Espace élève** (`/eleve`) : l'élève rejoint une classe en saisissant le code dans
+   **Réglages**, puis voit ici les devoirs, les annonces et les badges de sa classe.
+   ⚠️ Les QR codes affichés pour une classe pointent vers `/rejoindre?code=…`, une page qui
+   **n'existe pas encore** (et vers `https://example.com` si `NEXT_PUBLIC_APP_URL` n'est pas
+   défini) : en attendant, donner le code à saisir.
 
 > **Erreur `querySrv ECONNREFUSED` ?** Node n'arrive pas à faire la résolution DNS SRV qu'exige
 > une adresse `mongodb+srv://` (vu sous Windows avec Node 24 : Node ne trouve pas le DNS système
@@ -90,12 +105,17 @@ admin pour suivre la progression d'un groupe, active le backend :
 
 Ce qui est stocké dans MongoDB (base `cami` par défaut) :
 
-| Collection    | Contenu                                                                  |
-| ------------- | ------------------------------------------------------------------------ |
-| `users`       | Comptes (nom, email, photo Google) + `role` (`"admin"`, sinon élève)     |
-| `accounts`    | Lien compte ↔ Google (géré par Auth.js)                                   |
-| `progress`    | Un document par élève : exercices réussis, code, badges, série, etc.     |
-| `preferences` | Un document par élève : prénom, thème, son, langage du bac à sable        |
+| Collection       | Contenu                                                                  |
+| ---------------- | ------------------------------------------------------------------------ |
+| `users`          | Comptes (nom, email, photo Google) + `role` (`"admin"`, `"teacher"`, sinon élève), `classId`, et pour les comptes email `passwordHash` / `passwordSalt` (pbkdf2) |
+| `accounts`       | Lien compte ↔ Google (géré par Auth.js)                                   |
+| `progress`       | Un document par élève : exercices réussis, code, badges, série, etc.     |
+| `preferences`    | Un document par élève : prénom, thème, son, langage du bac à sable        |
+| `classes`        | Une classe : nom, code d'invitation, enseignant, membres                  |
+| `devoirs`        | Devoirs d'une classe (exercice, titre, date limite)                       |
+| `devoirs_soumis` | Rendus des élèves pour chaque devoir                                      |
+| `annonces`       | Annonces publiées dans une classe                                         |
+| `class_badges`   | Badges créés par l'enseignant·e pour une classe                           |
 
 Sans ces variables d'environnement (il les faut **toutes**), tout ce qui touche aux comptes
 reste invisible dans l'interface (pas de carte "Compte" en Réglages), et `/admin` affiche
@@ -125,12 +145,17 @@ dans la Google Cloud Console.
 
 ```
 src/
-  auth.ts               Configuration Auth.js (Google + adaptateur MongoDB, sessions JWT)
+  auth.ts               Configuration Auth.js (Google + email/mot de passe, adaptateur MongoDB, sessions JWT)
   app/                  Layout racine, polices, styles globaux, page 404
     (parcours)/         L'app d'apprentissage et ses URL (/carte, /chapitre/…)
-    admin/              Tableau de bord admin (backend requis)
-    api/auth/[...nextauth]/  Endpoints Auth.js (connexion/déconnexion Google, session)
+    login/              Page de connexion / inscription
+    admin/              Tableau de bord admin + gestion des classes et des rôles (backend requis)
+    enseignant/         Espace enseignant : classes, devoirs, annonces, badges, export
+    eleve/              Espace élève : sa classe, ses devoirs, les annonces
+    api/auth/[...nextauth]/  Endpoints Auth.js (connexion/déconnexion, session)
+    api/auth/check-email/    « Cet email a-t-il déjà un compte ? » (limité par IP)
     api/me/             Lecture (GET) / sauvegarde (PUT) de la progression et des préférences
+    api/classes, api/devoirs, api/annonces, api/export, api/admin/   API de l'espace enseignant/admin
   components/           Toute l'interface (accueil, chapitres, carte, glossaire, sidebar…)
     CloudSync.tsx        Synchronisation avec le serveur (session + push/pull)
     AccountCard.tsx       Carte "Compte" dans Réglages (connexion Google, statut de synchro)
@@ -144,6 +169,8 @@ src/
     routes.ts              Les URL de l'app (/carte, /bac-a-sable, /chapitre/<id>…) et leurs titres
     pwa.ts                 Service worker (enregistrement) et état d'installation de l'app
     cloud/                 Backend : client MongoDB, données synchronisées + validation, flag
+    credentials.ts         Règles email / mot de passe et messages d'erreur de connexion
+    rateLimit.ts           Limiteur de tentatives (connexion, vérification d'email)
   store/
     useAppStore.ts        État global (Zustand), persistance localStorage
     useAuthStore.ts        État de connexion (miroir léger de la session Auth.js)
