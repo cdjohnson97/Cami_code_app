@@ -240,7 +240,7 @@ function MascotSVG({
           {/* Corps principal */}
           <g>
             <rect x={-24} y={-30} width={48} height={52} rx={20} fill="var(--m-body)" />
-            {/* Visière blanche (Kia : corps bleu, visage blanc) — yeux et bouche en bleu nuit dessus */}
+            {/* Visière blanche (Kya : corps bleu, visage blanc) — yeux et bouche en bleu nuit dessus */}
             <rect x={-19} y={-17} width={38} height={29} rx={11} fill="var(--m-face)" />
 
             {/* Antenne */}

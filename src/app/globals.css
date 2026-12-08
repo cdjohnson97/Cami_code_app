@@ -5,7 +5,7 @@
   --font-display: "Fraunces";
   --font-body: "Karla";
   --font-mono: "JetBrains Mono";
-  /* KiaCode : bleu marine #014F86 sur blanc froid. Ces jetons sont déclarés 4 fois (ici, sombre
+  /* KyaCode : bleu marine #014F86 sur blanc froid. Ces jetons sont déclarés 4 fois (ici, sombre
      automatique, puis html[data-theme=light|dark] pour le thème forcé) : changer les 4. */
   --bg: #F4F7FB;
   --paper: #FFFFFF;

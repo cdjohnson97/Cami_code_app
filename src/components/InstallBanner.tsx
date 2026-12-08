@@ -51,7 +51,7 @@ export function InstallBanner() {
             {/* eslint-disable-next-line @next/next/no-img-element -- tiny static icon */}
             <img src="/icons/icon-192.png" alt="" width={36} height={36} className="flex-none rounded-[9px]" />
             <div className="flex-1 min-w-0 text-[13.5px] leading-snug">
-              <b>Installe KiaCode</b>
+              <b>Installe KyaCode</b>
               <span className="block" style={{ color: "var(--ink-soft)" }}>Sur ton écran d&apos;accueil, même sans connexion.</span>
             </div>
             {canPrompt ? (

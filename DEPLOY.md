@@ -1,6 +1,6 @@
-# Déployer KiaCode
+# Déployer KyaCode
 
-KiaCode est livrée sous forme d'**image Docker** (voir `Dockerfile`) : elle tourne chez n'importe
+KyaCode est livrée sous forme d'**image Docker** (voir `Dockerfile`) : elle tourne chez n'importe
 quel hébergeur qui accepte des conteneurs. Ce guide détaille l'hébergeur recommandé, **Google
 Cloud Run à Johannesburg**, puis les points communs à tous les hébergeurs.
 
@@ -39,7 +39,7 @@ Prérequis : un compte Google Cloud avec la facturation activée, et la CLI `gcl
 
 ```bash
 gcloud auth login
-gcloud projects create cami-prod --name="KiaCode"        # ou un projet existant
+gcloud projects create cami-prod --name="KyaCode"        # ou un projet existant
 gcloud config set project cami-prod
 gcloud config set run/region africa-south1
 

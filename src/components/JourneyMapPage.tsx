@@ -26,7 +26,7 @@ export function JourneyMapPage() {
         </span>
       </div>
       <p className="text-[14.5px] mb-8" style={{ color: "var(--ink-soft)" }}>
-        Toutes les étapes du parcours. Kia t&apos;accompagne et indique où tu en es dans l&apos;aventure.
+        Toutes les étapes du parcours. Kya t&apos;accompagne et indique où tu en es dans l&apos;aventure.
       </p>
 
       <div className="flex flex-col max-w-[640px] relative">
@@ -64,9 +64,9 @@ export function JourneyMapPage() {
                 </div>
               )}
 
-              {/* Jalon / Pastille d'étape avec le pion Kia interactif */}
+              {/* Jalon / Pastille d'étape avec le pion Kya interactif */}
               <div className="relative flex-none">
-                {/* Pion Kia en train de flotter sur l'étape en cours */}
+                {/* Pion Kya en train de flotter sur l'étape en cours */}
                 {isCurrent && (
                   <motion.div
                     initial={{ y: -8, opacity: 0 }}

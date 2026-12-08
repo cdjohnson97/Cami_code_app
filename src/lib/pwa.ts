@@ -34,7 +34,7 @@ export function registerServiceWorker() {
     })
     .catch((err) => {
       // No worker (private mode, unsupported…): the app still works online.
-      console.warn("KiaCode : service worker non enregistré —", err);
+      console.warn("KyaCode : service worker non enregistré —", err);
     });
 }
 

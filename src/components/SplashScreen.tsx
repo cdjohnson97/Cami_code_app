@@ -23,8 +23,8 @@ export function SplashScreen({ ready, onDone }: { ready: boolean; onDone: () => 
   const reduced = useReducedMotion();
   const minDuration = reduced ? MIN_DURATION_REDUCED_MS : MIN_DURATION_MS;
   const [minElapsed, setMinElapsed] = useState(false);
-  // Kia walks in from the left, then stops and waves. No text: the mascot is the brand.
-  // En mouvement réduit, pas de marche : Kia est « arrivée » d'emblée.
+  // Kya walks in from the left, then stops and waves. No text: the mascot is the brand.
+  // En mouvement réduit, pas de marche : Kya est « arrivée » d'emblée.
   const [walkedIn, setWalkedIn] = useState(false);
   const arrived = walkedIn || Boolean(reduced);
 
@@ -53,14 +53,14 @@ export function SplashScreen({ ready, onDone }: { ready: boolean; onDone: () => 
   return (
     <motion.div
       role="status"
-      aria-label="Chargement de KiaCode"
+      aria-label="Chargement de KyaCode"
       initial={{ opacity: 1 }}
       exit={{ opacity: 0, scale: reduced ? 1 : 1.04 }}
       transition={{ duration: reduced ? 0.2 : 0.45, ease: "easeInOut" }}
       className="fixed inset-0 z-[300] flex flex-col items-center justify-center px-6"
       style={{ background: "var(--bg)" }}
     >
-      {/* Entrance: Kia walks in from the left (legs animated by the 3D walk cycle), then waves. */}
+      {/* Entrance: Kya walks in from the left (legs animated by the 3D walk cycle), then waves. */}
       <motion.div
         initial={reduced ? false : { opacity: 0, x: -180 }}
         animate={{ opacity: 1, x: 0 }}

@@ -31,7 +31,7 @@ type Palette = {
   cheek: string;
 };
 
-// Kia : corps bleu marine (#014F86, plus clair en sombre), visière blanche, antenne bleu ciel.
+// Kya : corps bleu marine (#014F86, plus clair en sombre), visière blanche, antenne bleu ciel.
 const LIGHT: Palette = {
   body: "#014F86",
   bodyShade: "#013A63",
@@ -91,13 +91,13 @@ export default function Mascot3D({ mood, size, interactive, pokeKey, reduced, wa
         <directionalLight position={[2.5, 4, 3.5]} intensity={2.1} />
         <directionalLight position={[-3, 1.5, 2]} intensity={0.85} color="#D6EBFF" />
         <pointLight position={[0, 0.4, 3]} intensity={0.7} />
-        <Kia mood={mood} interactive={interactive} pokeKey={pokeKey} reduced={reduced} walking={walking} palette={palette} />
+        <Kya mood={mood} interactive={interactive} pokeKey={pokeKey} reduced={reduced} walking={walking} palette={palette} />
       </Canvas>
     </div>
   );
 }
 
-function Kia({
+function Kya({
   mood,
   interactive,
   pokeKey,
