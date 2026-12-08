@@ -1,4 +1,4 @@
-# Notes de passation — CaMI (Next.js)
+# Notes de passation — KiaCode (Next.js, anciennement CaMI)
 
 Ce fichier est destiné à toi, l'agent qui reprend ce projet (Claude Code ou autre). Il résume
 le contexte, les décisions prises et les pièges déjà rencontrés, pour éviter de reproduire des
@@ -8,7 +8,7 @@ activation du backend) — les deux sont à jour au moment de la rédaction.
 
 ## Contexte
 
-CaMI est une appli pédagogique en français (algorithmique → Python → mini-IA, 109 exercices
+KiaCode (anciennement CaMI) est une appli pédagogique en français (algorithmique → Python → mini-IA, 109 exercices
 corrigés automatiquement par un interpréteur maison). Ce projet Next.js est une **réécriture
 complète** d'une version précédente qui tenait dans un unique fichier HTML (un Claude
 Artifact). Cette réécriture a été motivée par deux demandes de l'utilisateur, dans l'ordre :
@@ -32,6 +32,8 @@ Artifact). Cette réécriture a été motivée par deux demandes de l'utilisateu
    page `/login`, alertes SweetAlert, statistiques en Recharts, détection du copier-coller,
    accès encadré à la solution, mascotte en favicon/icônes PWA. Voir la section « V2 » plus bas.
 6. 2026-12-08 : remise en ordre (sécurité de la connexion email, lint à zéro erreur, docs).
+7. 2026-12-08 : **CaMI devient KiaCode**, la mascotte s'appelle **Kia**, palette bleue `#014F86`
+   à la place du rose, écran de lancement sans texte. Voir la section « KiaCode » plus bas.
 
 ## Ce qui a été vérifié et marche (au moment de la rédaction)
 
@@ -468,6 +470,31 @@ sont validés par `ObjectId.isValid` avant `new ObjectId()` (sinon 500). Collect
   (`app/page.tsx`…), `next dev` peut paniquer en boucle (« Failed to write app endpoint
   /page ») et recharger la page sans fin. Remède : arrêter `next dev`, supprimer `.next/dev`,
   relancer.
+
+## KiaCode — nom, palette et mascotte (2026-12-08)
+
+- **Noms** : l'app s'appelle **KiaCode** dans tout texte visible (titres d'onglet, manifeste,
+  logo « Kia » + « Code » en couleur d'accent, certificat, badges) ; le personnage s'appelle
+  **Kia** (au féminin : « elle », dans l'histoire du cours, les messages et les illustrations).
+  Dans `curriculum.ts`, le projet final utilise `Assistant("Kia")` ; les 77 solutions passent
+  leur correcteur et aucun énoncé de départ ne passe (vérifié après le renommage).
+- **Identifiants internes volontairement inchangés** : les clés de stockage (`cami_state_v1`,
+  `cami_splash_shown`, `cami_install_banner_dismissed`), les caches du service worker
+  (`cami-pages-…`, `cami-assets-…`), l'événement `cami-pwa-change`, les classes `cami-swal-*`, la
+  base MongoDB `cami`, `CAMI_CLOUD_ENABLED`, `globalThis.__cami…`, le dossier et le paquet
+  (`cami-next`). Les renommer effacerait la progression locale des élèves ou
+  casserait le déploiement, pour un gain invisible. Ne les touche pas sans migration.
+- **Palette** : accent `#014F86` (clair) / `#5AA8E0` (sombre), fonds bleutés. Les jetons CSS sont
+  déclarés dans **4 blocs** de `globals.css` (`:root`, `@media (prefers-color-scheme: dark)`,
+  `html[data-theme="light"]`, `html[data-theme="dark"]`) : une couleur modifiée dans un seul bloc
+  ne s'applique que dans un des trois modes de thème. Les couleurs codées en dur restantes
+  (`Confetti`, `PartIllustration`, `themeColor` de `layout.tsx`, manifeste) suivent la même palette.
+- **Mascotte** : bleue avec une visière blanche (`--m-face`), pupilles `--m-pupil`, en SVG
+  (`Mascot.tsx`) comme en 3D (`Mascot3D.tsx`, palettes `LIGHT`/`DARK`). Les icônes PWA ont été
+  régénérées avec sharp (script jetable, hors du repo) : tuile bleu clair, robot bleu marine,
+  visière blanche.
+- **Écran de lancement** : la mascotte et la barre de progression seulement, sans texte
+  (`aria-label="Chargement de KiaCode"` pour les lecteurs d'écran).
 
 ## Mise en page mobile
 

@@ -54,7 +54,7 @@ function MascotSVG({
 
   const leftEye = useMemo(() => {
     if (mood === "wink") {
-      return <path d="M -14 -6 Q -8 -2 -2 -6" stroke="var(--m-eye)" strokeWidth={3.2} fill="none" strokeLinecap="round" />;
+      return <path d="M -14 -6 Q -8 -2 -2 -6" stroke="var(--m-pupil)" strokeWidth={3.2} fill="none" strokeLinecap="round" />;
     }
     if (isVictory) {
       // Star eye for victory
@@ -69,9 +69,9 @@ function MascotSVG({
       // Focused eye
       return (
         <>
-          <ellipse cx={-8} cy={-6} rx={5} ry={3.8} fill="var(--m-eye)" />
+          <ellipse cx={-8} cy={-6} rx={4.4} ry={3.4} fill="var(--m-pupil)" />
           <motion.circle
-            cx={-7} cy={-6} r={1.6} fill="var(--m-pupil)"
+            cx={-7} cy={-7} r={1.3} fill="var(--m-eye)"
             animate={{ x: [-1.2, 1.2, -1.2] }}
             transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
           />
@@ -80,9 +80,9 @@ function MascotSVG({
     }
     return (
       <>
-        <circle cx={-8} cy={-6} r={isIdea ? 5.8 : 5} fill="var(--m-eye)" />
+        <circle cx={-8} cy={-6} r={isIdea ? 4.8 : 4.2} fill="var(--m-pupil)" />
         <motion.circle
-          cx={-7} cy={-7} r={isIdea ? 2 : 1.6} fill="var(--m-pupil)"
+          cx={-7} cy={-7} r={isIdea ? 1.7 : 1.4} fill="var(--m-eye)"
           animate={{ x: [0, 0, 1.4, -1.4, 0] }}
           transition={{ duration: 4.5, repeat: Infinity, times: [0, 0.75, 0.82, 0.9, 1] }}
         />
@@ -102,9 +102,9 @@ function MascotSVG({
     if (isCoding) {
       return (
         <>
-          <ellipse cx={8} cy={-6} rx={5} ry={3.8} fill="var(--m-eye)" />
+          <ellipse cx={8} cy={-6} rx={4.4} ry={3.4} fill="var(--m-pupil)" />
           <motion.circle
-            cx={9} cy={-6} r={1.6} fill="var(--m-pupil)"
+            cx={9} cy={-7} r={1.3} fill="var(--m-eye)"
             animate={{ x: [-1.2, 1.2, -1.2] }}
             transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
           />
@@ -113,9 +113,9 @@ function MascotSVG({
     }
     return (
       <>
-        <circle cx={8} cy={-6} r={isIdea ? 5.8 : 5} fill="var(--m-eye)" />
+        <circle cx={8} cy={-6} r={isIdea ? 4.8 : 4.2} fill="var(--m-pupil)" />
         <motion.circle
-          cx={9} cy={-7} r={isIdea ? 2 : 1.6} fill="var(--m-pupil)"
+          cx={9} cy={-7} r={isIdea ? 1.7 : 1.4} fill="var(--m-eye)"
           animate={{ x: [0, 0, 1.4, -1.4, 0] }}
           transition={{ duration: 4.5, repeat: Infinity, times: [0, 0.75, 0.82, 0.9, 1] }}
         />
@@ -240,6 +240,8 @@ function MascotSVG({
           {/* Corps principal */}
           <g>
             <rect x={-24} y={-30} width={48} height={52} rx={20} fill="var(--m-body)" />
+            {/* Visière blanche (Kia : corps bleu, visage blanc) — yeux et bouche en bleu nuit dessus */}
+            <rect x={-19} y={-17} width={38} height={29} rx={11} fill="var(--m-face)" />
 
             {/* Antenne */}
             <line x1={0} y1={-30} x2={0} y2={-38} stroke="var(--m-body)" strokeWidth={3} />
@@ -276,7 +278,7 @@ function MascotSVG({
               animate={{ d: MOUTHS[mood] }}
               transition={{ duration: 0.3, ease: "easeOut" }}
               d={MOUTHS[mood]}
-              stroke="var(--m-eye)"
+              stroke="var(--m-pupil)"
               strokeWidth={3.2}
               fill="none"
               strokeLinecap="round"

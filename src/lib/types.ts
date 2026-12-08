@@ -1,4 +1,4 @@
-// Shared types for the CaMI app. The curriculum content itself (CURRICULUM, exercises, checkers)
+// Shared types for the KiaCode app. The curriculum content itself (CURRICULUM, exercises, checkers)
 // stays loosely typed (see curriculum.ts) since it's ported verbatim from tested JS — these types
 // describe its *shape* for everything downstream (store, components) without constraining it.
 

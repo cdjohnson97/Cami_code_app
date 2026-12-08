@@ -25,7 +25,7 @@ export function PartIllustration({
   }
 }
 
-/** 1. Algorithmique : CaMI résout un labyrinthe logique et connecte des blocs de puzzle */
+/** 1. Algorithmique : Kia résout un labyrinthe logique et connecte des blocs de puzzle */
 function AlgoIllustration({ size, interactive }: { size: number; interactive: boolean }) {
   return (
     <motion.div
@@ -93,7 +93,7 @@ function AlgoIllustration({ size, interactive }: { size: number; interactive: bo
           </text>
         </motion.g>
 
-        {/* Petit CaMI au centre qui guide le flux */}
+        {/* Petit Kia au centre qui guide le flux */}
         <g transform="translate(68, 30)">
           <rect x="-12" y="-14" width="24" height="26" rx="10" fill="var(--m-body)" />
           <line x1="0" y1="-14" x2="0" y2="-19" stroke="var(--m-body)" strokeWidth="2" />
@@ -145,7 +145,7 @@ function PythonIllustration({ size, interactive }: { size: number; interactive: 
 
         {/* Lignes de code fluo sur l'écran */}
         <rect x="52" y="49" width="22" height="3" rx="1.5" fill="#38BDF8" />
-        <rect x="78" y="49" width="16" height="3" rx="1.5" fill="#F472B6" />
+        <rect x="78" y="49" width="16" height="3" rx="1.5" fill="#7CC4F2" />
         <rect x="56" y="56" width="34" height="3" rx="1.5" fill="#A7F3D0" />
         <rect x="56" y="63" width="28" height="3" rx="1.5" fill="#FDE047" />
 
@@ -188,7 +188,7 @@ function PythonIllustration({ size, interactive }: { size: number; interactive: 
           />
         </motion.g>
 
-        {/* Mascotte CaMI qui observe joyeusement depuis le côté droit */}
+        {/* Mascotte Kia qui observe joyeusement depuis le côté droit */}
         <g transform="translate(136, 85)">
           <rect x="-9" y="-12" width="18" height="20" rx="7" fill="var(--m-body)" />
           <circle cx="-3" cy="-3" r="1.8" fill="var(--m-eye)" />
@@ -225,7 +225,7 @@ function AvanceIllustration({ size, interactive }: { size: number; interactive: 
           style={{ transformOrigin: "52px 64px" }}
         >
           <circle cx="52" cy="64" r="24" fill="#8B5CF6" />
-          <circle cx="52" cy="64" r="10" fill="#F3EFE7" />
+          <circle cx="52" cy="64" r="10" fill="#F4F7FB" />
           {/* Dents */}
           {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
             <rect
@@ -248,7 +248,7 @@ function AvanceIllustration({ size, interactive }: { size: number; interactive: 
           style={{ transformOrigin: "96px 48px" }}
         >
           <circle cx="96" cy="48" r="16" fill="#F59E0B" />
-          <circle cx="96" cy="48" r="7" fill="#F3EFE7" />
+          <circle cx="96" cy="48" r="7" fill="#F4F7FB" />
           {[0, 60, 120, 180, 240, 300].map((angle) => (
             <rect
               key={angle}
@@ -263,9 +263,9 @@ function AvanceIllustration({ size, interactive }: { size: number; interactive: 
           ))}
         </motion.g>
 
-        {/* CaMI ingénieur au premier plan avec casque & clé */}
+        {/* Kia ingénieur au premier plan avec casque & clé */}
         <g transform="translate(108, 92)">
-          {/* Corps CaMI */}
+          {/* Corps Kia */}
           <rect x="-14" y="-16" width="28" height="30" rx="11" fill="var(--m-body)" />
           {/* Petit casque de chantier violet */}
           <path d="M -16 -16 C -16 -24, 16 -24, 16 -16 Z" fill="#8B5CF6" />
@@ -283,7 +283,7 @@ function AvanceIllustration({ size, interactive }: { size: number; interactive: 
   );
 }
 
-/** 4. Intelligence Artificielle : CaMI en apesanteur dans un réseau neuronal galactique */
+/** 4. Intelligence Artificielle : Kia en apesanteur dans un réseau neuronal galactique */
 function IAIllustration({ size, interactive }: { size: number; interactive: boolean }) {
   return (
     <motion.div
@@ -294,7 +294,7 @@ function IAIllustration({ size, interactive }: { size: number; interactive: bool
       <svg viewBox="0 0 160 140" width={size} height={(size * 140) / 160} xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="ia-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#EC4899" stopOpacity="0.18" />
+            <stop offset="0%" stopColor="#5AA8E0" stopOpacity="0.18" />
             <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.04" />
           </linearGradient>
         </defs>
@@ -302,7 +302,7 @@ function IAIllustration({ size, interactive }: { size: number; interactive: bool
         <ellipse cx="80" cy="70" rx="68" ry="56" fill="url(#ia-bg)" />
 
         {/* Lignes de synapses neuronales */}
-        <g stroke="rgba(236, 72, 153, 0.35)" strokeWidth="1.8" strokeDasharray="3 3">
+        <g stroke="rgba(90, 168, 224, 0.35)" strokeWidth="1.8" strokeDasharray="3 3">
           <line x1="28" y1="42" x2="65" y2="35" />
           <line x1="28" y1="42" x2="52" y2="82" />
           <line x1="65" y1="35" x2="105" y2="45" />
@@ -326,22 +326,22 @@ function IAIllustration({ size, interactive }: { size: number; interactive: bool
             cx={node.cx}
             cy={node.cy}
             r="4.5"
-            fill="#EC4899"
+            fill="#5AA8E0"
             animate={{ scale: [1, 1.5, 1], opacity: [0.7, 1, 0.7] }}
             transition={{ duration: 2, repeat: Infinity, delay: node.delay, ease: "easeInOut" }}
           />
         ))}
 
-        {/* CaMI flottant en apesanteur au centre avec petite visière spatiale */}
+        {/* Kia flottant en apesanteur au centre avec petite visière spatiale */}
         <motion.g
           animate={{ y: [0, -6, 0], rotate: [-2, 3, -2] }}
           transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
           transform="translate(80, 68)"
         >
           {/* Halo d'apesanteur */}
-          <circle cx="0" cy="0" r="25" fill="rgba(236, 72, 153, 0.12)" />
+          <circle cx="0" cy="0" r="25" fill="rgba(90, 168, 224, 0.12)" />
 
-          {/* Corps CaMI */}
+          {/* Corps Kia */}
           <rect x="-15" y="-16" width="30" height="32" rx="12" fill="var(--m-body)" />
 
           {/* Antenne stellaire */}
@@ -350,7 +350,7 @@ function IAIllustration({ size, interactive }: { size: number; interactive: bool
             cx="0"
             cy="-24"
             r="3.5"
-            fill="#EC4899"
+            fill="#5AA8E0"
             animate={{ scale: [1, 1.4, 1] }}
             transition={{ duration: 1.5, repeat: Infinity }}
           />

@@ -113,7 +113,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           className="flex items-baseline gap-2 px-1 pt-1 pb-1.5 no-underline text-left cursor-pointer"
         >
           <span className="font-mono text-[13px] font-semibold rounded-[6px] border-[1.5px] px-1.5 py-px" style={{ color: "var(--accent)", borderColor: "var(--accent)" }}>{"</>"}</span>
-          <span className="font-display text-[19px] font-semibold" style={{ color: "var(--ink)" }}>CaMI</span>
+          <span className="font-display text-[19px] font-semibold" style={{ color: "var(--ink)" }}>Kia<span style={{ color: "var(--accent)" }}>Code</span></span>
         </AppLink>
       </motion.div>
 
@@ -304,7 +304,7 @@ export function Sidebar() {
         >
           ☰
         </button>
-        <span className="font-display text-base font-semibold">CaMI</span>
+        <span className="font-display text-base font-semibold">Kia<span style={{ color: "var(--accent)" }}>Code</span></span>
         <TopBarActions />
       </div>
 

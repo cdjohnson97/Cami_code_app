@@ -14,7 +14,7 @@ export function Shell({ children, back }: { children: ReactNode; back?: boolean 
           >
             {"</>"}
           </span>
-          <span className="font-display text-[19px] font-semibold">CaMI · Administration</span>
+          <span className="font-display text-[19px] font-semibold">KiaCode · Administration</span>
         </div>
         {back && (
           <Link href="/admin" className="inline-block text-[13.5px] mb-5 no-underline">

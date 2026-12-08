@@ -7,7 +7,7 @@ import { clientIp, rateLimit } from "@/lib/rateLimit";
 /**
  * Vérifie si un email est déjà associé à un compte (pour proposer « Se connecter » au lieu de
  * « Créer un compte »). Sans connexion requise, donc limité par IP : sinon n'importe qui
- * pourrait vérifier en masse quelles adresses ont un compte CaMI.
+ * pourrait vérifier en masse quelles adresses ont un compte KiaCode.
  */
 export async function POST(request: Request) {
   if (!cloudEnabled) return NextResponse.json({ error: "Backend non configuré" }, { status: 404 });

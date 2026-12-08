@@ -25,7 +25,7 @@ const item: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
 };
 
-const CAMI_LETTERS = ["C", "a", "M", "I"];
+const BRAND_LETTERS = ["K", "i", "a", "C", "o", "d", "e"];
 const letters: Variants = {
   hidden: {},
   // Wait for the mascot to hop in and start waving, then the wordmark bounces in behind it.
@@ -83,12 +83,12 @@ export function HomePage() {
             variants={letters}
             className="font-display text-[26px] font-bold tracking-tight leading-none flex items-center"
           >
-            {CAMI_LETTERS.map((ch, i) => (
+            {BRAND_LETTERS.map((ch, i) => (
               <motion.span
                 key={i}
                 variants={letterPop}
                 className="inline-block"
-                style={i >= 2 ? { color: "var(--accent)" } : undefined}
+                style={i >= 3 ? { color: "var(--accent)" } : undefined}
               >
                 {ch}
               </motion.span>

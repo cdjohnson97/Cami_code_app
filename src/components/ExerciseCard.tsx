@@ -46,7 +46,7 @@ export function ExerciseCard({
   const [pasteWarning, setPasteWarning] = useState(false);
   const [altShown, setAltShown] = useState(false);
 
-  // Compagnon CaMI interactif et réactif
+  // Compagnon Kia interactif et réactif
   const [companionMood, setCompanionMood] = useState<MascotMood>(completed ? "happy" : "idle");
   const [companionSpeech, setCompanionSpeech] = useState<string | null>(null);
   const speechTimeoutRef = useRef<number | null>(null);
@@ -262,7 +262,7 @@ export function ExerciseCard({
               className="flex-none w-12 h-12 -my-1.5"
               style={{ filter: "hue-rotate(145deg) saturate(1.05)" }}
             >
-              <LottiePlayer src="/lottie/chatbot.json" label="CaMI, ton compagnon" className="h-full w-full" />
+              <LottiePlayer src="/lottie/chatbot.json" label="Kia, ton compagnon" className="h-full w-full" />
             </div>
             <p className="text-[13px] leading-snug m-0" style={{ color: "var(--ink-soft)" }}>{companionSpeech}</p>
           </motion.div>

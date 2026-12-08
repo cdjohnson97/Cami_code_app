@@ -92,7 +92,7 @@ export default function LoginPage() {
         const result = await swal({
           icon: "warning",
           title: "Ce compte existe déjà",
-          text: "Un compte CaMI est déjà associé à cet email. Voulez-vous vous connecter à la place ?",
+          text: "Un compte KiaCode est déjà associé à cet email. Voulez-vous vous connecter à la place ?",
           showCancelButton: true,
           confirmButtonText: "Se connecter",
           cancelButtonText: "Réessayer",
@@ -146,7 +146,7 @@ export default function LoginPage() {
             {mode === "signup" ? "Créer un compte" : "Connexion"}
           </h1>
           <p className="text-[14px]" style={{ color: "var(--ink-soft)" }}>
-            CaMI — apprendre à coder, puis apprivoiser l’IA.
+            KiaCode — apprendre à coder, puis apprivoiser l’IA.
           </p>
         </motion.div>
 

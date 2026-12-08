@@ -19,14 +19,12 @@ export function shouldShowSplash(): boolean {
   }
 }
 
-const LETTERS = ["C", "a", "M", "I"];
-
 export function SplashScreen({ ready, onDone }: { ready: boolean; onDone: () => void }) {
   const reduced = useReducedMotion();
   const minDuration = reduced ? MIN_DURATION_REDUCED_MS : MIN_DURATION_MS;
   const [minElapsed, setMinElapsed] = useState(false);
-  // CaMI walks in from the left, then stops and waves while the wordmark settles.
-  // En mouvement réduit, pas de marche : CaMI est « arrivé » d'emblée.
+  // Kia walks in from the left, then stops and waves. No text: the mascot is the brand.
+  // En mouvement réduit, pas de marche : Kia est « arrivée » d'emblée.
   const [walkedIn, setWalkedIn] = useState(false);
   const arrived = walkedIn || Boolean(reduced);
 
@@ -55,14 +53,14 @@ export function SplashScreen({ ready, onDone }: { ready: boolean; onDone: () => 
   return (
     <motion.div
       role="status"
-      aria-label="Chargement de CaMI"
+      aria-label="Chargement de KiaCode"
       initial={{ opacity: 1 }}
       exit={{ opacity: 0, scale: reduced ? 1 : 1.04 }}
       transition={{ duration: reduced ? 0.2 : 0.45, ease: "easeInOut" }}
       className="fixed inset-0 z-[300] flex flex-col items-center justify-center px-6"
       style={{ background: "var(--bg)" }}
     >
-      {/* Entrance: CaMI walks in from the left (legs animated by the 3D walk cycle), then waves. */}
+      {/* Entrance: Kia walks in from the left (legs animated by the 3D walk cycle), then waves. */}
       <motion.div
         initial={reduced ? false : { opacity: 0, x: -180 }}
         animate={{ opacity: 1, x: 0 }}
@@ -76,30 +74,6 @@ export function SplashScreen({ ready, onDone }: { ready: boolean; onDone: () => 
           walking={!arrived && !reduced}
         />
       </motion.div>
-
-      <div className="font-display text-[44px] font-bold tracking-tight leading-none flex mt-4" aria-hidden="true">
-        {LETTERS.map((ch, i) => (
-          <motion.span
-            key={i}
-            initial={reduced ? false : { opacity: 0, y: 18, rotate: -12 }}
-            animate={{ opacity: 1, y: 0, rotate: 0 }}
-            transition={{ type: "spring", stiffness: 420, damping: 14, delay: reduced ? 0 : 1 + i * 0.09 }}
-            style={i >= 2 ? { color: "var(--accent)" } : { color: "var(--ink)" }}
-          >
-            {ch}
-          </motion.span>
-        ))}
-      </div>
-
-      <motion.p
-        initial={reduced ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: reduced ? 0 : 1.5, duration: 0.4 }}
-        className="font-mono text-[12px] tracking-wide uppercase font-semibold mt-5 text-center"
-        style={{ color: "var(--accent)" }}
-      >
-        ton copilote pour apprendre à coder
-      </motion.p>
 
       <div className="w-[140px] h-[5px] rounded-full overflow-hidden mt-8" style={{ background: "var(--line)" }}>
         <motion.div

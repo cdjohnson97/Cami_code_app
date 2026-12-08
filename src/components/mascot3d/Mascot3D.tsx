@@ -23,28 +23,33 @@ export type Mascot3DProps = {
 type Palette = {
   body: string;
   bodyShade: string;
+  /** White visor on the front of the head. */
+  face: string;
   eye: string;
   pupil: string;
   accent: string;
   cheek: string;
 };
 
+// Kia : corps bleu marine (#014F86, plus clair en sombre), visière blanche, antenne bleu ciel.
 const LIGHT: Palette = {
-  body: "#C13D63",
-  bodyShade: "#9E2C4D",
+  body: "#014F86",
+  bodyShade: "#013A63",
+  face: "#FFFFFF",
   eye: "#FFFFFF",
-  pupil: "#26202F",
-  accent: "#1E8F72",
-  cheek: "#F0759A",
+  pupil: "#0B2540",
+  accent: "#7CC4F2",
+  cheek: "#BFE0F7",
 };
 
 const DARK: Palette = {
-  body: "#F0759A",
-  bodyShade: "#C9547C",
+  body: "#5AA8E0",
+  bodyShade: "#2D7DB8",
+  face: "#FFFFFF",
   eye: "#FFFFFF",
-  pupil: "#211129",
-  accent: "#5FD3AE",
-  cheek: "#FFB3C8",
+  pupil: "#0B2540",
+  accent: "#BFE0F7",
+  cheek: "#DCEAF6",
 };
 
 const damp = THREE.MathUtils.damp;
@@ -84,15 +89,15 @@ export default function Mascot3D({ mood, size, interactive, pokeKey, reduced, wa
         <ambientLight intensity={0.85} />
         <hemisphereLight args={["#FFFFFF", palette.cheek, 0.55]} />
         <directionalLight position={[2.5, 4, 3.5]} intensity={2.1} />
-        <directionalLight position={[-3, 1.5, 2]} intensity={0.85} color="#FFD1E0" />
+        <directionalLight position={[-3, 1.5, 2]} intensity={0.85} color="#D6EBFF" />
         <pointLight position={[0, 0.4, 3]} intensity={0.7} />
-        <CaMI mood={mood} interactive={interactive} pokeKey={pokeKey} reduced={reduced} walking={walking} palette={palette} />
+        <Kia mood={mood} interactive={interactive} pokeKey={pokeKey} reduced={reduced} walking={walking} palette={palette} />
       </Canvas>
     </div>
   );
 }
 
-function CaMI({
+function Kia({
   mood,
   interactive,
   pokeKey,
@@ -397,6 +402,14 @@ function CaMI({
           <meshStandardMaterial color={palette.body} roughness={0.38} metalness={0.05} />
         </RoundedBox>
 
+        {/* white visor: a flattened ellipsoid sunk into the head, so only a soft oval shows. It sits
+            behind the eyes (front ≈ 0.585) and the mouth/cheeks, which are pushed forward to stay
+            on top of it. */}
+        <mesh position={[0, -0.02, 0.47]} scale={[0.6, 0.44, 0.08]}>
+          <sphereGeometry args={[1, 40, 24]} />
+          <meshStandardMaterial color={palette.face} roughness={0.3} />
+        </mesh>
+
         {/* ears */}
         <mesh position={[-0.79, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.17, 0.17, 0.14, 20]} />
@@ -438,11 +451,11 @@ function CaMI({
         </group>
 
         {/* cheeks */}
-        <mesh position={[-0.52, -0.14, 0.44]} scale={[1, 0.62, 0.3]}>
+        <mesh position={[-0.46, -0.14, 0.545]} scale={[1, 0.62, 0.3]}>
           <sphereGeometry args={[0.11, 16, 16]} />
           <meshBasicMaterial color={palette.cheek} transparent opacity={0.5} />
         </mesh>
-        <mesh position={[0.52, -0.14, 0.44]} scale={[1, 0.62, 0.3]}>
+        <mesh position={[0.46, -0.14, 0.545]} scale={[1, 0.62, 0.3]}>
           <sphereGeometry args={[0.11, 16, 16]} />
           <meshBasicMaterial color={palette.cheek} transparent opacity={0.5} />
         </mesh>
@@ -476,7 +489,7 @@ function CaMI({
 
 /** Torus arc (or a small bar) that changes shape with the mood. */
 function Mouth({ mood, color }: { mood: MascotMood; color: string }) {
-  const base = { y: -0.18, z: 0.51 };
+  const base = { y: -0.18, z: 0.56 };
 
   if (mood === "think") {
     return (
