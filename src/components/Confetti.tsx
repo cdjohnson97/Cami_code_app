@@ -7,7 +7,7 @@ type Particle = {
   rot: number; vr: number; size: number; color: string; life: number; maxLife: number;
 };
 
-const COLORS = ["#F0759A", "#C13D63", "#5FD3AE", "#1E8F72", "#EBC26B", "#8FC6E8", "#F2A6C6"];
+const COLORS = ["#014F86", "#5AA8E0", "#BFE0F7", "#FFFFFF", "#5FD3AE", "#1E8F72", "#EBC26B"];
 
 /** Mount once; call `.fire()` via the returned ref-callback pattern by bumping `token`. */
 export function Confetti({ token }: { token: number }) {

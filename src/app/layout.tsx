@@ -30,8 +30,8 @@ export const metadata: Metadata = {
 // Browser / status bar colour, following the system theme like the app does by default.
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F3EFE7" },
-    { media: "(prefers-color-scheme: dark)", color: "#17151F" },
+    { media: "(prefers-color-scheme: light)", color: "#F4F7FB" },
+    { media: "(prefers-color-scheme: dark)", color: "#0F1622" },
   ],
 };
 

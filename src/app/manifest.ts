@@ -13,8 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#F3EFE7",
-    theme_color: "#F3EFE7",
+    background_color: "#F4F7FB",
+    theme_color: "#F4F7FB",
     categories: ["education"],
     icons: [
       { src: "/icons/icon-192.svg", sizes: "192x192", type: "image/svg+xml", purpose: "any" },

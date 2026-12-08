@@ -225,7 +225,7 @@ function AvanceIllustration({ size, interactive }: { size: number; interactive: 
           style={{ transformOrigin: "52px 64px" }}
         >
           <circle cx="52" cy="64" r="24" fill="#8B5CF6" />
-          <circle cx="52" cy="64" r="10" fill="#F3EFE7" />
+          <circle cx="52" cy="64" r="10" fill="#F4F7FB" />
           {/* Dents */}
           {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
             <rect
@@ -248,7 +248,7 @@ function AvanceIllustration({ size, interactive }: { size: number; interactive: 
           style={{ transformOrigin: "96px 48px" }}
         >
           <circle cx="96" cy="48" r="16" fill="#F59E0B" />
-          <circle cx="96" cy="48" r="7" fill="#F3EFE7" />
+          <circle cx="96" cy="48" r="7" fill="#F4F7FB" />
           {[0, 60, 120, 180, 240, 300].map((angle) => (
             <rect
               key={angle}
