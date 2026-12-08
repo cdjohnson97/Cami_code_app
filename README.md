@@ -1,6 +1,6 @@
-# CaMI — apprendre à coder, puis apprivoiser l'IA
+# KiaCode — apprendre à coder, puis apprivoiser l'IA
 
-CaMI est un parcours interactif en français pour apprendre l'algorithmique, Python, puis
+KiaCode est un parcours interactif en français pour apprendre l'algorithmique, Python, puis
 construire ses premières intelligences artificielles pas à pas. L'app inclut un interpréteur
 Python/pseudocode maison (pas d'exécution côté serveur — tout tourne dans le navigateur),
 109 exercices corrigés automatiquement, un système de badges, des animations et un mascotte
@@ -212,11 +212,11 @@ et le "mode révision". Elles peuvent être ajoutées par la suite si tu en as b
 
 ### Application installable (PWA)
 
-CaMI s'installe comme une application, sur téléphone comme sur ordinateur : icône sur l'écran
+KiaCode s'installe comme une application, sur téléphone comme sur ordinateur : icône sur l'écran
 d'accueil, plein écran, et **fonctionnement hors-ligne** (le cours, l'éditeur et l'interpréteur
 tournent dans le navigateur ; seules la connexion Google et la synchro ont besoin du réseau).
 
-- Android / Chrome / Edge : un bandeau « Installe CaMI » apparaît sur téléphone, et Réglages →
+- Android / Chrome / Edge : un bandeau « Installe KiaCode » apparaît sur téléphone, et Réglages →
   Application propose un bouton « Installer l'application ».
 - iPhone / iPad : Réglages (et le bandeau) expliquent la marche à suivre : Partager → « Sur
   l'écran d'accueil ».
