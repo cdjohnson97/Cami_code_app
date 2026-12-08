@@ -85,7 +85,9 @@ export type MascotMood =
   /** Applaudit (réussite, ou geste spontané de la mascotte d'accueil). */
   | "clap"
   /** Bras croisés, petite moue : « j'attends ». */
-  | "crossed";
+  | "crossed"
+  /** Bras levés, regard vers le haut : elle soulève une lettre au-dessus de sa tête. */
+  | "lift";
 
 /** How the app addresses the learner: "f" féminin, "m" masculin, null = inclusive forms (prêt·e). */
 export type Gender = "f" | "m" | null;

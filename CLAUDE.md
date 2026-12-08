@@ -504,6 +504,14 @@ sont validés par `ObjectId.isValid` avant `new ObjectId()` (sinon 500). Collect
   toutes les 6 à 11 s, geste spontané (applaudir, bras croisés, salut, saut) si l'humeur est calme,
   désactivé en mouvement réduit. La fenêtre « Partie terminée » applaudit. Le nom s'écrit
   **KyaCode** (avec un y), la mascotte **Kya**.
+- **Scène de l'accueil (`KyaStage.tsx`, 2026-12-09)** : Kya (toile 3D de 104 px) marche sur toute
+  la largeur de la colonne ; c'est le conteneur qui se déplace (valeur `x` de Framer Motion), le
+  modèle 3D reçoit `walking`, `facing` (-1/0/1 : corps tourné dans le sens de la marche) et
+  `wander={false}` (pas de promenade interne). Jeu des lettres environ toutes les 25 s : elle tire
+  chaque lettre de « KyaCode » (humeur `lift`, bras levés), la fait tourner au-dessus de sa tête et
+  la remet ; une fois sur trois, deux lettres sont inversées puis corrigées. Les lettres restent du
+  vrai texte (`[data-letter]`, animées par `useAnimate`). Mouvement réduit : rien ne bouge. Design :
+  `docs/superpowers/specs/2026-12-09-kya-stage-design.md`.
 
 ## Mise en page mobile
 

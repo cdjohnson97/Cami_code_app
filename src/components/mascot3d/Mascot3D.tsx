@@ -18,6 +18,10 @@ export type Mascot3DProps = {
   reduced: boolean;
   /** Forces the walk cycle (chapter transition, splash entrance). */
   walking?: boolean;
+  /** Direction the body turns to while walking: -1 left, 1 right, 0 facing the viewer. */
+  facing?: -1 | 0 | 1;
+  /** Little strolls inside the canvas when idle (default). Off when a parent moves the canvas. */
+  wander?: boolean;
 };
 
 type Palette = {
@@ -55,7 +59,7 @@ const DARK: Palette = {
 const damp = THREE.MathUtils.damp;
 const clamp = THREE.MathUtils.clamp;
 
-export default function Mascot3D({ mood, size, interactive, pokeKey, reduced, walking = false }: Mascot3DProps) {
+export default function Mascot3D({ mood, size, interactive, pokeKey, reduced, walking = false, facing = 0, wander = true }: Mascot3DProps) {
   const theme = useAppStore((s) => s.theme);
   const resolved = useResolvedTheme(theme);
   const palette = resolved === "dark" ? DARK : LIGHT;
@@ -91,7 +95,7 @@ export default function Mascot3D({ mood, size, interactive, pokeKey, reduced, wa
         <directionalLight position={[2.5, 4, 3.5]} intensity={2.1} />
         <directionalLight position={[-3, 1.5, 2]} intensity={0.85} color="#D6EBFF" />
         <pointLight position={[0, 0.4, 3]} intensity={0.7} />
-        <Kya mood={mood} interactive={interactive} pokeKey={pokeKey} reduced={reduced} walking={walking} palette={palette} />
+        <Kya mood={mood} interactive={interactive} pokeKey={pokeKey} reduced={reduced} walking={walking} facing={facing} wander={wander} palette={palette} />
       </Canvas>
     </div>
   );
@@ -103,6 +107,8 @@ function Kya({
   pokeKey,
   reduced,
   walking = false,
+  facing = 0,
+  wander = true,
   palette,
 }: {
   mood: MascotMood;
@@ -110,6 +116,8 @@ function Kya({
   pokeKey: number;
   reduced: boolean;
   walking?: boolean;
+  facing?: -1 | 0 | 1;
+  wander?: boolean;
   palette: Palette;
 }) {
   const root = useRef<THREE.Group>(null!);
@@ -180,6 +188,7 @@ function Kya({
   const idea = mood === "idea";
   const clapping = mood === "clap";
   const crossed = mood === "crossed";
+  const lifting = mood === "lift";
   const happy = mood === "happy" || celebrating || waving || clapping;
 
   useFrame((_state, rawDelta) => {
@@ -210,7 +219,7 @@ function Kya({
     if (forcedWalk) {
       w.moving = false;
       w.wait = 1.4;
-    } else if (motion && !celebrating && !coding && !clapping && !crossed) {
+    } else if (motion && wander && !celebrating && !coding && !clapping && !crossed && !lifting) {
       if (w.moving) {
         const dx = w.target - r.position.x;
         if (Math.abs(dx) < 0.015) {
@@ -240,7 +249,7 @@ function Kya({
     r.position.y = damp(r.position.y, bob + jump.current.y, 14, delta);
     r.rotation.y = damp(
       r.rotation.y,
-      forcedWalk ? Math.sin(t * 4.5) * 0.12 : w.moving ? w.dir * 0.22 : 0,
+      forcedWalk ? facing * 0.85 + Math.sin(t * 4.5) * (facing ? 0.06 : 0.12) : w.moving ? w.dir * 0.22 : 0,
       8,
       delta,
     );
@@ -251,7 +260,8 @@ function Kya({
     const tilt = thinking ? 0.16 : curious ? 0.13 : idea ? -0.06 : crossed ? 0.1 : 0;
     // Crossed arms: she looks away, a little offended (and ignores the pointer).
     head.current.rotation.y = damp(head.current.rotation.y, crossed ? -0.32 : gazeY, 7, delta);
-    head.current.rotation.x = damp(head.current.rotation.x, gazeX + (thinking ? 0.08 : 0), 7, delta);
+    // lift: she looks up at the letter she holds over her head
+    head.current.rotation.x = damp(head.current.rotation.x, lifting ? -0.28 : gazeX + (thinking ? 0.08 : 0), 7, delta);
     head.current.rotation.z = damp(head.current.rotation.z, tilt * motion, 6, delta);
 
     // ---- Eyes: gaze offset + blink ------------------------------------
@@ -293,8 +303,8 @@ function Kya({
     eyeL.current.scale.y = damp(eyeL.current.scale.y, openL, 22, delta);
     eyeR.current.scale.y = damp(eyeR.current.scale.y, openR, 22, delta);
 
-    const lookX = crossed ? -0.04 : reduced ? 0 : p.x * 0.028;
-    const lookY = reduced ? 0 : p.y * 0.02;
+    const lookX = crossed ? -0.04 : lifting ? 0 : reduced ? 0 : p.x * 0.028;
+    const lookY = lifting ? 0.03 : reduced ? 0 : p.y * 0.02;
     pupilL.current.position.x = lookX;
     pupilL.current.position.y = lookY;
     pupilR.current.position.x = lookX;
@@ -308,6 +318,13 @@ function Kya({
     if (waving) {
       targetZR = 2.35 + Math.sin(t * 7) * 0.22 * motion;
       targetXR = -0.15;
+    }
+    if (lifting) {
+      // both arms up beside the head, steady: holding something overhead
+      targetZL = -2.45;
+      targetZR = 2.45;
+      targetXL = -0.1;
+      targetXR = -0.1;
     }
     if (celebrating) {
       targetZL = -2.35 - Math.sin(t * 6) * 0.18 * motion;
@@ -326,7 +343,7 @@ function Kya({
     if (curious) {
       targetZL = -0.62;
     }
-    if (happy && !celebrating && !waving && !clapping) {
+    if (happy && !celebrating && !waving && !clapping && !lifting) {
       targetZL = -0.36;
       targetZR = 0.36;
     }
@@ -558,7 +575,7 @@ function Mouth({ mood, color }: { mood: MascotMood; color: string }) {
     );
   }
 
-  if (mood === "idea") {
+  if (mood === "idea" || mood === "lift") {
     return (
       <mesh position={[0, base.y + 0.02, base.z]}>
         <torusGeometry args={[0.075, 0.032, 12, 28]} />
