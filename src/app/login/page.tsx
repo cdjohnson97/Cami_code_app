@@ -14,6 +14,7 @@ import {
   normalizeEmail,
   passwordProblem,
 } from "@/lib/credentials";
+import { safeCallbackUrl } from "@/lib/classJoin";
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   OAuthCallback: "La connexion avec Google a échoué.",
@@ -33,11 +34,17 @@ function loginErrorMessage(error: string, code: string | null): string {
 export default function LoginPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [redirecting, setRedirecting] = useState(false);
+  // Où revenir après la connexion (`/login?callbackUrl=/rejoindre?code=…` depuis un QR code de
+  // classe). Seulement un chemin interne : voir safeCallbackUrl.
+  const [callbackUrl, setCallbackUrl] = useState("/");
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const target = safeCallbackUrl(params.get("callbackUrl"));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lu dans l'URL après le montage (pas de rendu serveur de window)
+    setCallbackUrl(target);
     // Auth.js renvoie vers /login?error=…&code=… quand une connexion échoue (Google surtout :
     // pour l'email, handleSubmit lit l'erreur sans changer de page).
-    const params = new URLSearchParams(window.location.search);
     const err = params.get("error");
     if (err) {
       swal({
@@ -46,7 +53,8 @@ export default function LoginPage() {
         text: loginErrorMessage(err, params.get("code")),
         confirmButtonText: "OK",
       });
-      window.history.replaceState({}, document.title, window.location.pathname);
+      const keep = target === "/" ? "" : `?callbackUrl=${encodeURIComponent(target)}`;
+      window.history.replaceState({}, document.title, window.location.pathname + keep);
     }
   }, []);
 
@@ -111,7 +119,7 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/callback/email", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Auth-Return-Redirect": "1" },
-        body: JSON.stringify({ email, password, action: mode, csrfToken, callbackUrl: "/" }),
+        body: JSON.stringify({ email, password, action: mode, csrfToken, callbackUrl }),
       });
       const data = (await res.json().catch(() => ({}))) as { url?: string };
       const target = data.url ? new URL(data.url, window.location.origin) : null;
@@ -122,7 +130,7 @@ export default function LoginPage() {
           loginErrorMessage(err ?? "default", target?.searchParams.get("code") ?? null),
         );
       }
-      window.location.assign("/");
+      window.location.assign(callbackUrl);
     } catch {
       showError("Connexion impossible", "Le serveur ne répond pas. Vérifiez votre connexion et réessayez.");
     }
@@ -130,7 +138,7 @@ export default function LoginPage() {
 
   async function handleGoogle() {
     setRedirecting(true);
-    void signIn("google", { redirectTo: "/" });
+    void signIn("google", { redirectTo: callbackUrl });
   }
 
   return (

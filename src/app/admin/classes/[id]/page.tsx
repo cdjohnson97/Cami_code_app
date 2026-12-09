@@ -8,6 +8,7 @@ import SweetAlert from "sweetalert2";
 import { copyToClipboard } from "@/lib/clipboard";
 import { Card, HeadRow, Message, Shell } from "@/app/admin/ui";
 import { QrCode } from "@/components/QrCode";
+import { classJoinUrl } from "@/lib/classJoin";
 
 type Member = {
   userId: string;
@@ -156,7 +157,7 @@ export default function AdminClassDetailPage({ params }: { params: Promise<{ id:
 
   const teachers = data.members.filter((m) => m.role === "teacher");
   const students = data.members.filter((m) => m.role === "student");
-  const joinUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? "https://example.com"}/rejoindre?code=${data.code}`;
+  const joinUrl = classJoinUrl(data.code);
 
   return (
     <Shell>

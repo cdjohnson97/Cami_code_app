@@ -74,7 +74,9 @@ src/
     admin/classes/…       Gestion des classes, des membres et des rôles (admin)
     enseignant/…          Espace enseignant (V2) : classes, devoirs, annonces, badges, export
     eleve/page.tsx        Espace élève (V2) : sa classe, devoirs, annonces, badges
-    login/page.tsx        Connexion Google + email/mot de passe (inscription incluse)
+    login/page.tsx        Connexion Google + email/mot de passe (inscription incluse) ;
+                           `?callbackUrl=` (chemin interne seulement) pour revenir après
+    rejoindre/page.tsx    Cible des QR codes de classe : /rejoindre?code=… (voir « V2 »)
     api/auth/[...nextauth]/route.ts   Endpoints Auth.js (404 si backend non configuré)
     api/auth/check-email/route.ts     « Email déjà inscrit ? » — public, donc limité par IP
     api/me/route.ts        GET/PUT de la progression + préférences de l'utilisateur connecté
@@ -408,11 +410,38 @@ sont validés par `ObjectId.isValid` avant `new ObjectId()` (sinon 500). Collect
 `lib/cloud/mongo.ts`). Un élève rejoint une classe par code dans **Réglages**
 (`POST /api/classes` `{ action: "join" }`) ; `users.classId` garde sa classe (une seule).
 
+**Rejoindre une classe par QR code** (corrigé le 2026-12-09 ; avant, `/rejoindre` était un 404
+et le QR pointait vers `example.com` sans `NEXT_PUBLIC_APP_URL`) :
+- L'URL du QR vient de `classJoinUrl()` (`lib/classJoin.ts`) : `NEXT_PUBLIC_APP_URL` s'il est
+  défini, sinon l'origine de la page. Navigateur uniquement (les trois pages ne la calculent
+  qu'après leur chargement).
+- `app/rejoindre/page.tsx` : `GET /api/classes` ; 401 → `/login?callbackUrl=/rejoindre?code=…`,
+  et `/login` y ramène après connexion (email comme Google). `safeCallbackUrl` refuse tout ce qui
+  n'est pas un chemin interne (`//hote`, `/\hote`, URL absolue → `/`). Déjà dans une autre classe
+  → confirmation SweetAlert avant de changer. Un garde-fou (`useRef`) empêche le double POST du
+  mode strict de React en dev (le 2e aurait répondu « déjà membre »).
+- `POST /api/classes { action: "join" }` relit le rôle en base et **refuse les non-élèves**
+  (403) : un·e enseignant·e qui scannait son propre QR devenait élève de sa classe. La réponse
+  contient `alreadyMember`.
+- Réglages lit la classe via `users.classId` (`/api/me` → `classId`), plus seulement via
+  `preferences.classId`, que `/rejoindre` ne remplit pas.
+- Limite : si la connexion Google échoue, Auth.js renvoie vers `/login?error=…` sans le
+  `callbackUrl` ; l'élève doit rescanner le QR après s'être connecté·e.
+- En changeant de classe, l'élève reste listé·e dans `members` de l'ancienne (comportement
+  existant de `join`, Réglages compris) : seul `users.classId` change.
+
+**Retirer un membre (admin)** : dans `admin/classes`, chaque classe de la colonne « Classes »
+du tableau des utilisateurs a un bouton ✕ (confirmation SweetAlert). `removeMember` retire
+aussi `users.classId` s'il pointait vers cette classe, sinon l'élève la voyait encore dans son
+espace.
+
+Testé le 2026-12-09 dans le navigateur (Playwright, API **simulée** avec `page.route`, rien dans
+MongoDB) : 23 vérifications (retour après connexion, callbackUrl externe refusé, déjà membre,
+changement de classe accepté/refusé, compte enseignant, erreurs 403/404, lien sans code, URL du
+QR, bouton Retirer avec annulation). Les deux changements côté serveur (refus des non-élèves,
+`$unset classId`) n'ont **pas** été exécutés contre une base : Docker n'était pas lancé.
+
 **Connu et pas encore corrigé** :
-- Les QR codes de classe (`eleve`, `enseignant/classes/[id]`, `admin/classes/[id]`) pointent
-  vers `/rejoindre?code=…`, **route inexistante** (404), et vers `https://example.com` si
-  `NEXT_PUBLIC_APP_URL` n'est pas défini.
-- `admin/classes/page.tsx` définit `handleRemoveMember` sans bouton qui l'appelle.
 - Aucun test automatisé sur les routes V2 (contrairement à `/api/me` et `/admin`).
 
 ## Déploiement Docker (ajouté le 2026-10-17)

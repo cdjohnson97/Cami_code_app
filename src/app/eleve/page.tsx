@@ -8,6 +8,7 @@ import SweetAlert from "sweetalert2";
 import { Card, HeadRow, Message, Shell } from "@/app/admin/ui";
 import { copyToClipboard } from "@/lib/clipboard";
 import { QrCode } from "@/components/QrCode";
+import { classJoinUrl } from "@/lib/classJoin";
 
 const LOTTIE_CLASS = "https://assets10.lottiefiles.com/packages/lf20_1cy2pSff.json";
 const LOTTIE_TASK = "https://assets9.lottiefiles.com/packages/lf20_tfbnohll.json";
@@ -148,7 +149,7 @@ export default function ElevePage() {
     );
   }
 
-  const joinUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? "https://example.com"}/rejoindre?code=${classe.code}`;
+  const joinUrl = classJoinUrl(classe.code);
 
   return (
     <Shell>
