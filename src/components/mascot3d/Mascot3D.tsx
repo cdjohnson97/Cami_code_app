@@ -22,6 +22,8 @@ export type Mascot3DProps = {
   facing?: -1 | 0 | 1;
   /** Little strolls inside the canvas when idle (default). Off when a parent moves the canvas. */
   wander?: boolean;
+  /** Talking: hands follow the sentence (open palms, explaining, pointing), the mouth moves, the head nods. */
+  talking?: boolean;
 };
 
 type Palette = {
@@ -59,7 +61,7 @@ const DARK: Palette = {
 const damp = THREE.MathUtils.damp;
 const clamp = THREE.MathUtils.clamp;
 
-export default function Mascot3D({ mood, size, interactive, pokeKey, reduced, walking = false, facing = 0, wander = true }: Mascot3DProps) {
+export default function Mascot3D({ mood, size, interactive, pokeKey, reduced, walking = false, facing = 0, wander = true, talking = false }: Mascot3DProps) {
   const theme = useAppStore((s) => s.theme);
   const resolved = useResolvedTheme(theme);
   const palette = resolved === "dark" ? DARK : LIGHT;
@@ -95,7 +97,7 @@ export default function Mascot3D({ mood, size, interactive, pokeKey, reduced, wa
         <directionalLight position={[2.5, 4, 3.5]} intensity={2.1} />
         <directionalLight position={[-3, 1.5, 2]} intensity={0.85} color="#D6EBFF" />
         <pointLight position={[0, 0.4, 3]} intensity={0.7} />
-        <Kya mood={mood} interactive={interactive} pokeKey={pokeKey} reduced={reduced} walking={walking} facing={facing} wander={wander} palette={palette} />
+        <Kya mood={mood} interactive={interactive} pokeKey={pokeKey} reduced={reduced} walking={walking} facing={facing} wander={wander} talking={talking} palette={palette} />
       </Canvas>
     </div>
   );
@@ -109,6 +111,7 @@ function Kya({
   walking = false,
   facing = 0,
   wander = true,
+  talking = false,
   palette,
 }: {
   mood: MascotMood;
@@ -118,6 +121,7 @@ function Kya({
   walking?: boolean;
   facing?: -1 | 0 | 1;
   wander?: boolean;
+  talking?: boolean;
   palette: Palette;
 }) {
   const root = useRef<THREE.Group>(null!);
@@ -133,6 +137,7 @@ function Kya({
   const antenna = useRef<THREE.Group>(null!);
   const bulbMaterial = useRef<THREE.MeshStandardMaterial>(null!);
   const shadow = useRef<THREE.Mesh>(null!);
+  const mouth = useRef<THREE.Group>(null!);
   const { gl } = useThree();
 
   // Pointer state, in [-1, 1] relative to the canvas.
@@ -189,6 +194,7 @@ function Kya({
   const clapping = mood === "clap";
   const crossed = mood === "crossed";
   const lifting = mood === "lift";
+  const sleeping = mood === "sleep";
   const happy = mood === "happy" || celebrating || waving || clapping;
 
   useFrame((_state, rawDelta) => {
@@ -219,7 +225,7 @@ function Kya({
     if (forcedWalk) {
       w.moving = false;
       w.wait = 1.4;
-    } else if (motion && wander && !celebrating && !coding && !clapping && !crossed && !lifting) {
+    } else if (motion && wander && !celebrating && !coding && !clapping && !crossed && !lifting && !sleeping) {
       if (w.moving) {
         const dx = w.target - r.position.x;
         if (Math.abs(dx) < 0.015) {
@@ -245,7 +251,9 @@ function Kya({
     const bob =
       (Math.sin(t * 1.7) * 0.018 + Math.abs(Math.sin(t * 9)) * 0.05 * w.blend) * motion +
       (celebrating ? Math.abs(Math.sin(t * 3.1)) * 0.13 * motion : 0) +
-      (clapping ? Math.abs(Math.sin(t * 9.2)) * 0.035 * motion : 0);
+      (clapping ? Math.abs(Math.sin(t * 9.2)) * 0.035 * motion : 0) +
+      // asleep: slow, deep breathing
+      (sleeping ? Math.sin(t * 1.3) * 0.025 * motion - 0.03 : 0);
     r.position.y = damp(r.position.y, bob + jump.current.y, 14, delta);
     r.rotation.y = damp(
       r.rotation.y,
@@ -255,13 +263,17 @@ function Kya({
     );
 
     // ---- Head: look at the pointer, tilt with the mood ----------------
-    const gazeY = reduced ? 0 : p.x * 0.42;
-    const gazeX = reduced ? 0 : -p.y * 0.22;
-    const tilt = thinking ? 0.16 : curious ? 0.13 : idea ? -0.06 : crossed ? 0.1 : 0;
+    // asleep: the head droops to one side and ignores the pointer
+    // talking: only when the pose leaves her hands free (not waving, clapping, holding…)
+    const talkNow = talking && !reduced && !sleeping && !waving && !celebrating && !clapping && !crossed && !lifting && !coding && !forcedWalk;
+    const gazeY = reduced || sleeping ? 0 : p.x * 0.42;
+    const gazeX = reduced ? 0 : sleeping ? 0.2 : -p.y * 0.22;
+    const tilt = thinking ? 0.16 : curious ? 0.13 : idea ? -0.06 : crossed ? 0.1 : sleeping ? 0.24 : 0;
     // Crossed arms: she looks away, a little offended (and ignores the pointer).
     head.current.rotation.y = damp(head.current.rotation.y, crossed ? -0.32 : gazeY, 7, delta);
     // lift: she looks up at the letter she holds over her head
-    head.current.rotation.x = damp(head.current.rotation.x, lifting ? -0.28 : gazeX + (thinking ? 0.08 : 0), 7, delta);
+    const nod = talkNow ? Math.sin(t * 5.2) * 0.07 + Math.sin(t * 2.3) * 0.03 : 0;
+    head.current.rotation.x = damp(head.current.rotation.x, lifting ? -0.28 : gazeX + (thinking ? 0.08 : 0) + nod, 7, delta);
     head.current.rotation.z = damp(head.current.rotation.z, tilt * motion, 6, delta);
 
     // ---- Eyes: gaze offset + blink ------------------------------------
@@ -299,6 +311,10 @@ function Kya({
     if (blink.current.closing > 0) {
       openL = 0.08;
       openR = 0.08;
+    }
+    if (sleeping) {
+      openL = 0.06;
+      openR = 0.06;
     }
     eyeL.current.scale.y = damp(eyeL.current.scale.y, openL, 22, delta);
     eyeR.current.scale.y = damp(eyeR.current.scale.y, openR, 22, delta);
@@ -347,6 +363,40 @@ function Kya({
       targetZL = -0.36;
       targetZR = 0.36;
     }
+    if (talkNow) {
+      // a new hand gesture every ~1.6 s, in an order that doesn't look like a loop, with a
+      // small beat on top (people move their hands on the stressed syllables)
+      const ORDER = [0, 2, 1, 3, 0, 1, 2, 4, 3, 1];
+      const g = ORDER[Math.floor(t / 1.6) % ORDER.length];
+      const beat = Math.sin(t * 6.4) * 0.12;
+      if (g === 0) {
+        // both palms open: "tu vois ?"
+        targetZL = -0.78 - beat;
+        targetZR = 0.78 + beat;
+        targetXL = -0.55;
+        targetXR = -0.55;
+      } else if (g === 1) {
+        // right hand explains, the left one rests
+        targetXR = -1.05 + beat;
+        targetZR = 0.42 + Math.sin(t * 3.1) * 0.18;
+        targetZL = -0.24;
+      } else if (g === 2) {
+        // left hand explains
+        targetXL = -1.05 - beat;
+        targetZL = -0.42 - Math.sin(t * 3.1) * 0.18;
+        targetZR = 0.24;
+      } else if (g === 3) {
+        // points up: "et là…"
+        targetZR = 2.0 + beat * 0.5;
+        targetXR = -0.35;
+        targetZL = -0.3;
+      } else {
+        // hand on the chest: "moi"
+        targetXL = -1.25;
+        targetZL = 0.72;
+        targetZR = 0.3 + beat;
+      }
+    }
     // Clap and crossed arms bring the shoulders forward so the arms show in front of the body.
     let shoulderX = 0.56;
     let shoulderZ = 0;
@@ -381,7 +431,7 @@ function Kya({
     armR.current.position.y = damp(armR.current.position.y, -0.12 + shoulderDropR, 12, delta);
     const armSwingL = -swing * 0.7;
     const armSwingR = swing * 0.7;
-    const armSpeed = clapping ? 26 : 10;
+    const armSpeed = clapping ? 26 : talkNow ? 7 : 10;
     armL.current.rotation.z = damp(armL.current.rotation.z, targetZL, armSpeed, delta);
     armR.current.rotation.z = damp(armR.current.rotation.z, targetZR, armSpeed, delta);
     armL.current.rotation.x = damp(armL.current.rotation.x, targetXL + armSwingL, 14, delta);
@@ -393,10 +443,14 @@ function Kya({
     const tap = crossed ? -Math.max(0, Math.sin(t * 7.5)) * 0.28 * motion : 0;
     legR.current.rotation.x = damp(legR.current.rotation.x, -swing + tap, 18, delta);
 
+    // ---- Mouth: opens and closes on the syllables while talking ----------
+    const syllable = talkNow ? 0.55 + 0.45 * Math.abs(Math.sin(t * 11)) * (0.6 + 0.4 * Math.sin(t * 2.7)) : 1;
+    mouth.current.scale.y = damp(mouth.current.scale.y, talkNow ? 0.6 + syllable : 1, 30, delta);
+
     // ---- Antenna wobble + glow ----------------------------------------
     antenna.current.rotation.z = Math.sin(t * 2.2) * 0.09 * motion + (w.moving ? w.dir * 0.12 : 0);
     antenna.current.rotation.x = Math.sin(t * 1.6) * 0.05 * motion;
-    const glow = idea ? 1.6 + Math.sin(t * 7) * 0.5 : celebrating || clapping ? 1.1 : 0.45;
+    const glow = idea ? 1.6 + Math.sin(t * 7) * 0.5 : celebrating || clapping ? 1.1 : sleeping ? 0.08 : 0.45;
     bulbMaterial.current.emissiveIntensity = damp(bulbMaterial.current.emissiveIntensity, glow, 8, delta);
 
     // ---- Ground shadow shrinks when the character is in the air -------
@@ -525,7 +579,11 @@ function Kya({
           <meshBasicMaterial color={palette.cheek} transparent opacity={0.5} />
         </mesh>
 
-        <Mouth mood={mood} color={palette.pupil} />
+        <group ref={mouth} position={[0, -0.18, 0.56]}>
+          <group position={[0, 0.18, -0.56]}>
+            <Mouth mood={mood} color={palette.pupil} />
+          </group>
+        </group>
 
         {/* antenna */}
         <group ref={antenna} position={[0, 0.62, 0]}>
@@ -570,6 +628,16 @@ function Mouth({ mood, color }: { mood: MascotMood; color: string }) {
     return (
       <mesh position={[0.05, base.y + 0.03, base.z]} rotation={[0, 0, 0.16]}>
         <boxGeometry args={[0.17, 0.035, 0.035]} />
+        <meshStandardMaterial color={color} roughness={0.4} />
+      </mesh>
+    );
+  }
+
+  if (mood === "sleep") {
+    // small round mouth, breathing
+    return (
+      <mesh position={[0, base.y + 0.03, base.z]}>
+        <torusGeometry args={[0.045, 0.026, 10, 24]} />
         <meshStandardMaterial color={color} roughness={0.4} />
       </mesh>
     );

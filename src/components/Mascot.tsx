@@ -21,6 +21,7 @@ const MOUTHS: Record<MascotMood, string> = {
   clap: "M -12 4 Q 0 23 12 4",
   crossed: "M -7 10 Q 0 8 7 10",
   lift: "M -6 6 Q 0 16 6 6",
+  sleep: "M -4 9 Q 0 12 4 9",
 };
 
 export const MASCOT_BUBBLES: Record<MascotMood, string[]> = {
@@ -40,6 +41,7 @@ export const MASCOT_BUBBLES: Record<MascotMood, string[]> = {
   clap: ["Bravo ! 👏", "Clap clap clap !", "Quel talent ! ✨"],
   crossed: ["Alors, on s'y remet ? 😤", "J'attends ton code…", "Hé, ça chatouille !"],
   lift: ["Hop !", "Elle pèse lourd, celle-là !", "Et hop, en l'air !"],
+  sleep: ["Zzz…", "Encore cinq minutes…", "Bip… boup… zzz"],
 };
 
 function MascotSVG({
@@ -60,12 +62,17 @@ function MascotSVG({
   const isCurious = mood === "curious";
   const isClap = mood === "clap";
   const isCrossed = mood === "crossed";
+  const isSleep = mood === "sleep";
   const isHappy = mood === "happy" || isVictory;
   // Clap and crossed arms put both arms in front of the body: the side arms are hidden and
   // drawn again *after* the body (see "Bras devant").
   const armsInFront = isClap || isCrossed;
 
   const leftEye = useMemo(() => {
+    if (isSleep) {
+      // Paupières fermées
+      return <path d="M -13 -6 Q -8 -2 -3 -6" stroke="var(--m-pupil)" strokeWidth={3} fill="none" strokeLinecap="round" />;
+    }
     if (isClap) {
       // Yeux plissés de joie « ^ »
       return <path d="M -13 -4 Q -8 -11 -3 -4" stroke="var(--m-pupil)" strokeWidth={3.2} fill="none" strokeLinecap="round" />;
@@ -116,9 +123,12 @@ function MascotSVG({
         />
       </>
     );
-  }, [mood, isVictory, isCoding, isIdea, isClap, isCrossed]);
+  }, [mood, isVictory, isCoding, isIdea, isClap, isCrossed, isSleep]);
 
   const rightEye = useMemo(() => {
+    if (isSleep) {
+      return <path d="M 3 -6 Q 8 -2 13 -6" stroke="var(--m-pupil)" strokeWidth={3} fill="none" strokeLinecap="round" />;
+    }
     if (isClap) {
       return <path d="M 3 -4 Q 8 -11 13 -4" stroke="var(--m-pupil)" strokeWidth={3.2} fill="none" strokeLinecap="round" />;
     }
@@ -162,7 +172,7 @@ function MascotSVG({
         />
       </>
     );
-  }, [isVictory, isCoding, isIdea, isClap, isCrossed]);
+  }, [isVictory, isCoding, isIdea, isClap, isCrossed, isSleep]);
 
   return (
     <motion.div
@@ -404,6 +414,8 @@ export type MascotProps = {
    * mood is calm. Meant for the home-page Kya; off when motion is reduced.
    */
   lively?: boolean;
+  /** 3D only: she is talking (hand gestures, mouth, head nods). */
+  talking?: boolean;
 };
 
 /** Gestures the lively mascot picks from, with how long each one lasts. */
@@ -461,6 +473,7 @@ export function Mascot({
   facing = 0,
   wander = true,
   lively = false,
+  talking = false,
 }: MascotProps) {
   const [bubble, setBubble] = useState<string | null>(null);
   const [pokeKey, setPokeKey] = useState(0);
@@ -582,7 +595,7 @@ export function Mascot({
       {use3D ? (
         <Mascot3DBoundary fallback={fallback}>
           <Suspense fallback={fallback}>
-            <Mascot3D mood={shownMood} size={size} interactive={interactive} pokeKey={pokeKey} reduced={!!reduced} walking={walking} facing={facing} wander={wander} />
+            <Mascot3D mood={shownMood} size={size} interactive={interactive} pokeKey={pokeKey} reduced={!!reduced} walking={walking} facing={facing} wander={wander} talking={talking} />
           </Suspense>
         </Mascot3DBoundary>
       ) : (

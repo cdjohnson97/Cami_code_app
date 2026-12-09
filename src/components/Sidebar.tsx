@@ -15,6 +15,7 @@ import { useResolvedTheme } from "@/lib/theme";
 import { useLoginGate } from "@/lib/loginGate";
 
 const NAV_ITEMS: { id: string; icon: string; label: string }[] = [
+  { id: "kya", icon: "🤖", label: "L'histoire de Kya" },
   { id: "carte", icon: "🗺️", label: "Carte du voyage" },
   { id: "glossaire", icon: "📖", label: "Glossaire" },
   { id: "stats", icon: "📊", label: "Mes statistiques" },

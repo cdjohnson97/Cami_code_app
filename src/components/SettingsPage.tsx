@@ -306,7 +306,7 @@ export function SettingsPage() {
         <h3 className="text-base mb-1.5">Sons</h3>
         <label className="flex items-center gap-2 text-[13.5px] cursor-pointer" style={{ color: "var(--ink-soft)" }}>
           <input type="checkbox" checked={soundOn} onChange={(e) => setSoundOn(e.target.checked)} />
-          Activer les sons de réussite
+          Activer les sons (histoire de Kya, réussites)
         </label>
       </div>
 

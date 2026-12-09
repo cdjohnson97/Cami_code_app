@@ -134,7 +134,7 @@ sessions JWT n'en a pas besoin (le cookie est ré-émis à chaque appel de `/api
 ### URL et navigation (refait le 2026-10-15)
 
 Chaque vue a désormais sa **vraie URL** : `/`, `/carte`, `/glossaire`, `/stats`,
-`/bac-a-sable`, `/certificat`, `/badges`, `/reglages`, `/chapitre/<id>`. Ça corrige un problème
+`/bac-a-sable`, `/certificat`, `/badges`, `/reglages`, `/kya`, `/chapitre/<id>`. Ça corrige un problème
 signalé comme majeur par l'utilisateur : avant, le bouton Retour ne marchait pas et on ne pouvait
 ni partager ni mettre en favori une page. L'app reste malgré tout **une seule arborescence
 client, montée une fois** ; c'est l'URL qui choisit la vue :
@@ -146,7 +146,7 @@ client, montée une fois** ; c'est l'URL qui choisit la vue :
   `[[...slug]]` change : le store, les animations et le « voyage » entre chapitres survivent à la
   navigation.
 - `app/(parcours)/[[...slug]]/page.tsx` ne rend rien. Il déclare les pages valides
-  (`generateStaticParams` + `dynamicParams = false` : 36 pages pré-rendues, tout le reste →
+  (`generateStaticParams` + `dynamicParams = false` : 37 pages pré-rendues, tout le reste →
   404 via `app/not-found.tsx`) et leur `<title>`.
 - Navigation : `goTo()` fait un `window.history.pushState` natif (intégré au routeur Next,
   `usePathname` suit, aucun aller-retour serveur) puis `syncRoute()`. Retour/Avancer : `AppShell`
@@ -522,6 +522,60 @@ sont validés par `ObjectId.isValid` avant `new ObjectId()` (sinon 500). Collect
 téléphone, la barre du haut (☰ CaMI) devenait une colonne pleine hauteur qui mangeait environ
 30 % de l'écran. Corrigé et vérifié en émulation Pixel 7 en même temps que la PWA (pas de
 défilement horizontal, menu, bandeau ; ordinateur inchangé).
+
+## L'histoire de Kya (`/kya`, 2026-12-09)
+
+Page plein écran (ni barre latérale ni menu : `AppShell` la rend à la place de `Sidebar` + `main`)
+où Kya raconte le parcours en 9 scènes : elle dort (humeur `sleep`, on la touche pour la réveiller),
+se présente et demande le prénom (enregistré via `setName`, comme la fenêtre de bienvenue, qui
+n'est pas affichée sur cette page), puis une scène interactive par partie du cours (valise =
+variables + condition, boucle de sauts, traduction pseudocode → Python, classe `Robot` qui fait
+apparaître des amis, neurone qui apprend « sucré / pas sucré »), le secret du projet final
+(`Assistant("Kya")`, on nomme sa future IA) et la finale (« Vivre mon histoire » → premier chapitre
+non terminé). Code dans `components/kyaStory/` : `scenes.ts` (textes et ordre), `widgets.tsx`
+(parties interactives), `KyaStoryPage.tsx` (Kya 3D unique, texte tapé lettre par lettre, navigation
+au clavier ←/→/Échap), `Backdrop.tsx` (fonds). Le neurone (`lib/sweetNeuron.ts`) est un vrai
+apprentissage à une entrée : de mauvais exemples donnent de mauvaises réponses, c'est voulu.
+Kya parle avec les mains (prop `talking` de `Mascot3D` : un geste toutes les ~1,6 s, bouche,
+hochements), se promène pendant qu'elle parle, et **change de scène en marchant**, lentement (~5 s) :
+elle se tourne, sort en s'effaçant, le décor glisse avec elle (`Backdrop`, prop `dir`), elle revient
+de l'autre côté (`goScene`, asynchrone, verrouillé par `busy`). **« Suivant » (et →, « Passer », les
+points vers l'avant) est bloqué tant que Kya parle** ou joue un programme (`locked`).
+**Scénarios à coder** : l'élève écrit du code et Kya (ou ses amis robots) le jouent. Les mini-langages sont
+lus par `lib/storyScripts.ts` (fonctions pures, pas le moteur : chaque erreur a sa propre
+explication de Kya) : valise (`checkTrip` : vol, hôtel, activités indispensables, un par un, puis le
+budget), boucle en pseudocode (`runLoop`, syntaxe du cours `POUR i DE 1 A 3` … `FINPOUR`), météo
+en Python (`runWeather`). `perform(steps)` dans la page joue les étapes. Les amis robots et l'IA du lecteur sont des
+`MiniBot` (SVG en entier).
+**Défis (2026-12-09, `lib/storyChallenges.ts`)** : du vrai code, exécuté par **l'interpréteur du
+cours** (`algoEngine`), avec un prélude caché de fonctions qui affichent des marqueurs (`@monter`,
+`@Bip|sauter`) ; chaque défi juge le résultat et choisit la réaction de Kya au cas par cas. Onglets
+au-dessus de l'activité de la scène (`WithChallenges`, `ChallengeCard` dans `widgets.tsx`) : grand
+huit (variables + `ET`), fusée (`POUR` à l'envers), escalier (`TANT QUE`, la boucle infinie est le
+piège), guichet (`FONCTION prix(age)` testée sur 5 visiteurs), pique-nique (liste + `for`), chatbot
+(`def repondre(message)`, puis discussion libre). Scène des classes : **trois classes** (`Sauteur`,
+`Danseuse`, `Musicien`), chacune avec ses méthodes ; 7 défis « 1 robot » ou « tous », écrits par
+l'élève ; `performCrew(beats)` fait bouger **en même temps** les robots d'un même geste
+(`toBeats`). Pièges du moteur : pas d'héritage de classes, une fonction ne voit **pas** les
+variables globales, `POUR … PAS -1` saute des valeurs (le défi le refuse). Chaque énoncé de départ
+doit échouer et chaque solution réussir : vérifié par un script Node jetable, à refaire si tu
+touches un défi.
+Avant les robots, la scène des classes commence par une **leçon** (`ClassLesson`, 9 étapes) : le
+code d'une classe `Sauteur` expliqué ligne par ligne, puis la création d'objets (`bip`, `zip`) et
+`bip.sauter()`, avec un « moule » qui montre l'attribut et les méthodes. La valise ne s'envole plus
+après la réussite (demande de l'utilisateur) : elle reste, avec un tampon « Valise prête ».
+**Sons** (`lib/sfx.ts`) : synthétisés avec Web Audio (aucun fichier, donc rien à mettre en cache
+pour le hors-ligne), un air par partie à l'arrivée dans chaque scène, un petit son par phrase de
+Kya, par geste, par étape de leçon, pour une réussite (`api.confetti()` le joue) ou une erreur
+(`sfx.oops()`). Interrupteur : la préférence existante `soundOn` (Réglages → Sons, synchronisée),
+aussi accessible par le bouton 🔊 de l'histoire. Le reste de l'app ne joue encore aucun son. Fond de la scène « Intelligence artificielle » : `Neurons.tsx`, de vrais
+neurones dessinés dans **un seul `<canvas>`** (dessin fixe une fois, influx à 30 i/s). Une première
+version en SVG/SMIL (~120 tracés animés + flous plein écran) **gelait la page** : n'y reviens pas.
+Dans l'histoire, on écrit « intelligence artificielle » en entier, jamais « IA ».
+Piège rencontré : une animation Framer Motion en ressort (`type: "spring"`) avec **plus de deux
+valeurs** (`y: [0, -18, 0]`) lève une erreur qui **bloque toutes les animations de sortie** de la
+page ; donner une transition `tween` à cette valeur. Design :
+`docs/superpowers/specs/2026-12-09-histoire-de-kya-design.md`.
 
 ## Éditeur de code — suggestions et erreurs en direct
 

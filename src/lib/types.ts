@@ -87,7 +87,9 @@ export type MascotMood =
   /** Bras croisés, petite moue : « j'attends ». */
   | "crossed"
   /** Bras levés, regard vers le haut : elle soulève une lettre au-dessus de sa tête. */
-  | "lift";
+  | "lift"
+  /** Endormie : yeux fermés, tête qui penche, antenne éteinte (début de « L'histoire de Kya »). */
+  | "sleep";
 
 /** How the app addresses the learner: "f" féminin, "m" masculin, null = inclusive forms (prêt·e). */
 export type Gender = "f" | "m" | null;
