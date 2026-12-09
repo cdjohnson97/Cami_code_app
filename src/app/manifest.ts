@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 // Web app manifest (served at /manifest.webmanifest): what makes KyaCode installable on a phone's
-// home screen / as a desktop app. Icons are generated from the "</>" logo (public/icons/).
+// home screen / as a desktop app. Icons show Kya's head (public/icons/).
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
