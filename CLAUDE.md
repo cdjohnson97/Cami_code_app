@@ -623,9 +623,22 @@ npm run dev              # http://localhost:3000
 npm run build             # build de prod (rapide, hors-ligne)
 npx tsc --noEmit           # vérif de types seule, plus rapide qu'un build complet
 npx eslint .                # lint (aussi exécuté par `next build`)
+npm test                    # tests unitaires (Vitest) puis test de fumée de /kya (Playwright)
 ```
 
-Pas de suite de tests automatisés committée dans ce zip (les vérifications faites pendant
-l'écriture de ce projet étaient des scripts Playwright jetables, hors du repo). Si tu ajoutes
-des tests, Playwright + un serveur `next dev` local est l'approche qui a été utilisée ici pour
-valider le comportement réel (navigation, exécution du moteur, animations, responsive).
+**Tests committés (2026-12-09)** : seule « L'histoire de Kya » en a pour l'instant.
+- `tests/unit/` (Vitest, `npm run test:unit`, ~2 s) : `storyChallenges.ts` (les 13 défis
+  refusent leur code de départ et acceptent leur solution, messages d'erreur précis, `toBeats`)
+  et `storyScripts.ts` (`runLoop`, `runWeather`, `checkTrip`, chaque message d'erreur). Alias
+  `@/` configuré dans `vitest.config.mts`. Vitest 4 et non 5 : la 5 exige `@types/node` ≥ 22.
+- `tests/e2e/kya.spec.ts` (Playwright, `npm run test:e2e`, ~1 à 2 min) : réveil de Kya, scène
+  des classes, leçon jusqu'à « Créer mon équipe », les trois robots, un défi raté puis réussi,
+  **zéro erreur console**. `playwright.config.ts` lance `next dev` sur le port **3210** (3000 est
+  souvent pris) et réutilise un serveur déjà lancé sur ce port. Sans `.env.local`, le backend
+  est coupé : rien n'est écrit dans MongoDB.
+- `@playwright/test` est épinglé en **1.63.0** parce que son Chromium (révision 1243) est déjà
+  téléchargé sur la machine de l'utilisateur. Si tu changes de version :
+  `npx playwright install chromium`.
+
+Le reste de l'app n'a toujours que des vérifications jetables (scripts Playwright hors du
+repo) : si tu en ajoutes, mets-les dans `tests/e2e` sur le même modèle.
