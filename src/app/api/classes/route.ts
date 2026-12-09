@@ -137,6 +137,11 @@ export async function POST(request: Request) {
       { _id: new ObjectId(classId) },
       { $pull: { members: { userId: new ObjectId(userIdToRemove) } } }
     );
+    // Sans ça, l'élève retiré·e voyait encore la classe dans son espace (lu via users.classId).
+    await users.updateOne(
+      { _id: new ObjectId(userIdToRemove), classId: new ObjectId(classId) },
+      { $unset: { classId: "" } }
+    );
 
     return Response.json({ ok: true });
   }
@@ -183,6 +188,9 @@ export async function POST(request: Request) {
 
   // ---------- Élève : rejoindre une classe avec un code ----------
   if (body.action === "join" && typeof body.code === "string") {
+    // Rôle relu en base (plus haut) : un·e enseignant·e qui scanne son propre QR code ne doit
+    // pas devenir élève de sa classe.
+    if (role !== "student") return error(403, "Seuls les comptes élèves peuvent rejoindre une classe avec un code.");
     const code = body.code.trim().toUpperCase();
     if (!code) return error(400, "Code d'invitation requis");
 
@@ -211,7 +219,11 @@ export async function POST(request: Request) {
     }
     await users.updateOne({ _id: userId }, { $set: { classId: cls._id } });
 
-    return Response.json({ ok: true, class: { id: cls._id.toHexString(), code: cls.code, name: cls.name } });
+    return Response.json({
+      ok: true,
+      alreadyMember: !!alreadyMember,
+      class: { id: cls._id.toHexString(), code: cls.code, name: cls.name },
+    });
   }
 
   return error(400, "Action inconnue");

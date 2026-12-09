@@ -8,6 +8,7 @@ import SweetAlert from "sweetalert2";
 import { Card, HeadRow, Message, Shell } from "@/app/admin/ui";
 import { copyToClipboard } from "@/lib/clipboard";
 import { QrCode } from "@/components/QrCode";
+import { classJoinUrl } from "@/lib/classJoin";
 
 const LOTTIE_CLASS = "https://assets10.lottiefiles.com/packages/lf20_1cy2pSff.json";
 const LOTTIE_STUDENTS = "https://assets9.lottiefiles.com/packages/lf20_JCAtExltfu.json";
@@ -262,7 +263,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
 
   const teachers = data.members.filter((m) => m.role === "teacher");
   const students = data.members.filter((m) => m.role === "student");
-  const joinUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? "https://example.com"}/rejoindre?code=${data.code}`;
+  const joinUrl = classJoinUrl(data.code);
 
   return (
     <Shell>

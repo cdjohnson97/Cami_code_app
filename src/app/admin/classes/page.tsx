@@ -163,10 +163,10 @@ export default function AdminClassesPage() {
     }
   }
 
-  async function handleRemoveMember(classId: string, userId: string, userName: string) {
+  async function handleRemoveMember(classId: string, className: string, userId: string, userName: string) {
     const result = await SweetAlert.fire({
       title: "Retirer ce membre ?",
-      text: `${userName} ne fera plus partie de cette classe.`,
+      text: `${userName} ne fera plus partie de la classe « ${className} ».`,
       icon: "question",
       showCancelButton: true,
       confirmButtonText: "Retirer",
@@ -307,7 +307,28 @@ export default function AdminClassesPage() {
                     </button>
                   </td>
                   <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>
-                    {u.classes.length === 0 ? "—" : u.classes.map((c) => `${c.name} (${c.role})`).join(", ")}
+                    {u.classes.length === 0 ? "—" : (
+                      <ul className="flex flex-wrap gap-1.5">
+                        {u.classes.map((c) => (
+                          <li
+                            key={c.id}
+                            className="inline-flex items-center gap-1 rounded-[7px] border pl-2 pr-1 py-0.5 text-[12.5px]"
+                            style={{ borderColor: "var(--line-strong)" }}
+                          >
+                            {c.name} ({c.role === "teacher" ? "enseignant·e" : "élève"})
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveMember(c.id, c.name, u.id, u.name || u.email || "Ce membre")}
+                              className="rounded-[5px] px-1.5 leading-5 text-error hover:bg-error-soft transition-colors"
+                              aria-label={`Retirer ${u.name || u.email || "ce membre"} de la classe ${c.name}`}
+                              title="Retirer de la classe"
+                            >
+                              ✕
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </td>
                 </tr>
               ))}

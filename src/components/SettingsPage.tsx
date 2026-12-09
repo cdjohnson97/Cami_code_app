@@ -41,7 +41,9 @@ export function SettingsPage() {
       .then(async (data) => {
         if (cancelled) return;
         setRole(data?.role ?? null);
-        if (data?.preferences?.classId) {
+        // users.classId (`data.classId`) fait foi : une classe rejointe par QR code (/rejoindre)
+        // n'est pas encore dans les préférences synchronisées.
+        if (data?.classId || data?.preferences?.classId) {
           const r2 = await fetch("/api/classes");
           if (r2.ok) {
             const d = await r2.json();
