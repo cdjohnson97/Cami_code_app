@@ -25,6 +25,16 @@ de rester sur l'accueil.
 - Toucher Kya garde son effet (saut + salut + bulle).
 - **Mouvement réduit** : ni marche ni jeu ; Kya reste immobile à côté du mot.
 
+## Révision du 2026-12-09 (demande de l'utilisateur)
+
+- **Au départ, Kya est debout sur le mot** et s'y promène à petits pas. Au bout de **20 s**, elle saute
+  à terre (« À moi de jouer ! ») pour jouer ; à la fin de la partie, elle remonte sur le mot, et ainsi
+  de suite (20 s sur le mot entre deux parties).
+- **Elle emporte chaque lettre** : après l'avoir tirée, elle marche avec la lettre au-dessus de la
+  tête (environ 70 à 130 px, du côté où il y a de la place), la fait tourner, revient et la remet.
+  L'inversion arrive quand elle la ramène dans la case voisine, puis elle corrige.
+- Mouvement réduit : elle reste debout sur le mot, immobile.
+
 ## Approches envisagées
 
 1. **Le conteneur de Kya se déplace dans une scène HTML, les lettres sont des éléments animés**
