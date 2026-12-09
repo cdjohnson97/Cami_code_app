@@ -1,6 +1,6 @@
 import { accord } from "@/lib/genre";
 import { PART_META } from "@/lib/partMeta";
-import { ClassWidget, FinaleWidget, LoopWidget, NameWidget, NeuronWidget, PythonWidget, SecretWidget, SuitcaseWidget } from "./widgets";
+import { ClassWidget, FinaleWidget, LoopScene, NameWidget, NeuronScene, PythonScene, SecretWidget, SuitcaseScene } from "./widgets";
 import type { Scene } from "./types";
 
 /**
@@ -19,7 +19,7 @@ export const SCENES: Scene[] = [
     backdrop: "hello",
     intro: ({ name }) => [
       { text: "Bonjour ! Moi, c'est Kya. 👋", mood: "wave" },
-      { text: "Je suis un petit robot qui a appris à coder… et qui rêvait de devenir une vraie IA.", mood: "happy" },
+      { text: "Je suis un petit robot qui a appris à coder… et qui rêvait de devenir une vraie intelligence artificielle.", mood: "happy" },
       name ? { text: `Oh, mais je te reconnais : ${name} ! 😊`, mood: "clap" } : { text: "Et toi, comment tu t'appelles ?", mood: "curious" },
     ],
     Widget: NameWidget,
@@ -33,8 +33,9 @@ export const SCENES: Scene[] = [
       { text: "Mon histoire commence par un rêve : partir en voyage. ✈️", mood: "happy" },
       { text: "Mais avant de partir, il faut compter. Alors j'ai appris les variables : des boîtes avec une étiquette.", mood: "think" },
       { text: "Aide-moi à faire ma valise. Mon budget : 500 €.", mood: "curious" },
+      { text: "Et quand ce sera fait, un défi t'attend au-dessus : le grand huit ! 🎢", mood: "wink" },
     ],
-    Widget: SuitcaseWidget,
+    Widget: SuitcaseScene,
   },
   {
     id: "boucle",
@@ -44,8 +45,9 @@ export const SCENES: Scene[] = [
     intro: () => [
       { text: "Ensuite, j'ai appris à répéter sans me fatiguer : les boucles. 🔁", mood: "happy" },
       { text: "Une ligne de code, et je saute autant de fois que tu veux. Essaie !", mood: "wink" },
+      { text: "Après, choisis un défi en haut : la fusée, l'escalier, le guichet… à toi d'écrire le code !", mood: "happy" },
     ],
-    Widget: LoopWidget,
+    Widget: LoopScene,
   },
   {
     id: "python",
@@ -56,8 +58,9 @@ export const SCENES: Scene[] = [
       { text: "Le grand jour est arrivé : j'ai pris l'avion… 🛫", mood: "celebrate" },
       { text: "… et j'ai appris une vraie langue de programmeuse : Python ! 🐍", mood: "coding" },
       { text: "Appuie sur le bouton pour voir mon carnet changer de langue.", mood: "happy" },
+      { text: "Et ensuite, on prépare un pique-nique en Python ! 🧺", mood: "wink" },
     ],
-    Widget: PythonWidget,
+    Widget: PythonScene,
   },
   {
     id: "classes",
@@ -66,21 +69,23 @@ export const SCENES: Scene[] = [
     backdrop: "avance",
     intro: () => [
       { text: "De retour à la maison, j'ai fabriqué des outils plus costauds.", mood: "think" },
-      { text: "Avec une classe, je peux même créer des amis robots. Fais-en apparaître quelques-uns !", mood: "idea" },
+      { text: "Avec des classes, je peux même créer des amis robots, chacun avec ses propres talents.", mood: "idea" },
+      { text: "Mais d'abord, une petite leçon : qu'est-ce qu'une classe ? Je t'explique ligne par ligne. 📘", mood: "happy" },
     ],
     Widget: ClassWidget,
   },
   {
     id: "ia",
-    chip: "Partie 4 · IA",
+    chip: "Partie 4 · Intelligence artificielle",
     color: PART_META.ia.color,
     backdrop: "ia",
     intro: ({ gender }) => [
       { text: "Et puis un jour, je me suis posé une grande question… 🤔", mood: "think" },
       { text: "Et si, au lieu de tout m'expliquer, on me montrait des exemples ?", mood: "idea" },
       { text: `Apprends-moi à reconnaître ce qui est sucré. Je n'ai qu'un seul neurone, sois ${accord(gender, "patient", "patiente", "patient·e")} !`, mood: "curious" },
+      { text: "Et ensuite, apprends-moi à discuter : l'onglet « Le chatbot » t'attend. 💬", mood: "wink" },
     ],
-    Widget: NeuronWidget,
+    Widget: NeuronScene,
   },
   {
     id: "secret",
@@ -91,7 +96,7 @@ export const SCENES: Scene[] = [
       { text: "Tu veux savoir un secret ? 🤫", mood: "wink" },
       { text: "Le tout dernier projet du parcours… c'est moi !", mood: "victory" },
       { text: "Dans la Partie 4, tu codes un assistant qui répond et qui classe. Son nom ? Kya.", mood: "happy" },
-      { text: "Et ensuite, tu pourras créer ta propre IA. Comment s'appellera-t-elle ?", mood: "curious" },
+      { text: "Et ensuite, tu pourras créer ta propre intelligence artificielle. Comment s'appellera-t-elle ?", mood: "curious" },
     ],
     Widget: SecretWidget,
   },
@@ -102,9 +107,10 @@ export const SCENES: Scene[] = [
     intro: ({ name, gender, aiName }) => [
       { text: name ? `${name}, mon histoire, c'est maintenant la tienne.` : "Mon histoire, c'est maintenant la tienne.", mood: "celebrate" },
       {
-        text: `Variables, boucles, Python, IA… et au bout du voyage, ${aiName ? `${aiName} t'attend` : "ta propre IA t'attend"}.`,
+        text: `Variables, boucles, Python, intelligence artificielle… et au bout du voyage, ${aiName ? `${aiName} t'attend` : "ta propre intelligence artificielle t'attend"}.`,
         mood: "victory",
       },
+      { text: "Et après, on la rendra beaucoup plus intelligente : des réseaux de neurones, et même un modèle de langage qui parle !", mood: "idea" },
       { text: `${accord(gender, "Prêt", "Prête", "Prêt·e")} ? On y va ! 🚀`, mood: "wave" },
     ],
     Widget: FinaleWidget,

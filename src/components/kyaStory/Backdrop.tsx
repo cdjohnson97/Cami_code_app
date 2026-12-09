@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import type { Backdrop as BackdropId } from "./types";
+import { Neurons } from "./Neurons";
 
 /** Full-page background of each scene, cross-faded, with a little decor that matches the story. */
 
@@ -22,7 +23,6 @@ const GLYPHS: Partial<Record<BackdropId, { words: string[]; color: string }>> = 
   algo: { words: ["SI", "=", "500", "+", "ALORS", "POUR", "FINSI", "€", "✈️", "?"], color: "var(--part-algo)" },
   python: { words: ["print", "if", ":", "for", "🐍", "range", "def", "( )", "\"\"", "#"], color: "var(--part-python)" },
   avance: { words: ["class", "def", "self", "( )", "[ ]", "{ }", "🧩", "return", "__init__"], color: "var(--part-avance)" },
-  ia: { words: ["🧠", "Σ", "0.72", "✓", "✗", "🍬", "📊", "1", "0"], color: "var(--part-ia)" },
   secret: { words: ["✨", "🤫", "Assistant", "✨", "\"Kya\"", "💙"], color: "var(--accent)" },
   finale: { words: ["🚀", "✨", "⭐", "🎉", "💙", "⭐", "✨", "🌟"], color: "var(--accent)" },
 };
@@ -97,33 +97,22 @@ function Plane() {
   );
 }
 
-/** IA scene: a faint network whose links light up in turn. */
-function Network({ reduced }: { reduced: boolean }) {
-  const nodes = Array.from({ length: 14 }, (_, i) => ({ x: 5 + rnd(i, 21) * 90, y: 8 + rnd(i, 22) * 84 }));
-  const links = nodes.flatMap((a, i) => nodes.slice(i + 1).filter((b) => Math.hypot(a.x - b.x, a.y - b.y) < 30).map((b) => [a, b] as const));
-  return (
-    <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-      {links.map(([a, b], i) => (
-        <motion.line
-          key={i}
-          x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-          stroke="var(--part-ia)"
-          strokeWidth={0.18}
-          animate={reduced ? { opacity: 0.25 } : { opacity: [0.1, 0.55, 0.1] }}
-          transition={{ duration: 3 + rnd(i, 23) * 3, repeat: Infinity, delay: rnd(i, 24) * 3 }}
-        />
-      ))}
-      {nodes.map((n, i) => (
-        <circle key={i} cx={n.x} cy={n.y} r={0.7} fill="var(--part-ia)" opacity={0.35} />
-      ))}
-    </svg>
-  );
-}
+/**
+ * The camera follows Kya: when she walks to the next scene (dir 1), the old decor slides away to
+ * the left and the new one arrives from the right, a little slower than she walks (parallax).
+ */
+const pan = {
+  enter: ({ dir, reduced }: PanCtx) => ({ opacity: 0, x: reduced ? 0 : `${dir * 14}vw` }),
+  show: { opacity: 1, x: 0 },
+  leave: ({ dir, reduced }: PanCtx) => ({ opacity: 0, x: reduced ? 0 : `${-dir * 14}vw` }),
+};
+type PanCtx = { dir: number; reduced: boolean };
 
-export function Backdrop({ id, reduced }: { id: BackdropId; reduced: boolean }) {
+export function Backdrop({ id, reduced, dir = 1 }: { id: BackdropId; reduced: boolean; dir?: number }) {
+  const ctx: PanCtx = { dir, reduced };
   return (
     <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-      <AnimatePresence initial={false}>
+      <AnimatePresence initial={false} custom={ctx}>
         <motion.div
           key={id}
           className="absolute inset-0"
@@ -131,10 +120,22 @@ export function Backdrop({ id, reduced }: { id: BackdropId; reduced: boolean }) 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: reduced ? 0 : 0.9 }}
+          transition={{ duration: reduced ? 0 : 1.1, ease: "easeInOut" }}
+        />
+      </AnimatePresence>
+      <AnimatePresence initial={false} custom={ctx}>
+        <motion.div
+          key={id}
+          className="absolute inset-0"
+          custom={ctx}
+          variants={pan}
+          initial="enter"
+          animate="show"
+          exit="leave"
+          transition={{ duration: reduced ? 0 : 1.25, ease: [0.45, 0, 0.2, 1] }}
         >
           {id === "night" && <Stars reduced={reduced} />}
-          {id === "ia" && <Network reduced={reduced} />}
+          {id === "ia" && <Neurons reduced={reduced} />}
           <Glyphs id={id} reduced={reduced} />
           {id === "python" && !reduced && <Plane />}
         </motion.div>

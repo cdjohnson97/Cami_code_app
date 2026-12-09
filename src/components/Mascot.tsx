@@ -414,6 +414,8 @@ export type MascotProps = {
    * mood is calm. Meant for the home-page Kya; off when motion is reduced.
    */
   lively?: boolean;
+  /** 3D only: she is talking (hand gestures, mouth, head nods). */
+  talking?: boolean;
 };
 
 /** Gestures the lively mascot picks from, with how long each one lasts. */
@@ -471,6 +473,7 @@ export function Mascot({
   facing = 0,
   wander = true,
   lively = false,
+  talking = false,
 }: MascotProps) {
   const [bubble, setBubble] = useState<string | null>(null);
   const [pokeKey, setPokeKey] = useState(0);
@@ -592,7 +595,7 @@ export function Mascot({
       {use3D ? (
         <Mascot3DBoundary fallback={fallback}>
           <Suspense fallback={fallback}>
-            <Mascot3D mood={shownMood} size={size} interactive={interactive} pokeKey={pokeKey} reduced={!!reduced} walking={walking} facing={facing} wander={wander} />
+            <Mascot3D mood={shownMood} size={size} interactive={interactive} pokeKey={pokeKey} reduced={!!reduced} walking={walking} facing={facing} wander={wander} talking={talking} />
           </Suspense>
         </Mascot3DBoundary>
       ) : (

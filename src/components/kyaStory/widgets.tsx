@@ -6,8 +6,26 @@ import { useAppStore } from "@/store/useAppStore";
 import { firstUnfinishedChapterId } from "@/lib/progress";
 import { PART_META } from "@/lib/partMeta";
 import { PHASE_ORDER, CURRICULUM } from "@/lib/curriculum";
+import { checkTrip, runLoop, runWeather, TRIP_BUDGET, TRIP_ITEMS, type Oops, type Weather } from "@/lib/storyScripts";
+import {
+  CHATBOT,
+  CREW_CHALLENGES,
+  ESCALIER,
+  FUSEE,
+  GRAND8,
+  GUICHET,
+  PIQUENIQUE,
+  ROBOTS,
+  STAIRS,
+  itemEmoji,
+  methodsOf,
+  type Challenge,
+  type ChatMsg,
+  type Verdict,
+} from "@/lib/storyChallenges";
 import { learn, predict, TEST_FOODS, TRAINING_FOODS, UNTRAINED, type Example, type Food } from "@/lib/sweetNeuron";
-import { Mascot } from "../Mascot";
+import { MiniBot } from "./MiniBot";
+import { sfx } from "@/lib/sfx";
 import type { StoryApi } from "./types";
 
 // ---- Shared bits ------------------------------------------------------------------------------
@@ -40,6 +58,107 @@ function Code({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/**
+ * Small code editor for the story's programs: line numbers, the faulty line in red, Tab inserts
+ * 4 spaces. `prefix`/`suffix` are fixed code shown around what the reader writes.
+ */
+function StoryEditor({
+  title,
+  value,
+  onChange,
+  errorLine,
+  activeLine,
+  prefix,
+  suffix,
+  indent = 0,
+  label,
+  disabled,
+}: {
+  title: string;
+  value: string;
+  onChange: (v: string) => void;
+  errorLine?: number;
+  activeLine?: number;
+  prefix?: ReactNode;
+  suffix?: ReactNode;
+  /** Extra left padding (in characters) of the editable part, to sit inside a method. */
+  indent?: number;
+  label: string;
+  disabled?: boolean;
+}) {
+  const lines = Math.max(value.split(String.fromCharCode(10)).length, 3);
+  const LH = 23;
+  return (
+    <Code title={title}>
+      {prefix}
+      <div className="flex" style={{ paddingLeft: `${indent}ch` }}>
+        <div aria-hidden="true" className="select-none text-right pr-2.5 shrink-0" style={{ lineHeight: `${LH}px`, color: "var(--editor-ink-soft)", opacity: 0.6 }}>
+          {Array.from({ length: lines }, (_, k) => (
+            <div key={k} style={{ color: k + 1 === errorLine ? "var(--editor-err)" : k + 1 === activeLine ? "var(--editor-str)" : undefined, fontWeight: k + 1 === errorLine || k + 1 === activeLine ? 700 : undefined }}>
+              {k + 1}
+            </div>
+          ))}
+        </div>
+        <div className="relative flex-1 min-w-0">
+          {/* the faulty / running line, behind the text */}
+          {(errorLine || activeLine) && (
+            <motion.div
+              key={`${errorLine}-${activeLine}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              aria-hidden="true"
+              className="absolute inset-x-0 rounded pointer-events-none"
+              style={{ top: ((errorLine ?? activeLine)! - 1) * LH, height: LH, background: errorLine ? "rgba(242,120,110,0.18)" : "rgba(159,217,168,0.16)" }}
+            />
+          )}
+          <textarea
+            aria-label={label}
+            value={value}
+            disabled={disabled}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Tab") return;
+              e.preventDefault();
+              const el = e.currentTarget;
+              const { selectionStart: a, selectionEnd: b } = el;
+              onChange(value.slice(0, a) + "    " + value.slice(b));
+              requestAnimationFrame(() => el.setSelectionRange(a + 4, a + 4));
+            }}
+            rows={lines}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            autoComplete="off"
+            className="relative w-full resize-none bg-transparent outline-none font-mono text-[13.5px] whitespace-pre overflow-x-auto disabled:opacity-70"
+            style={{ lineHeight: `${LH}px`, color: "var(--editor-ink)", caretColor: "var(--editor-str)", fontVariantLigatures: "none", tabSize: 4 }}
+          />
+        </div>
+      </div>
+      {suffix}
+    </Code>
+  );
+}
+
+/** Ready-made programs to try, as small buttons. */
+function Scenarios({ items, onPick, disabled }: { items: { label: string; code: string }[]; onPick: (code: string) => void; disabled?: boolean }) {
+  return (
+    <div className="flex flex-wrap gap-1.5 justify-center">
+      {items.map((it) => (
+        <motion.button
+          key={it.label}
+          whileTap={{ scale: 0.94 }}
+          disabled={disabled}
+          onClick={() => onPick(it.code)}
+          className="text-[12.5px] font-semibold rounded-full border px-2.5 py-1 disabled:opacity-40"
+          style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
+        >
+          {it.label}
+        </motion.button>
+      ))}
+    </div>
+  );
+}
+
 const kw = (s: string) => <span style={{ color: "var(--editor-kw)" }}>{s}</span>;
 const str = (s: string) => <span style={{ color: "var(--editor-str)" }}>{s}</span>;
 const num = (s: string | number) => <span style={{ color: "var(--editor-num)" }}>{s}</span>;
@@ -57,6 +176,319 @@ function useAlive() {
   return alive;
 }
 const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+
+// ---- Défis : du vrai code, exécuté par l'interpréteur du cours ---------------------------------
+
+/** Countdown, stairs, bag or chat: what the reader's program did, drawn as it is played. */
+function ChallengeVisual({ ch, v, step, played, chat, reduced }: { ch: Challenge; v: Verdict | null; step: number; played: boolean; chat: ChatMsg[]; reduced: boolean }) {
+  const steps = v?.steps ?? [];
+  const upTo = played ? steps.length : step + 1;
+  if (ch.visual === "rows" && v?.checks)
+    return (
+      <ul className="grid gap-1.5" aria-label="Résultats des tests">
+        {v.checks.map((c, k) => (
+          <motion.li
+            key={`${c.label}-${c.detail}`}
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: reduced ? 0 : k * 0.12 }}
+            className="flex items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-[13.5px]"
+            style={{ background: c.ok ? "var(--success-soft, rgba(80,170,110,0.12))" : "rgba(230,90,80,0.1)", border: `1px solid ${c.ok ? "rgba(80,170,110,0.35)" : "rgba(230,90,80,0.35)"}` }}
+          >
+            <span className="font-semibold">{c.label}</span>
+            <span className="font-mono">
+              {c.detail} {c.ok ? "✓" : "✗"}
+            </span>
+          </motion.li>
+        ))}
+      </ul>
+    );
+  if (ch.visual === "rocket") {
+    const shown = steps.slice(0, upTo);
+    const last = [...shown].reverse().find((s) => s.kind === "say");
+    const launched = played && v?.ok;
+    return (
+      <div className="relative h-24 rounded-xl overflow-hidden flex items-center justify-between px-5" style={{ background: "linear-gradient(#0E2A47, #1D4A73)" }} aria-live="polite">
+        <motion.span key={upTo} initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="font-mono font-bold text-[38px]" style={{ color: "#FFD27A" }}>
+          {last?.kind === "say" ? last.text : "–"}
+        </motion.span>
+        <motion.span
+          className="text-[46px]"
+          animate={launched && !reduced ? { y: [0, -6, -140], rotate: [0, -3, 0] } : { y: 0 }}
+          transition={{ duration: launched ? 1.6 : 0.3, ease: "easeIn" }}
+        >
+          🚀
+        </motion.span>
+      </div>
+    );
+  }
+  if (ch.visual === "stairs") {
+    const climbed = steps.slice(0, upTo).filter((s) => s.kind === "act").length;
+    const top = climbed >= STAIRS;
+    return (
+      <div className="relative h-28 rounded-xl px-4 flex items-end gap-1" style={{ background: "var(--part-algo-soft)" }} aria-label={`Kya est sur la marche ${climbed} sur ${STAIRS}`}>
+        {Array.from({ length: STAIRS }, (_, k) => (
+          <div key={k} className="relative flex-1 rounded-t-md" style={{ height: 12 + k * 13, background: k < climbed ? "var(--part-algo)" : "color-mix(in srgb, var(--part-algo) 30%, var(--paper))" }}>
+            {k === Math.min(climbed, STAIRS) - 1 && (
+              <motion.span layoutId="stairs-kya" className="absolute -top-7 left-1/2 -translate-x-1/2 text-[22px]">
+                {climbed > STAIRS ? "😱" : "🤖"}
+              </motion.span>
+            )}
+            {k === STAIRS - 1 && <span className="absolute -top-6 right-0 text-[18px]">{top && played && v?.ok ? "🎉" : "🏁"}</span>}
+          </div>
+        ))}
+        <span className="absolute top-1.5 left-3 text-[12px] font-mono font-bold">marche = {Math.min(climbed, 99)}</span>
+      </div>
+    );
+  }
+  if (ch.visual === "bag") {
+    const bag = (v?.bag ?? []).slice(0, played ? undefined : Math.max(upTo, 0));
+    return (
+      <div className="flex items-center gap-3 rounded-xl px-3 py-2 min-h-[64px]" style={{ background: "var(--part-python-soft)" }} aria-live="polite">
+        <span className="text-[34px]" aria-hidden="true">🎒</span>
+        <div className="flex flex-wrap gap-1.5">
+          {bag.length === 0 && <span className="text-[13px]" style={{ color: "var(--ink-soft)" }}>Le sac est vide.</span>}
+          {bag.map((x, k) => (
+            <motion.span key={`${k}-${x}`} initial={{ y: -24, opacity: 0, scale: 0.6 }} animate={{ y: 0, opacity: 1, scale: 1 }} className="rounded-full px-2 py-0.5 text-[13px] font-semibold" style={{ background: "var(--paper)", border: "1px solid var(--line)" }}>
+              {itemEmoji(x)} {x}
+            </motion.span>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (ch.visual === "chat") {
+    const all = [...(v?.chat ?? []), ...chat];
+    if (!all.length) return null;
+    return (
+      <div className="max-h-[240px] overflow-y-auto rounded-xl p-2.5 space-y-1.5" style={{ background: "var(--part-ia-soft)" }} aria-live="polite">
+        {all.map((m, k) => (
+          <motion.div
+            key={k}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: reduced || k >= (v?.chat?.length ?? 0) ? 0 : k * 0.15 }}
+            className={`flex ${m.from === "you" ? "justify-end" : "justify-start"}`}
+          >
+            <span
+              className="max-w-[80%] rounded-2xl px-3 py-1.5 text-[13.5px] leading-snug"
+              style={m.from === "you" ? { background: "var(--part-ia)", color: "#fff" } : { background: "var(--paper)", border: "1px solid var(--line)" }}
+            >
+              {m.from === "bot" && <b className="mr-1">Kya :</b>}
+              {m.text}
+            </span>
+          </motion.div>
+        ))}
+      </div>
+    );
+  }
+  return null;
+}
+
+/** One coding challenge: the task, the editor, what the program did, and Kya's reaction. */
+function ChallengeCard({ ch, api, color, onSolved }: { ch: Challenge; api: StoryApi; color: string; onSolved: () => void }) {
+  const [code, setCode] = useState(ch.starter);
+  const [v, setV] = useState<Verdict | null>(null);
+  const [fails, setFails] = useState(0);
+  const [hint, setHint] = useState(false);
+  const [step, setStep] = useState(-1);
+  const [played, setPlayed] = useState(false);
+  const [chat, setChat] = useState<ChatMsg[]>([]);
+  const [msg, setMsg] = useState("");
+  const alive = useAlive();
+  const busy = api.performing || api.dancing;
+
+  async function run() {
+    if (busy) return;
+    const res = ch.judge(code);
+    setV(res);
+    setStep(-1);
+    setPlayed(false);
+    setChat([]);
+    if (res.steps?.length) await api.perform(res.steps, { onStep: (k) => alive.current && setStep(k) });
+    if (res.beats?.length) await api.performCrew(res.beats);
+    if (!alive.current) return;
+    setPlayed(true);
+    api.say(res.say);
+    if (res.ok) {
+      if (ch.visual === "rocket") sfx.rocket();
+      api.confetti();
+      void api.hop();
+      onSolved();
+    } else {
+      sfx.oops();
+      setFails((n) => n + 1);
+    }
+  }
+
+  function send() {
+    if (!ch.ask || !msg.trim()) return;
+    const a = ch.ask(code, msg);
+    setChat((c) => [...c, { from: "you", text: msg.trim() }, { from: "bot", text: "text" in a ? a.text : `⚠️ ${a.error}` }]);
+    setMsg("");
+    sfx.say();
+    api.setMood("text" in a ? "happy" : "think");
+  }
+
+  return (
+    <div className="space-y-3">
+      <div
+        className="flex gap-2 rounded-xl px-3.5 py-2.5 text-[14px] leading-snug"
+        style={{ background: `color-mix(in srgb, ${color} 10%, var(--paper))`, border: `1px solid color-mix(in srgb, ${color} 40%, transparent)` }}
+      >
+        <span aria-hidden="true">🎯</span>
+        <span>
+          <b>Objectif :</b> {ch.goal}
+        </span>
+      </div>
+      <StoryEditor
+        title={ch.file}
+        label={`Ton code pour le défi « ${ch.title} »`}
+        value={code}
+        onChange={(c) => {
+          setCode(c);
+          setV((p) => (p ? { ...p, line: undefined } : p));
+        }}
+        errorLine={v?.line}
+        disabled={busy}
+      />
+      <ChallengeVisual ch={ch} v={v} step={step} played={played} chat={chat} reduced={api.ctx.reduced} />
+      {ch.ask && v?.chat && (
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send();
+          }}
+        >
+          <input
+            value={msg}
+            onChange={(e) => setMsg(e.target.value)}
+            maxLength={120}
+            placeholder="Écris-moi un message…"
+            aria-label="Ton message pour le chatbot"
+            className="flex-1 min-w-0 rounded-full border px-3.5 py-2 text-[14px] outline-none"
+            style={{ borderColor: "var(--line-strong)", background: "var(--paper)" }}
+          />
+          <button className="btn-primary" style={{ background: color }} disabled={!msg.trim()}>
+            Envoyer
+          </button>
+        </form>
+      )}
+      <AnimatePresence>
+        {hint && (
+          <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="text-[13.5px] rounded-lg px-3 py-2" style={{ background: "var(--bg)" }}>
+            💡 {ch.hint}
+          </motion.p>
+        )}
+      </AnimatePresence>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            className="btn-ghost text-[13px]"
+            onClick={() => {
+              sfx.tap();
+              setHint((h) => !h);
+            }}
+            aria-expanded={hint}
+          >
+            💡 Indice
+          </button>
+          {fails >= 2 && (
+            <button
+              className="btn-ghost text-[13px]"
+              disabled={busy}
+              onClick={() => {
+                setCode(ch.solution);
+                setV(null);
+                api.say([{ text: "Voilà une solution. Lis-la bien, puis lance-la !", mood: "wink" }]);
+              }}
+            >
+              👀 Une solution
+            </button>
+          )}
+          <button
+            className="btn-ghost text-[13px]"
+            disabled={busy || code === ch.starter}
+            onClick={() => {
+              setCode(ch.starter);
+              setV(null);
+            }}
+            title="Revenir au code de départ"
+          >
+            ↺
+          </button>
+        </div>
+        <button className="btn-primary" style={{ background: color }} onClick={() => void run()} disabled={busy}>
+          {busy ? "Ça tourne…" : "▶ Exécuter"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A scene's own activity plus its coding challenges, as tabs. Hidden tabs keep their code. */
+function WithChallenges({ api, main, challenges, color }: { api: StoryApi; main: { id: string; label: string; node: ReactNode }; challenges: Challenge[]; color: string }) {
+  const [tab, setTab] = useState(main.id);
+  const [solved, setSolved] = useState<string[]>([]);
+  const busy = api.performing || api.dancing;
+  const tabs = [{ id: main.id, label: main.label }, ...challenges.map((c) => ({ id: c.id, label: `${c.emoji} ${c.title}` }))];
+
+  function open(id: string) {
+    if (busy || id === tab) return;
+    sfx.tap();
+    setTab(id);
+    const ch = challenges.find((c) => c.id === id);
+    if (ch) api.say(ch.intro);
+    else api.setMood("happy");
+  }
+
+  return (
+    <div className="space-y-2.5">
+      <div role="tablist" aria-label="Activités de la scène" className="flex flex-wrap gap-1.5 justify-center">
+        {tabs.map((t) => {
+          const on = t.id === tab;
+          return (
+            <motion.button
+              key={t.id}
+              role="tab"
+              aria-selected={on}
+              whileTap={{ scale: 0.94 }}
+              disabled={busy && !on}
+              onClick={() => open(t.id)}
+              className="text-[13px] font-semibold rounded-full px-3 py-1.5 border disabled:opacity-50"
+              style={{ background: on ? color : "var(--paper)", color: on ? "#fff" : "var(--ink)", borderColor: on ? color : "var(--line-strong)", boxShadow: "var(--shadow)" }}
+            >
+              {t.label}
+              {solved.includes(t.id) && " ✓"}
+            </motion.button>
+          );
+        })}
+      </div>
+      <div hidden={tab !== main.id}>{main.node}</div>
+      {challenges.map((c) => (
+        <div key={c.id} hidden={tab !== c.id}>
+          <Panel>
+            <ChallengeCard ch={c} api={api} color={color} onSolved={() => setSolved((s) => (s.includes(c.id) ? s : [...s, c.id]))} />
+          </Panel>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export const SuitcaseScene = ({ api }: { api: StoryApi }) => (
+  <WithChallenges api={api} color="var(--part-algo)" main={{ id: "valise", label: "🧳 La valise", node: <SuitcaseWidget api={api} /> }} challenges={[GRAND8]} />
+);
+export const LoopScene = ({ api }: { api: StoryApi }) => (
+  <WithChallenges api={api} color="var(--part-algo)" main={{ id: "sauts", label: "🔁 Les sauts", node: <LoopWidget api={api} /> }} challenges={[FUSEE, ESCALIER, GUICHET]} />
+);
+export const PythonScene = ({ api }: { api: StoryApi }) => (
+  <WithChallenges api={api} color="var(--part-python)" main={{ id: "carnet", label: "🐍 Le carnet", node: <PythonWidget api={api} /> }} challenges={[PIQUENIQUE]} />
+);
+export const NeuronScene = ({ api }: { api: StoryApi }) => (
+  <WithChallenges api={api} color="var(--part-ia)" main={{ id: "neurone", label: "🧠 Le neurone", node: <NeuronWidget api={api} /> }} challenges={[CHATBOT]} />
+);
 
 // ---- 2. Bonjour : le prénom ---------------------------------------------------------------------
 
@@ -98,6 +530,7 @@ export function NameWidget({ api }: { api: StoryApi }) {
           }
           setName(value);
           setEditing(false);
+          sfx.success();
           void api.hop();
           api.say([
             { text: `Enchantée, ${value} ! 🤝`, mood: "clap" },
@@ -126,38 +559,55 @@ export function NameWidget({ api }: { api: StoryApi }) {
 
 // ---- 3. Partie 1 : la valise (variables + condition) --------------------------------------------
 
-const BUDGET = 500;
-const TAGS = [
-  { id: "vol", icon: "✈️", value: 220 },
-  { id: "hotel", icon: "🏨", value: 180 },
-  { id: "activites", icon: "🎡", value: 90 },
-  { id: "souvenirs", icon: "🎁", value: 60 },
-];
+const TAGS = TRIP_ITEMS;
 
 export function SuitcaseWidget({ api }: { api: StoryApi }) {
   const [packed, setPacked] = useState<string[]>([]);
+  const [gone, setGone] = useState(false);
+  const [blame, setBlame] = useState<string | null>(null);
   const total = TAGS.filter((t) => packed.includes(t.id)).reduce((a, t) => a + t.value, 0);
-  const ok = total <= BUDGET;
+  const ok = total <= TRIP_BUDGET;
+  const has = (id: string) => packed.includes(id);
+  const essentials = has("vol") && has("hotel") && has("activites");
 
   function toggle(id: string) {
+    if (gone) return;
+    sfx.tap();
     const next = packed.includes(id) ? packed.filter((p) => p !== id) : [...packed, id];
     setPacked(next);
-    const nextTotal = TAGS.filter((t) => next.includes(t.id)).reduce((a, t) => a + t.value, 0);
+    setBlame(null);
     const tag = TAGS.find((t) => t.id === id)!;
     if (next.length === 1 && packed.length === 0) {
       api.say([{ text: `${tag.id} = ${tag.value} : une boîte nommée « ${tag.id} » qui garde ${tag.value}. Voilà une variable !`, mood: "idea" }]);
-    } else if (nextTotal > BUDGET && total <= BUDGET) {
-      api.say([
-        { text: `${nextTotal} € ? SINON… trop cher ! 😱`, mood: "crossed" },
-        { text: "Retire quelque chose de la valise : clique sur une étiquette.", mood: "curious" },
-      ]);
-    } else if (nextTotal <= BUDGET && (total > BUDGET || next.length === 3) && next.length >= 3) {
-      void api.hop();
-      api.say([
-        { text: `${nextTotal} €, c'est moins que ${BUDGET} : budget ok ! ✅`, mood: "clap" },
-        { text: "SI… ALORS… SINON : avec une condition, mon programme décide tout seul.", mood: "happy" },
-      ]);
+    } else if (!packed.includes(id) && tag.joke) {
+      api.say([{ text: tag.joke, mood: "crossed" }]);
+    } else api.setMood(packed.includes(id) ? "think" : "happy");
+  }
+
+  /** « Partir ! »: Kya checks the essentials one by one, then the budget, and explains. */
+  function leave() {
+    const r = checkTrip(packed);
+    if (!r.ok) {
+      sfx.oops();
+      setBlame(r.item ?? null);
+      api.say(
+        r.reason === "missing"
+          ? [
+              { text: r.text, mood: "crossed" },
+              { text: "Fais le bon choix : il me faut le vol, l'hôtel et les activités.", mood: "curious" },
+            ]
+          : [{ text: r.text, mood: "crossed" }, { text: "Retire ce qui n'est pas indispensable, puis réessaie.", mood: "curious" }],
+      );
+      return;
     }
+    setGone(true);
+    setBlame(null);
+    api.confetti();
+    void api.hop();
+    api.say([
+      { text: `Vol, hôtel, activités, et ${total} € sur ${TRIP_BUDGET} : ma valise est prête ! 🧳`, mood: "celebrate" },
+      { text: "SI… ET… ALORS : avec des conditions, mon programme décide tout seul.", mood: "happy" },
+    ]);
   }
 
   const loose = TAGS.filter((t) => !packed.includes(t.id));
@@ -170,9 +620,10 @@ export function SuitcaseWidget({ api }: { api: StoryApi }) {
       onClick={() => toggle(t.id)}
       whileHover={{ y: -3, rotate: -2 }}
       whileTap={{ scale: 0.94 }}
-      transition={{ type: "spring", stiffness: 420, damping: 26 }}
+      animate={blame === t.id ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
+      transition={{ type: "spring", stiffness: 420, damping: 26, x: { type: "tween", duration: 0.45 } }}
       className="font-mono text-[13px] font-semibold rounded-lg border-2 border-dashed px-2.5 py-1.5"
-      style={{ borderColor: "var(--part-algo)", background: "var(--part-algo-soft)", color: "var(--ink)" }}
+      style={{ borderColor: blame === t.id ? "var(--error)" : "var(--part-algo)", background: "var(--part-algo-soft)", color: "var(--ink)" }}
       aria-label={packed.includes(t.id) ? `Sortir ${t.id} de la valise` : `Mettre ${t.id} dans la valise`}
     >
       {t.icon} {t.id} = {t.value}
@@ -187,98 +638,136 @@ export function SuitcaseWidget({ api }: { api: StoryApi }) {
         <div className="relative mx-auto max-w-[360px] pt-4">
           <div className="absolute left-1/2 -translate-x-1/2 top-0 w-20 h-6 rounded-t-xl border-4 border-b-0" style={{ borderColor: "var(--part-algo)" }} />
           <motion.div
-            animate={packed.length ? { rotate: [0, -1.5, 1.5, 0] } : {}}
-            transition={{ duration: 0.4 }}
-            key={packed.length}
+            animate={gone ? { y: [0, -16, 0, -8, 0] } : packed.length ? { rotate: [0, -1.5, 1.5, 0] } : {}}
+            transition={{ duration: gone ? 0.9 : 0.4, ease: "easeOut" }}
+            key={gone ? "gone" : packed.length}
             className="rounded-2xl border-4 min-h-[96px] p-3 flex flex-wrap gap-2 justify-center items-center"
             style={{ borderColor: "var(--part-algo)", background: "color-mix(in srgb, var(--part-algo-soft) 55%, var(--paper))" }}
           >
             {inBag.length ? inBag.map(tagButton) : (
-              <span className="text-[13px]" style={{ color: "var(--ink-faint)" }}>Clique sur les étiquettes pour remplir la valise</span>
+              <span className="text-[13px] text-center" style={{ color: "var(--ink-faint)" }}>Choisis ce qui est indispensable pour le voyage</span>
             )}
           </motion.div>
+          {/* packed and ready: the suitcase stays here, with a stamp */}
+          {gone && (
+            <motion.span
+              initial={{ scale: 2.4, rotate: -24, opacity: 0 }}
+              animate={{ scale: 1, rotate: -10, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.3 }}
+              className="absolute -right-2 -top-1 rounded-lg border-2 px-2 py-0.5 text-[12.5px] font-bold uppercase"
+              style={{ borderColor: "var(--success)", color: "var(--success)", background: "var(--paper)" }}
+            >
+              ✓ Valise prête
+            </motion.span>
+          )}
         </div>
       </LayoutGroup>
       <Code title="valise.algo">
         <div>total = {inBag.length ? inBag.map((t, i) => <span key={t.id}>{i > 0 && " + "}{num(t.value)}</span>) : num(0)}</div>
-        <div className="flex items-center gap-2">
-          <span>{kw("SI")} total {"<="} {num(BUDGET)} {kw("ALORS")}</span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span>
+            {kw("SI")} vol {kw("ET")} hotel {kw("ET")} activites {kw("ET")} total {"<="} {num(TRIP_BUDGET)} {kw("ALORS")}
+          </span>
           {packed.length > 0 && (
-            <motion.span key={String(ok)} initial={{ scale: 0 }} animate={{ scale: 1 }} className="text-[11px] rounded px-1.5" style={{ background: ok ? "var(--success)" : "var(--error)", color: "#fff" }}>
-              {ok ? "VRAI" : "FAUX"}
+            <motion.span key={String(essentials && ok)} initial={{ scale: 0 }} animate={{ scale: 1 }} className="text-[11px] rounded px-1.5" style={{ background: essentials && ok ? "var(--success)" : "var(--error)", color: "#fff" }}>
+              {essentials && ok ? "VRAI" : "FAUX"}
             </motion.span>
           )}
         </div>
-        <div style={{ opacity: packed.length && !ok ? 0.35 : 1 }}>&nbsp;&nbsp;&nbsp;&nbsp;{fn("AFFICHER")}({str('"budget ok"')})</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;{fn("partir")}()</div>
         <div>{kw("SINON")}</div>
-        <div style={{ opacity: packed.length && ok ? 0.35 : 1 }}>&nbsp;&nbsp;&nbsp;&nbsp;{fn("AFFICHER")}({str('"trop cher !"')})</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;{fn("AFFICHER")}({str('"on reste à la maison"')})</div>
         <div>{kw("FINSI")}</div>
-        <AnimatePresence mode="wait">
-          {packed.length > 0 && (
-            <motion.div key={`${total}`} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="mt-2 pt-2 border-t" style={{ borderColor: "var(--editor-line)", color: ok ? "var(--editor-str)" : "var(--editor-err)" }}>
-              {">"} total = {total} → {ok ? "budget ok ✅" : "trop cher ! ❌"}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <div className="mt-2 pt-2 border-t text-[12.5px] flex flex-wrap gap-x-3" style={{ borderColor: "var(--editor-line)", color: "var(--editor-ink-soft)" }}>
+          {(["vol", "hotel", "activites"] as const).map((id) => (
+            <span key={id} style={{ color: has(id) ? "var(--editor-str)" : "var(--editor-err)" }}>
+              {id} {has(id) ? "✓" : "✗"}
+            </span>
+          ))}
+          <span style={{ color: ok ? "var(--editor-str)" : "var(--editor-err)" }}>total {total} {ok ? "≤" : ">"} {TRIP_BUDGET}</span>
+        </div>
       </Code>
+      <div className="flex justify-center">
+        <motion.button whileTap={{ scale: 0.95 }} className="btn-primary" onClick={leave} disabled={gone || api.performing} style={{ background: "var(--part-algo)" }}>
+          {gone ? "Valise prête ! 🌍" : "✈️ Partir en voyage"}
+        </motion.button>
+      </div>
     </Panel>
   );
 }
 
-// ---- 4. Partie 1 : la boucle --------------------------------------------------------------------
+// ---- 4. Partie 1 : la boucle, écrite par l'élève -----------------------------------------------
+
+const LOOP_START = "POUR i DE 1 A 3\n    sauter()\nFINPOUR";
+const LOOP_SCENARIOS = [
+  { label: "🦘 5 sauts", code: "POUR i DE 1 A 5\n    sauter()\nFINPOUR" },
+  { label: "🔢 Compter", code: "POUR i DE 1 A 4\n    AFFICHER(i)\n    applaudir()\nFINPOUR" },
+  { label: "💃 Petite danse", code: "POUR i DE 1 A 2\n    danser()\n    tourner()\nFINPOUR\nsaluer()" },
+  { label: "😈 Piège : 100 sauts", code: "POUR i DE 1 A 100\n    sauter()\nFINPOUR" },
+  { label: "🐞 Trouve l'erreur", code: "POUR i DE 1 A 3\n    sauter\nFINPOUR" },
+];
 
 export function LoopWidget({ api }: { api: StoryApi }) {
-  const [times, setTimes] = useState(5);
-  const [i, setI] = useState(0);
-  const [running, setRunning] = useState(false);
+  const [code, setCode] = useState(LOOP_START);
+  const [oops, setOops] = useState<Oops | null>(null);
+  const [i, setI] = useState<number | null>(null);
+  const [runs, setRuns] = useState(0);
   const alive = useAlive();
 
   async function run() {
-    setRunning(true);
-    api.setMood("celebrate");
-    for (let k = 1; k <= times; k++) {
-      if (!alive.current) return;
-      setI(k);
-      await api.hop();
-      if (api.ctx.reduced) await wait(350);
+    const r = runLoop(code);
+    if (!r.ok) {
+      sfx.oops();
+      setOops(r.oops);
+      api.say([{ text: r.oops.text, mood: r.oops.mood }]);
+      return;
     }
+    setOops(null);
+    api.setMood("happy");
+    await api.perform(r.steps, { onStep: (k) => setI(k < 0 ? null : (r.steps[k].i ?? null)) });
     if (!alive.current) return;
-    setRunning(false);
+    setRuns((n) => n + 1);
+    const n = r.steps.length;
+    const loops = /POUR/i.test(code);
     api.say(
-      times >= 8
-        ? [{ text: `${times} sauts… pfiou ! 🥵 Mais une seule ligne de code.`, mood: "crossed" }, { text: "Une boucle ne se fatigue jamais. Moi, un peu !", mood: "wink" }]
-        : [{ text: `${times} sauts, et une seule ligne de code. Les boucles, c'est magique ! 🔁`, mood: "clap" }],
+      !loops
+        ? [{ text: "Ça marche ! Mais sans boucle, chaque action s'écrit à la main. Avec POUR, on répète sans recopier.", mood: "wink" }]
+        : n >= 8
+          ? [{ text: `${n} actions… pfiou ! 🥵 Et pourtant ton code tient en quelques lignes.`, mood: "crossed" }, { text: "Une boucle ne se fatigue jamais. Moi, un peu !", mood: "wink" }]
+          : runs === 0
+            ? [{ text: `${n} actions, et une seule boucle. Les boucles, c'est magique ! 🔁`, mood: "clap" }, { text: "Change le code ou essaie un scénario ci-dessous !", mood: "happy" }]
+            : [{ text: "Bien joué ! Encore une ? 🔁", mood: "clap" }],
     );
   }
 
   return (
-    <Panel className="space-y-4">
-      <Code title="sauts.algo">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {kw("POUR")} i {kw("DE")} {num(1)} {kw("A")}
-          <span className="inline-flex items-center rounded-md" style={{ background: "rgba(255,255,255,0.08)" }}>
-            <button aria-label="Moins de sauts" disabled={running || times <= 1} onClick={() => setTimes((t) => t - 1)} className="px-1.5 disabled:opacity-30">−</button>
-            {num(times)}
-            <button aria-label="Plus de sauts" disabled={running || times >= 10} onClick={() => setTimes((t) => t + 1)} className="px-1.5 disabled:opacity-30">+</button>
-          </span>
-          {kw("FAIRE")}
-        </div>
-        <motion.div animate={running ? { backgroundColor: ["rgba(140,200,245,0)", "rgba(140,200,245,0.18)", "rgba(140,200,245,0)"] } : {}} transition={{ duration: 0.5, repeat: running ? Infinity : 0 }} className="rounded">
-          &nbsp;&nbsp;&nbsp;&nbsp;{fn("sauter")}()
-        </motion.div>
-        <div>{kw("FINPOUR")}</div>
-      </Code>
+    <Panel className="space-y-3">
+      <StoryEditor
+        title="sauts.algo"
+        label="Ta boucle en pseudocode"
+        value={code}
+        onChange={(v) => {
+          setCode(v);
+          setOops(null);
+        }}
+        errorLine={oops?.line}
+        disabled={api.performing}
+      />
+      <p className="text-[12.5px] text-center leading-relaxed" style={{ color: "var(--ink-soft)" }}>
+        Kya sait : <code>sauter()</code> <code>saluer()</code> <code>applaudir()</code> <code>danser()</code> <code>tourner()</code> <code>AFFICHER(i)</code>
+      </p>
+      <Scenarios items={LOOP_SCENARIOS} disabled={api.performing} onPick={(c) => { setCode(c); setOops(null); }} />
       <div className="flex items-center justify-between gap-3">
         <div className="font-mono text-[15px]" aria-live="polite">
           i ={" "}
           <AnimatePresence mode="popLayout">
-            <motion.span key={i} initial={{ y: -14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 14, opacity: 0 }} className="inline-block font-bold text-[22px]" style={{ color: "var(--part-algo)" }}>
-              {i || "–"}
+            <motion.span key={i ?? "none"} initial={{ y: -14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 14, opacity: 0 }} className="inline-block font-bold text-[22px]" style={{ color: "var(--part-algo)" }}>
+              {i ?? "–"}
             </motion.span>
           </AnimatePresence>
         </div>
-        <button className="btn-primary" onClick={run} disabled={running}>
-          {running ? "Ça saute…" : "▶ Exécuter"}
+        <button className="btn-primary" onClick={() => void run()} disabled={api.performing}>
+          {api.performing ? "Kya exécute…" : "▶ Exécuter"}
         </button>
       </div>
     </Panel>
@@ -345,77 +834,435 @@ export function PythonWidget({ api }: { api: StoryApi }) {
           {python ? "↩ Revenir au pseudocode" : "Traduire en Python 🐍"}
         </motion.button>
       </div>
+      {flips > 0 && <WeatherLab api={api} />}
     </Panel>
   );
 }
 
-// ---- 6. Partie 3 : les classes et les robots amis -----------------------------------------------
+// Arrived in Python: what's the weather? The reader writes the value, Python picks the branch.
+const WEATHER_OUT: Record<Weather, { text: string; icon: string; mood: "celebrate" | "think" | "clap" | "curious" }> = {
+  soleil: { text: "Lunettes de soleil, et à la plage ! 😎", icon: "☀️", mood: "celebrate" },
+  pluie: { text: "Vite, un parapluie ! On visite le musée. ☂️", icon: "🌧️", mood: "think" },
+  neige: { text: "Bonhomme de neige ! ⛄", icon: "❄️", mood: "clap" },
+  autre: { text: "Je ne connais pas cette météo… je reste à l'hôtel.", icon: "🤔", mood: "curious" },
+};
 
-const FRIENDS = [
-  { name: "Bip", hue: 140 },
-  { name: "Nova", hue: 280 },
-  { name: "Pixel", hue: 320 },
-  { name: "Volt", hue: 40 },
-  { name: "Zia", hue: 200 },
-  { name: "Bloop", hue: 100 },
-];
+function WeatherLab({ api }: { api: StoryApi }) {
+  const [line, setLine] = useState('meteo = "pluie"');
+  const [res, setRes] = useState<ReturnType<typeof runWeather> | null>(null);
+  const [tries, setTries] = useState(0);
+  const branch = res?.ok ? res.branch : null;
 
-export function ClassWidget({ api }: { api: StoryApi }) {
-  const [count, setCount] = useState(0);
-  const next = FRIENDS[count];
-
-  function create() {
-    const n = count + 1;
-    setCount(n);
-    if (n === 1) api.say([{ text: "Une classe, c'est un moule. Chaque objet sorti du moule a son propre nom.", mood: "idea" }]);
-    else if (n === 3) api.say([{ text: "On commence à être nombreux ! 🎉", mood: "clap" }]);
-    else if (n === FRIENDS.length) {
-      api.say([
-        { text: "Toute une équipe de robots…", mood: "happy" },
-        { text: "Mais il nous manque encore quelque chose. Quelque chose de… intelligent. 🤔", mood: "think" },
-      ]);
-    } else api.setMood("happy");
+  function run() {
+    const r = runWeather(line);
+    setRes(r);
+    setTries((n) => n + 1);
+    if (!r.ok) {
+      sfx.oops();
+      api.say([{ text: r.oops.text, mood: r.oops.mood }]);
+      return;
+    }
+    if (r.branch === "autre") sfx.say();
+    else sfx.success();
+    const out = WEATHER_OUT[r.branch];
+    if (r.branch === "soleil" || r.branch === "neige") void api.hop();
+    const caseHint =
+      r.branch === "autre" && ["soleil", "pluie", "neige"].includes(r.value.toLowerCase())
+        ? [{ text: `Attention : "${r.value}" avec une majuscule n'est pas pareil que "${r.value.toLowerCase()}" pour Python !`, mood: "idea" as const }]
+        : [];
+    api.say([{ text: out.text, mood: out.mood }, ...caseHint, ...(tries === 0 ? [{ text: "Essaie une autre météo : soleil, neige… ou même autre chose !", mood: "wink" as const }] : [])]);
   }
 
+  const hl = (b: Weather) => ({ background: branch === b ? "rgba(159,217,168,0.18)" : undefined, borderRadius: 4 });
   return (
-    <Panel className="space-y-4">
-      <Code title="robots.py">
-        <div>{kw("class")} {fn("Robot")}:</div>
-        <div>&nbsp;&nbsp;&nbsp;&nbsp;{kw("def")} {fn("__init__")}(self, nom):</div>
-        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;self.nom = nom</div>
-        {FRIENDS.slice(0, count).map((f) => (
-          <motion.div key={f.name} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}>
-            {f.name.toLowerCase()} = {fn("Robot")}({str(`"${f.name}"`)})
+    <div className="space-y-2.5 pt-1">
+      <div className="text-[13.5px] font-semibold text-center">À toi d&apos;écrire : quel temps fait-il à l&apos;arrivée ?</div>
+      <Code title="meteo.py">
+        <input
+          aria-label="Première ligne du programme : la valeur de meteo"
+          value={line}
+          onChange={(e) => setLine(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && run()}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          className="w-full bg-transparent outline-none font-mono rounded px-1 -mx-1"
+          style={{ color: "var(--editor-ink)", caretColor: "var(--editor-str)", border: "1px dashed rgba(255,255,255,0.25)" }}
+        />
+        <div style={hl("soleil")}>{kw("if")} meteo == {str('"soleil"')}:</div>
+        <div style={hl("soleil")}>&nbsp;&nbsp;&nbsp;&nbsp;{fn("print")}({str('"Lunettes de soleil !"')})</div>
+        <div style={hl("pluie")}>{kw("elif")} meteo == {str('"pluie"')}:</div>
+        <div style={hl("pluie")}>&nbsp;&nbsp;&nbsp;&nbsp;{fn("print")}({str('"Vite, un parapluie !"')})</div>
+        <div style={hl("neige")}>{kw("elif")} meteo == {str('"neige"')}:</div>
+        <div style={hl("neige")}>&nbsp;&nbsp;&nbsp;&nbsp;{fn("print")}({str('"Bonhomme de neige !"')})</div>
+        <div style={hl("autre")}>{kw("else")}:</div>
+        <div style={hl("autre")}>&nbsp;&nbsp;&nbsp;&nbsp;{fn("print")}({str('"Je reste à l\'hôtel"')})</div>
+      </Code>
+      <div className="flex items-center justify-between gap-3">
+        {/* a little sky that matches the branch Python took */}
+        <div className="relative h-14 flex-1 rounded-xl overflow-hidden" style={{ background: branch === "soleil" ? "linear-gradient(#9ED8FF,#E6F6FF)" : branch === "pluie" ? "linear-gradient(#8FA3B5,#C9D4DE)" : branch === "neige" ? "linear-gradient(#C8DDF0,#F4F9FF)" : "var(--bg)" }} aria-live="polite">
+          <AnimatePresence mode="wait">
+            {res && (
+              <motion.div key={`${tries}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-0 flex items-center gap-2 px-3 text-[13px] font-semibold" style={{ color: res.ok ? "#14324A" : "var(--error)" }}>
+                <motion.span className="text-[26px]" animate={api.ctx.reduced ? {} : branch === "soleil" ? { rotate: 360 } : branch ? { y: [0, 3, 0] } : {}} transition={{ duration: branch === "soleil" ? 6 : 1, repeat: Infinity, ease: "linear" }}>
+                  {res.ok ? WEATHER_OUT[res.branch].icon : "⚠️"}
+                </motion.span>
+                {res.ok ? `>>> ${WEATHER_OUT[res.branch].text.replace(/ [^ ]*$/, "")}` : "Erreur dans le code"}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+        <button className="btn-primary" onClick={run} style={{ background: "var(--part-python)" }}>▶ Exécuter</button>
+      </div>
+    </div>
+  );
+}
+
+// ---- 6. Partie 3 : les classes — chaque robot a sa classe, donc ses propres méthodes -------------
+
+// The lesson that comes first: what a class is, line by line, then how to make objects from it.
+const LESSON_CODE: ReactNode[] = [
+  <>{kw("class")} {fn("Sauteur")}:</>,
+  <>&nbsp;&nbsp;&nbsp;&nbsp;{kw("def")} {fn("__init__")}(self, nom):</>,
+  <>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;self.nom = nom</>,
+  <>&nbsp;&nbsp;&nbsp;&nbsp;{kw("def")} {fn("saluer")}(self):</>,
+  <>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{fn("print")}({str('"Bonjour !"')})</>,
+  <>&nbsp;&nbsp;&nbsp;&nbsp;{kw("def")} {fn("sauter")}(self):</>,
+  <>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{fn("print")}({str('"Hop !"')})</>,
+  <>&nbsp;</>,
+  <>bip = {fn("Sauteur")}({str('"Bip"')})</>,
+  <>zip = {fn("Sauteur")}({str('"Zip"')})</>,
+  <>bip.{fn("sauter")}()</>,
+];
+
+const LESSON: { title: string; lines: number[]; text: string; mood: "idea" | "think" | "happy" | "curious" | "clap" | "celebrate" }[] = [
+  {
+    title: "À quoi sert une classe ?",
+    lines: [1, 2, 3, 4, 5, 6, 7],
+    text: "Une classe, c'est un moule : le plan de fabrication d'un robot. Elle décrit ce qu'il aura et ce qu'il saura faire. On l'écrit une fois, et on fabrique autant de robots qu'on veut !",
+    mood: "idea",
+  },
+  { title: "Ligne 1 : class Sauteur:", lines: [1], text: "class crée un nouveau moule, appelé Sauteur. Son nom commence par une majuscule : c'est la coutume pour les classes.", mood: "think" },
+  {
+    title: "Ligne 2 : def __init__(self, nom):",
+    lines: [2],
+    text: "__init__ est une méthode spéciale : Python la lance tout seul à la naissance de chaque robot. Elle reçoit le nom qu'on veut lui donner.",
+    mood: "curious",
+  },
+  {
+    title: "Ligne 3 : self.nom = nom",
+    lines: [3],
+    text: "self, c'est le robot lui-même. self.nom = nom range le nom DANS le robot : c'est un attribut. Chaque robot gardera le sien.",
+    mood: "idea",
+  },
+  {
+    title: "Lignes 4 et 5 : la méthode saluer()",
+    lines: [4, 5],
+    text: "Une méthode, c'est une fonction rangée dans la classe : quelque chose que TOUS les Sauteurs savent faire. Ici : dire bonjour.",
+    mood: "happy",
+  },
+  {
+    title: "Lignes 6 et 7 : la méthode sauter()",
+    lines: [6, 7],
+    text: "Une deuxième méthode : sauter(). Les Danseuses et les Musiciens n'auront pas les mêmes : chaque classe a ses propres talents !",
+    mood: "happy",
+  },
+  {
+    title: "Ligne 9 : créer un objet",
+    lines: [9],
+    text: "Maintenant, on fabrique ! On appelle la classe comme une fonction : Python crée un objet, lance __init__, et self.nom vaut \"Bip\". Bip est né !",
+    mood: "celebrate",
+  },
+  {
+    title: "Ligne 10 : un moule, plusieurs objets",
+    lines: [10],
+    text: "Le même moule peut resservir : zip est un deuxième Sauteur, avec SON propre nom. Deux objets, une seule classe !",
+    mood: "clap",
+  },
+  {
+    title: "Ligne 11 : donner un ordre",
+    lines: [11],
+    text: "Pour qu'un objet agisse, on appelle sa méthode avec un point : bip.sauter() veut dire « Bip, saute ! ». Et seul Bip saute, pas Zip.",
+    mood: "idea",
+  },
+];
+
+function ClassLesson({ api, step, go, done }: { api: StoryApi; step: number; go: (k: number) => void; done: () => void }) {
+  const st = LESSON[step];
+  const reduced = api.ctx.reduced;
+  const lit = (n: number) => !st || st.lines.includes(n);
+  const demoBot = (name: string, k: number) => (
+    <motion.div key={name} initial={{ scale: 0, x: -40, opacity: 0 }} animate={{ scale: 1, x: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 16, delay: k * 0.1 }} className="flex flex-col items-center">
+      <motion.div
+        animate={step === 8 && name === "Bip" && !reduced ? { y: [0, -22, 0, -22, 0] } : { y: 0 }}
+        transition={{ duration: 1.2, ease: "easeInOut", repeat: step === 8 ? Infinity : 0, repeatDelay: 0.8 }}
+      >
+        <MiniBot hue={140} size={44} mode={step >= 6 && name === "Bip" && step === 6 ? "wave" : "idle"} reduced={reduced} />
+      </motion.div>
+      <code className="text-[11.5px] font-bold">{name.toLowerCase()}</code>
+      <code className="text-[10.5px] rounded px-1" style={{ background: "var(--part-avance-soft)", color: "var(--part-avance)" }}>
+        nom = &quot;{name}&quot;
+      </code>
+    </motion.div>
+  );
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-[15px] font-bold" style={{ color: "var(--part-avance)" }}>
+          📘 {st ? st.title : "Leçon : les classes"}
+        </h3>
+        {st && (
+          <span className="text-[12px] font-semibold shrink-0" style={{ color: "var(--ink-soft)" }}>
+            Étape {step + 1} / {LESSON.length}
+          </span>
+        )}
+      </div>
+      <Code title="sauteur.py">
+        {LESSON_CODE.map((line, k) => (
+          <motion.div
+            key={k}
+            animate={{ opacity: lit(k + 1) ? 1 : 0.32 }}
+            transition={{ duration: 0.3 }}
+            className="flex rounded"
+            style={{ background: st && lit(k + 1) && st.lines.length < 7 ? "rgba(159,217,168,0.16)" : undefined }}
+          >
+            <span className="w-6 shrink-0 select-none text-right pr-2" style={{ color: "var(--editor-ink-soft)", opacity: 0.6 }}>
+              {k + 1}
+            </span>
+            <span style={{ whiteSpace: "pre" }}>{line}</span>
           </motion.div>
         ))}
       </Code>
-      <div className="min-h-[92px] flex flex-wrap justify-center gap-3" aria-live="polite">
-        <AnimatePresence>
-          {FRIENDS.slice(0, count).map((f, i) => (
-            <motion.div
-              key={f.name}
-              initial={{ scale: 0, y: 30, rotate: -30 }}
-              animate={{ scale: 1, y: 0, rotate: 0 }}
-              transition={{ type: "spring", stiffness: 380, damping: 14 }}
-              className="flex flex-col items-center"
-            >
-              <div style={{ filter: `hue-rotate(${f.hue}deg)` }}>
-                <Mascot mood={i === count - 1 ? "wave" : "happy"} size={46} variant="2d" interactive={false} />
-              </div>
-              <span className="text-[11.5px] font-bold mt-0.5">{f.name}</span>
-            </motion.div>
-          ))}
-        </AnimatePresence>
+      {/* the mould and what comes out of it */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1.2fr)] items-center gap-2 rounded-xl p-3" style={{ background: "var(--part-avance-soft)" }}>
+        <motion.div
+          animate={step === 1 ? { scale: [1, 1.05, 1] } : { scale: 1 }}
+          transition={{ duration: 0.6 }}
+          className="rounded-xl border-2 border-dashed px-2.5 py-2 text-center"
+          style={{ borderColor: "var(--part-avance)", background: "var(--paper)" }}
+        >
+          <div className="font-mono text-[12.5px] font-bold">🧩 class Sauteur</div>
+          <div className="text-[11px] mt-1" style={{ color: "var(--ink-soft)" }}>attribut</div>
+          <code className="text-[11px] rounded px-1" style={{ opacity: step >= 3 ? 1 : 0.25, background: step === 3 ? "var(--part-avance-soft)" : undefined }}>
+            nom
+          </code>
+          <div className="text-[11px] mt-1" style={{ color: "var(--ink-soft)" }}>méthodes</div>
+          <div className="flex flex-wrap justify-center gap-1">
+            {["saluer()", "sauter()"].map((m, i) => (
+              <code key={m} className="text-[11px] rounded px-1" style={{ opacity: step >= 4 + i ? 1 : 0.25, background: step === 4 + i ? "var(--part-avance-soft)" : undefined }}>
+                {m}
+              </code>
+            ))}
+          </div>
+        </motion.div>
+        <motion.span className="text-[22px]" animate={step >= 6 && !reduced ? { x: [0, 6, 0] } : {}} transition={{ duration: 0.8, repeat: Infinity }} aria-hidden="true">
+          ➜
+        </motion.span>
+        <div className="flex justify-center gap-3 min-h-[96px] items-end" aria-live="polite">
+          {step < 6 && <span className="self-center text-[12.5px] text-center" style={{ color: "var(--ink-soft)" }}>Les objets sortiront du moule ici.</span>}
+          {step >= 6 && demoBot("Bip", 0)}
+          {step >= 7 && demoBot("Zip", 1)}
+        </div>
       </div>
-      <div className="flex justify-center">
-        {next ? (
-          <motion.button whileTap={{ scale: 0.95 }} className="btn-primary font-mono" onClick={create} style={{ background: "var(--part-avance)" }}>
-            Robot(&quot;{next.name}&quot;) ➕
+      <div className="flex items-center justify-between gap-2">
+        <button className="btn-ghost" onClick={() => go(step - 1)} disabled={step <= 0} aria-label="Étape précédente">
+          ←
+        </button>
+        {step < 0 ? (
+          <motion.button whileTap={{ scale: 0.95 }} className="btn-primary" style={{ background: "var(--part-avance)" }} onClick={() => go(0)}>
+            📘 Commencer la leçon
+          </motion.button>
+        ) : step < LESSON.length - 1 ? (
+          <motion.button whileTap={{ scale: 0.95 }} className="btn-primary" style={{ background: "var(--part-avance)" }} onClick={() => go(step + 1)}>
+            Ligne suivante →
           </motion.button>
         ) : (
-          <span className="text-[14px] font-semibold" style={{ color: "var(--part-avance)" }}>Toute l&apos;équipe est là ! 🤖🤖🤖</span>
+          <motion.button whileTap={{ scale: 0.95 }} className="btn-primary" style={{ background: "var(--part-avance)" }} onClick={done}>
+            🤖 Créer mon équipe →
+          </motion.button>
         )}
       </div>
+    </div>
+  );
+}
+
+
+export function ClassWidget({ api }: { api: StoryApi }) {
+  // -1: lesson not started; LESSON.length: lesson over, the robots come next
+  const [lesson, setLesson] = useState(-1);
+  const [count, setCount] = useState(0);
+  const [tab, setTab] = useState(CREW_CHALLENGES[0].id);
+  const [solved, setSolved] = useState<string[]>([]);
+  const alive = useAlive();
+  const next = ROBOTS[count];
+  const newcomers = api.crew.filter((f) => f.state === "new");
+  const busy = api.dancing || api.performing;
+  const ready = count === ROBOTS.length;
+
+  async function create() {
+    if (!next || busy) return;
+    const n = count + 1;
+    setCount(n);
+    api.addFriend({ name: next.name, hue: next.hue });
+    if (n === 1)
+      api.say([
+        { text: "Une classe, c'est un moule. Bip sort du moule Sauteur : il sait sauter… et il vient me rejoindre !", mood: "idea" },
+        { text: "Crée les autres robots !", mood: "happy" },
+      ]);
+    else if (n === 2) api.say([{ text: "Nova sort d'un autre moule : la classe Danseuse. Elle n'a pas les mêmes méthodes que Bip !", mood: "curious" }]);
+    else {
+      await wait(2400);
+      if (alive.current) await api.together();
+      if (alive.current)
+        api.say([
+          { text: "Chaque robot a sa classe, donc ses propres méthodes. Lis bien leur fiche !", mood: "idea" },
+          { text: "Certains défis sont pour un seul robot, d'autres pour toute l'équipe en même temps. À toi de les diriger !", mood: "happy" },
+        ]);
+    }
+  }
+
+  function open(id: string) {
+    if (busy || id === tab) return;
+    sfx.tap();
+    setTab(id);
+    const ch = CREW_CHALLENGES.find((c) => c.id === id);
+    if (ch) api.say(ch.intro);
+  }
+
+  function lessonStep(k: number) {
+    if (k < 0) return;
+    setLesson(k);
+    sfx.step();
+    if (k === 6 || k === 7) sfx.pop();
+    if (k === 8) sfx.jump();
+    api.say([{ text: LESSON[k].text, mood: LESSON[k].mood }]);
+  }
+
+  if (lesson < LESSON.length)
+    return (
+      <Panel>
+        <ClassLesson
+          api={api}
+          step={lesson}
+          go={lessonStep}
+          done={() => {
+            sfx.success();
+            setLesson(LESSON.length);
+            api.say([
+              { text: "Tu sais tout ! À toi de jouer : trois classes, trois moules, Sauteur, Danseuse et Musicien.", mood: "celebrate" },
+              { text: "Crée l'équipe, un robot de chaque classe !", mood: "happy" },
+            ]);
+          }}
+        />
+      </Panel>
+    );
+
+  return (
+    <Panel className="space-y-3">
+      <Code title="robots.py">
+        {count === 0 && <div style={{ color: "var(--editor-ink-soft)" }}># Trois classes, trois moules : crée les robots !</div>}
+        {ROBOTS.slice(0, count).map((r) => (
+          <motion.div key={r.v} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}>
+            {r.v} = {fn(r.cls)}({str(`"${r.name}"`)})
+          </motion.div>
+        ))}
+        {ready && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            equipe = [bip, nova, pixel]
+          </motion.div>
+        )}
+      </Code>
+
+      {!ready || newcomers.length ? (
+        <>
+          {/* the « factory »: a new robot pops out here, waves, then walks over to Kya's podium */}
+          <div className="relative min-h-[88px] rounded-xl flex items-end justify-center gap-3 pb-1" style={{ background: "var(--part-avance-soft)" }} aria-live="polite">
+            {newcomers.length === 0 && (
+              <span className="absolute inset-0 flex items-center justify-center text-[13px] px-4 text-center" style={{ color: "var(--ink-soft)" }}>
+                Les robots sortiront ici.
+              </span>
+            )}
+            {newcomers.map((f) => (
+              <motion.div
+                key={f.name}
+                layoutId={`bot-${f.name}`}
+                initial={{ scale: 0, y: 30 }}
+                animate={{ scale: 1, y: 0 }}
+                transition={{ type: "spring", stiffness: 380, damping: 15, layout: { duration: api.ctx.reduced ? 0 : 1.15, ease: "easeInOut" } }}
+                className="flex flex-col items-center"
+              >
+                <MiniBot hue={f.hue} size={48} mode="wave" reduced={api.ctx.reduced} />
+                <span className="text-[11.5px] font-bold">{f.name}</span>
+              </motion.div>
+            ))}
+          </div>
+          {next && (
+            <div className="flex justify-center">
+              <motion.button whileTap={{ scale: 0.95 }} className="btn-primary font-mono" onClick={() => void create()} disabled={busy} style={{ background: "var(--part-avance)" }}>
+                {next.v} = {next.cls}(&quot;{next.name}&quot;) ➕
+              </motion.button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          {/* each robot's card: its class and its methods (its specialities highlighted) */}
+          <div className="grid grid-cols-3 gap-2">
+            {ROBOTS.map((r) => (
+              <div key={r.v} className="rounded-xl px-1.5 py-2 text-center" style={{ background: "var(--bg)", border: "1px solid var(--line)" }}>
+                <div className="flex justify-center">
+                  <MiniBot hue={r.hue} size={30} reduced={api.ctx.reduced} />
+                </div>
+                <div className="font-mono text-[12.5px] font-bold">{r.v}</div>
+                <div className="text-[11px]" style={{ color: "var(--ink-soft)" }}>
+                  classe {r.cls}
+                </div>
+                <div className="mt-1 flex flex-wrap justify-center gap-0.5">
+                  {methodsOf(r).map((m) => {
+                    const own = r.moves.some((x) => m.startsWith(x));
+                    return (
+                      <code key={m} className="text-[10.5px] rounded px-1" style={own ? { background: "var(--part-avance-soft)", color: "var(--part-avance)", fontWeight: 700 } : { color: "var(--ink-soft)" }}>
+                        {m}
+                      </code>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div role="tablist" aria-label="Défis des robots" className="flex flex-wrap gap-1.5 justify-center">
+            {CREW_CHALLENGES.map((c) => {
+              const on = c.id === tab;
+              return (
+                <motion.button
+                  key={c.id}
+                  role="tab"
+                  aria-selected={on}
+                  whileTap={{ scale: 0.94 }}
+                  disabled={busy && !on}
+                  onClick={() => open(c.id)}
+                  className="text-[12.5px] font-semibold rounded-full border px-2.5 py-1 disabled:opacity-50"
+                  style={on ? { background: "var(--part-avance)", borderColor: "var(--part-avance)", color: "#fff" } : { borderColor: "var(--line-strong)", background: "var(--paper)", color: "var(--ink)" }}
+                >
+                  {c.emoji} {c.title}
+                  <span className="ml-1 text-[10.5px] opacity-75">{c.scope === "un" ? "· 1 robot" : "· tous"}</span>
+                  {solved.includes(c.id) && " ✓"}
+                </motion.button>
+              );
+            })}
+          </div>
+          {CREW_CHALLENGES.map((c) => (
+            <div key={c.id} hidden={tab !== c.id}>
+              <ChallengeCard ch={c} api={api} color="var(--part-avance)" onSolved={() => setSolved((s) => (s.includes(c.id) ? s : [...s, c.id]))} />
+            </div>
+          ))}
+          <div className="flex justify-center">
+            <motion.button whileTap={{ scale: 0.95 }} className="btn-ghost" disabled={busy} onClick={() => void api.together()}>
+              {api.dancing ? "🎶 Ça danse…" : "🎶 Tous ensemble avec Kya !"}
+            </motion.button>
+          </div>
+        </>
+      )}
     </Panel>
   );
 }
@@ -439,6 +1286,7 @@ export function NeuronWidget({ api }: { api: StoryApi }) {
   function label(sweet: boolean, index: number) {
     if (!current || index !== labelled.current) return;
     labelled.current = index + 1;
+    sfx.ding();
     const next = [...examples, { sugar: current.sugar, sweet, food: current }];
     setExamples(next);
     setPulse((p) => p + 1);
@@ -460,6 +1308,8 @@ export function NeuronWidget({ api }: { api: StoryApi }) {
       await wait(api.ctx.reduced ? 250 : 900);
       if (!alive.current) return;
       out.push({ food, guess: predict(trained, food.sugar) });
+      if (out[out.length - 1].guess === food.sweet) sfx.ding();
+      else sfx.oops();
       setGuesses([...out]);
       setPulse((p) => p + 1);
     }
@@ -476,7 +1326,7 @@ export function NeuronWidget({ api }: { api: StoryApi }) {
     } else {
       api.say([
         { text: `${score} sur ${TEST_FOODS.length}… tes exemples m'ont un peu embrouillée ! 😵‍💫`, mood: "curious" },
-        { text: "Une IA apprend ce qu'on lui montre, même les erreurs. Tu veux réessayer ?", mood: "wink" },
+        { text: "Une intelligence artificielle apprend ce qu'on lui montre, même les erreurs. Tu veux réessayer ?", mood: "wink" },
       ]);
     }
   }
@@ -619,7 +1469,7 @@ const AI_COLORS = [
 
 export function SecretWidget({ api }: { api: StoryApi }) {
   const [draft, setDraft] = useState(api.ctx.aiName);
-  const [hue, setHue] = useState(AI_COLORS[1].hue);
+  const [hue, setHue] = useState(api.ctx.aiHue);
   const [born, setBorn] = useState(false);
   const aiName = draft.trim().slice(0, 16) || "MonIA";
 
@@ -647,13 +1497,12 @@ export function SecretWidget({ api }: { api: StoryApi }) {
           // a spring can't play 3 keyframes: the little hop (y) is a plain tween
           transition={{ type: "spring", stiffness: 300, damping: 12, y: { type: "tween", duration: 0.55, ease: "easeOut" } }}
           className="flex flex-col items-center shrink-0"
-          style={{ filter: `hue-rotate(${hue}deg)${born ? "" : " grayscale(0.85) opacity(0.65)"}` }}
         >
-          <Mascot mood={born ? "celebrate" : "sleep"} size={84} variant="2d" interactive={false} />
-          <span className="text-[12px] font-bold -mt-1 max-w-[96px] truncate" style={{ color: "var(--accent)" }}>{aiName}</span>
+          <MiniBot hue={hue} size={66} mode={born ? "dance" : "sleep"} dim={!born} reduced={api.ctx.reduced} />
+          <span className="text-[12px] font-bold mt-0.5 max-w-[96px] truncate" style={{ color: "var(--accent)" }}>{aiName}</span>
         </motion.div>
         <div className="flex-1 min-w-0 space-y-2.5">
-          <label className="block text-[14px] font-semibold" htmlFor="story-ai-name">Le nom de ton IA</label>
+          <label className="block text-[14px] font-semibold" htmlFor="story-ai-name">Le nom de ton intelligence artificielle</label>
           <input
             id="story-ai-name"
             value={draft}
@@ -667,7 +1516,7 @@ export function SecretWidget({ api }: { api: StoryApi }) {
             className="w-full rounded-[9px] border px-3 py-2 text-[16px] outline-none"
             style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
           />
-          <div className="flex gap-2" role="radiogroup" aria-label="Couleur de ton IA">
+          <div className="flex gap-2" role="radiogroup" aria-label="Couleur de ton intelligence artificielle">
             {AI_COLORS.map((c) => (
               <button
                 key={c.hue}
@@ -688,7 +1537,9 @@ export function SecretWidget({ api }: { api: StoryApi }) {
           className="btn-primary"
           onClick={() => {
             setBorn(true);
-            api.setAiName(aiName);
+            sfx.pop();
+            sfx.success();
+            api.setAi(aiName, hue);
             void api.hop();
             api.say([
               { text: `${aiName}… quel joli nom ! 💙`, mood: "clap" },
@@ -705,10 +1556,38 @@ export function SecretWidget({ api }: { api: StoryApi }) {
 
 // ---- 9. Finale ---------------------------------------------------------------------------------
 
+/** How the reader's AI grows after the course: from Kya's single neuron to a language model. */
+const LEVELS = [
+  { icon: "🧠", title: "Un neurone", text: "Ce que tu viens de faire : apprendre « sucré / pas sucré » avec des exemples.", done: true },
+  { icon: "🕸️", title: "Un réseau de neurones", text: "Des milliers de neurones en couches : reconnaître une image, un son, une écriture." },
+  { icon: "💬", title: "Un modèle de langage", text: "Elle lit tes phrases et te répond : en français, en anglais… et en Python." },
+];
+
 export function FinaleWidget({ api }: { api: StoryApi }) {
   const completed = useAppStore((s) => s.completed);
   const goTo = useAppStore((s) => s.goTo);
   const started = Object.keys(completed).length > 0;
+  const reduced = api.ctx.reduced;
+  const ai = api.ctx.aiName || "ton intelligence artificielle";
+  const Ai = api.ctx.aiName || "Ton intelligence artificielle";
+  // the levels light up one after the other, then the little chat plays
+  const [level, setLevel] = useState(reduced ? LEVELS.length : 0);
+  const [chat, setChat] = useState(reduced ? 3 : 0);
+  const alive = useAlive();
+  useEffect(() => {
+    if (reduced) return;
+    void (async () => {
+      await wait(2200);
+      for (let k = 1; k <= LEVELS.length && alive.current; k++) {
+        setLevel(k);
+        await wait(1100);
+      }
+      for (let k = 1; k <= 3 && alive.current; k++) {
+        await wait(k === 1 ? 300 : 1200);
+        if (alive.current) setChat(k);
+      }
+    })();
+  }, [reduced, alive]);
 
   return (
     <Panel className="space-y-5 text-center">
@@ -723,7 +1602,7 @@ export function FinaleWidget({ api }: { api: StoryApi }) {
             strokeDasharray="6 6"
             initial={{ pathLength: 0 }}
             animate={{ pathLength: 1 }}
-            transition={{ duration: api.ctx.reduced ? 0 : 1.6, ease: "easeInOut" }}
+            transition={{ duration: reduced ? 0 : 1.6, ease: "easeInOut" }}
           />
         </svg>
         <div className="relative flex justify-between">
@@ -732,13 +1611,13 @@ export function FinaleWidget({ api }: { api: StoryApi }) {
               key={pid}
               initial={{ scale: 0, y: 10 }}
               animate={{ scale: 1, y: 0 }}
-              transition={{ delay: api.ctx.reduced ? 0 : 0.3 + i * 0.35, type: "spring", stiffness: 400, damping: 14 }}
+              transition={{ delay: reduced ? 0 : 0.3 + i * 0.35, type: "spring", stiffness: 400, damping: 14 }}
               className="flex flex-col items-center gap-1"
             >
               <span className="w-12 h-12 rounded-full flex items-center justify-center text-[22px] border-2" style={{ background: PART_META[pid].soft, borderColor: PART_META[pid].color }}>
                 {PART_META[pid].icon}
               </span>
-              <span className="text-[11.5px] font-bold" style={{ color: PART_META[pid].color }}>{CURRICULUM[pid].shortLabel}</span>
+              <span className="text-[11.5px] font-bold leading-tight max-w-[76px]" style={{ color: PART_META[pid].color }}>{pid === "ia" ? "Intelligence artificielle" : CURRICULUM[pid].shortLabel}</span>
             </motion.div>
           ))}
         </div>
@@ -747,15 +1626,89 @@ export function FinaleWidget({ api }: { api: StoryApi }) {
       <div>
         <div className="font-display text-[22px] font-bold leading-tight">Mon histoire commence… avec toi.</div>
         <p className="text-[14.5px] mt-1.5" style={{ color: "var(--ink-soft)" }}>
-          {api.ctx.aiName ? `Au bout du chemin, tu construiras ${api.ctx.aiName}, ta propre IA.` : "Au bout du chemin, tu construiras ta propre IA."}
+          Au bout du chemin, tu construiras {ai}, une intelligence artificielle comme moi.
         </p>
+      </div>
+
+      {/* and then: the same AI, much smarter */}
+      <div className="rounded-xl p-4 text-left space-y-3" style={{ background: "var(--part-ia-soft)" }}>
+        <div className="flex items-center gap-3">
+          <motion.div
+            animate={{ scale: 0.85 + level * 0.1 }}
+            transition={{ type: "spring", stiffness: 200, damping: 12 }}
+            className="relative shrink-0"
+          >
+            {/* the more she knows, the brighter her glow */}
+            <motion.div
+              className="absolute inset-0 rounded-full"
+              animate={{ opacity: level * 0.22, scale: 1 + level * 0.12 }}
+              style={{ background: "radial-gradient(circle, #FFE9A8 0%, transparent 70%)", filter: "blur(4px)" }}
+            />
+            <MiniBot hue={api.ctx.aiHue} size={48} mode={level >= LEVELS.length ? "dance" : "idle"} reduced={reduced} />
+          </motion.div>
+          <div>
+            <div className="text-[12px] font-bold uppercase tracking-wide" style={{ color: "var(--part-ia)" }}>Et après le parcours ?</div>
+            <div className="font-display text-[17.5px] font-bold leading-snug">{Ai}, en beaucoup plus intelligente.</div>
+          </div>
+        </div>
+        <ol className="space-y-2">
+          {LEVELS.map((l, i) => {
+            const lit = level > i;
+            return (
+              <motion.li
+                key={l.title}
+                animate={{ opacity: lit ? 1 : 0.35, x: lit ? 0 : -6 }}
+                transition={{ duration: 0.4 }}
+                className="flex gap-3 items-start rounded-lg px-3 py-2"
+                style={{ background: "var(--paper)", border: `1.5px solid ${lit ? "var(--part-ia)" : "var(--line)"}` }}
+              >
+                <motion.span className="text-[20px] leading-none mt-0.5" animate={lit && !reduced ? { scale: [1, 1.35, 1] } : {}} transition={{ duration: 0.5 }}>
+                  {l.icon}
+                </motion.span>
+                <span className="text-[13.5px] leading-snug">
+                  <b>{l.title}</b>
+                  {l.done && <span className="ml-1.5 text-[11px] font-bold rounded-full px-1.5 py-0.5" style={{ background: "var(--part-ia)", color: "#fff" }}>fait ✓</span>}
+                  <br />
+                  <span style={{ color: "var(--ink-soft)" }}>{l.text}</span>
+                </span>
+              </motion.li>
+            );
+          })}
+        </ol>
+        {/* a taste of the language model she can become */}
+        <div className="space-y-1.5 text-[13.5px]" aria-live="polite">
+          <AnimatePresence>
+            {chat >= 1 && (
+              <motion.div key="q" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="ml-auto max-w-[80%] w-fit rounded-2xl rounded-br-sm px-3 py-1.5" style={{ background: "var(--accent)", color: "var(--accent-ink)" }}>
+                {Ai}, écris-moi une boucle qui dit bonjour 3 fois !
+              </motion.div>
+            )}
+            {chat === 2 && (
+              <motion.div key="typing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="w-fit rounded-2xl rounded-bl-sm px-3 py-1.5" style={{ background: "var(--paper)" }}>
+                <span className="inline-flex gap-1">
+                  {[0, 1, 2].map((k) => (
+                    <motion.span key={k} className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--ink-soft)" }} animate={{ y: [0, -3, 0] }} transition={{ duration: 0.6, repeat: Infinity, delay: k * 0.15 }} />
+                  ))}
+                </span>
+              </motion.div>
+            )}
+            {chat >= 3 && (
+              <motion.div key="a" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-[88%] w-fit rounded-2xl rounded-bl-sm px-3 py-2" style={{ background: "var(--paper)" }}>
+                Avec plaisir ! 🐍
+                <code className="block mt-1 rounded-md px-2 py-1 font-mono text-[12.5px]" style={{ background: "var(--editor-bg)", color: "var(--editor-ink)" }}>
+                  {kw("for")} i {kw("in")} {fn("range")}({num(3)}):<br />&nbsp;&nbsp;&nbsp;&nbsp;{fn("print")}({str('"Bonjour !"')})
+                </code>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
         <motion.button
           className="btn-primary"
           onClick={() => goTo(firstUnfinishedChapterId(completed))}
-          animate={api.ctx.reduced ? {} : { scale: [1, 1.05, 1] }}
+          animate={reduced ? {} : { scale: [1, 1.05, 1] }}
           transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
         >
           {started ? "Reprendre mon histoire →" : `Vivre mon histoire →`}
