@@ -68,6 +68,9 @@ export function HomePage() {
           <button className="btn-ghost" onClick={() => goTo("carte")}>
             🗺️ Voir la carte du voyage
           </button>
+          <button className="btn-ghost" onClick={() => goTo("kya")}>
+            🤖 L&apos;histoire de Kya
+          </button>
           {/* Seulement si les comptes existent (backend configuré) et que personne n'est connecté. */}
           {showSignIn && (
             <Link href="/login" className="btn-ghost no-underline">

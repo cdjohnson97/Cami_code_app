@@ -134,7 +134,7 @@ sessions JWT n'en a pas besoin (le cookie est ré-émis à chaque appel de `/api
 ### URL et navigation (refait le 2026-10-15)
 
 Chaque vue a désormais sa **vraie URL** : `/`, `/carte`, `/glossaire`, `/stats`,
-`/bac-a-sable`, `/certificat`, `/badges`, `/reglages`, `/chapitre/<id>`. Ça corrige un problème
+`/bac-a-sable`, `/certificat`, `/badges`, `/reglages`, `/kya`, `/chapitre/<id>`. Ça corrige un problème
 signalé comme majeur par l'utilisateur : avant, le bouton Retour ne marchait pas et on ne pouvait
 ni partager ni mettre en favori une page. L'app reste malgré tout **une seule arborescence
 client, montée une fois** ; c'est l'URL qui choisit la vue :
@@ -146,7 +146,7 @@ client, montée une fois** ; c'est l'URL qui choisit la vue :
   `[[...slug]]` change : le store, les animations et le « voyage » entre chapitres survivent à la
   navigation.
 - `app/(parcours)/[[...slug]]/page.tsx` ne rend rien. Il déclare les pages valides
-  (`generateStaticParams` + `dynamicParams = false` : 36 pages pré-rendues, tout le reste →
+  (`generateStaticParams` + `dynamicParams = false` : 37 pages pré-rendues, tout le reste →
   404 via `app/not-found.tsx`) et leur `<title>`.
 - Navigation : `goTo()` fait un `window.history.pushState` natif (intégré au routeur Next,
   `usePathname` suit, aucun aller-retour serveur) puis `syncRoute()`. Retour/Avancer : `AppShell`
@@ -522,6 +522,24 @@ sont validés par `ObjectId.isValid` avant `new ObjectId()` (sinon 500). Collect
 téléphone, la barre du haut (☰ CaMI) devenait une colonne pleine hauteur qui mangeait environ
 30 % de l'écran. Corrigé et vérifié en émulation Pixel 7 en même temps que la PWA (pas de
 défilement horizontal, menu, bandeau ; ordinateur inchangé).
+
+## L'histoire de Kya (`/kya`, 2026-12-09)
+
+Page plein écran (ni barre latérale ni menu : `AppShell` la rend à la place de `Sidebar` + `main`)
+où Kya raconte le parcours en 9 scènes : elle dort (humeur `sleep`, on la touche pour la réveiller),
+se présente et demande le prénom (enregistré via `setName`, comme la fenêtre de bienvenue, qui
+n'est pas affichée sur cette page), puis une scène interactive par partie du cours (valise =
+variables + condition, boucle de sauts, traduction pseudocode → Python, classe `Robot` qui fait
+apparaître des amis, neurone qui apprend « sucré / pas sucré »), le secret du projet final
+(`Assistant("Kya")`, on nomme sa future IA) et la finale (« Vivre mon histoire » → premier chapitre
+non terminé). Code dans `components/kyaStory/` : `scenes.ts` (textes et ordre), `widgets.tsx`
+(parties interactives), `KyaStoryPage.tsx` (Kya 3D unique, texte tapé lettre par lettre, navigation
+au clavier ←/→/Échap), `Backdrop.tsx` (fonds). Le neurone (`lib/sweetNeuron.ts`) est un vrai
+apprentissage à une entrée : de mauvais exemples donnent de mauvaises réponses, c'est voulu.
+Piège rencontré : une animation Framer Motion en ressort (`type: "spring"`) avec **plus de deux
+valeurs** (`y: [0, -18, 0]`) lève une erreur qui **bloque toutes les animations de sortie** de la
+page ; donner une transition `tween` à cette valeur. Design :
+`docs/superpowers/specs/2026-12-09-histoire-de-kya-design.md`.
 
 ## Éditeur de code — suggestions et erreurs en direct
 

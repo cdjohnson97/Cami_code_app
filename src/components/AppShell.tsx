@@ -15,6 +15,7 @@ import { SandboxPage } from "./SandboxPage";
 import { CertificatePage } from "./CertificatePage";
 import { BadgesPage } from "./BadgesPage";
 import { SettingsPage } from "./SettingsPage";
+import { KyaStoryPage } from "./kyaStory/KyaStoryPage";
 import { NotificationCenter } from "./NotificationCenter";
 import { ChapterTravelOverlay } from "./ChapterTravelOverlay";
 import { Mascot } from "./Mascot";
@@ -153,12 +154,18 @@ export function AppShell() {
   }
 
   const key = route.view === "chapter" ? `chapter:${route.chapterId}` : route.view;
+  // « L'histoire de Kya » is full screen: no sidebar, no menu, nothing but Kya and her story.
+  const story = route.view === "kya";
 
   return (
     <>
       {/* Column on phones (Sidebar's top bar above the page), row from md up (sidebar beside it).
           A plain row here turned the mobile top bar into a full-height column eating ~30% of the screen. */}
       <div className="flex flex-col md:flex-row min-h-screen">
+        {story ? (
+          !splash && <KyaStoryPage />
+        ) : (
+        <>
         <Sidebar />
         <main className="flex-1 min-w-0 px-5 md:px-10 pt-10 md:pt-14 pb-24 max-w-[860px] mx-auto w-full">
           {/* The page itself waits for the launch animation, so its own entrance animation (the
@@ -185,11 +192,14 @@ export function AppShell() {
             </AnimatePresence>
           )}
         </main>
-        <NameGate />
+        </>
+        )}
+        {/* the story asks for the name itself */}
+        {!story && <NameGate />}
         <NotificationCenter />
         <ChapterTravelOverlay />
         <CloudSync />
-        <InstallBanner />
+        {!story && <InstallBanner />}
       </div>
       {splashLayer}
     </>
