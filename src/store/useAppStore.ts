@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { AppState, Badge } from "@/lib/types";
-import { evaluateBadges } from "@/lib/progress";
+import { chapterJustFinished, evaluateBadges } from "@/lib/progress";
 import { HOME, pathFor, routeForTarget, sameRoute, type Route } from "@/lib/routes";
 
 const STORAGE_KEY = "cami_state_v1";
@@ -178,7 +178,8 @@ export const useAppStore = create<Store>()(
         }),
 
       completeExercise: (exerciseId, chapterId) => {
-        const already = get().completed[exerciseId];
+        const before = get().completed;
+        const already = before[exerciseId];
         const failuresBeforePass = Math.max(0, (attemptsThisSession[exerciseId] || 1) - 1);
         set((s) => ({
           completed: { ...s.completed, [exerciseId]: true },
@@ -196,7 +197,12 @@ export const useAppStore = create<Store>()(
             lastEarnedBadges: [...st.lastEarnedBadges, ...newly],
           }));
         }
-        set({ lastChapterCelebration: { chapterId, token: Date.now() } });
+        // Only when this exercise finishes the chapter: solving one exercise among several must
+        // not show "Chapitre terminé" + confetti (the exercise's own feedback and Kya's "Bravo"
+        // are enough). The end-of-part and end-of-journey modals hang off the same event.
+        if (chapterJustFinished(chapterId, before, s.completed)) {
+          set({ lastChapterCelebration: { chapterId, token: Date.now() } });
+        }
       },
       clearLastEarnedBadges: () => set({ lastEarnedBadges: [] }),
 
