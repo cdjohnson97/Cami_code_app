@@ -33,6 +33,18 @@ export function chapterDone(chapter: Chapter, completed: Record<string, boolean>
   return chapter.exercises.every((ex) => completed[ex.id]);
 }
 
+/** True when the chapter was not finished with `before` and is with `after` — i.e. the
+ *  exercise(s) just solved completed it. Drives the "Chapitre terminé" celebration. */
+export function chapterJustFinished(
+  chapterId: string,
+  before: Record<string, boolean>,
+  after: Record<string, boolean>
+): boolean {
+  const entry = findChapterEntry(chapterId);
+  if (!entry) return false;
+  return !chapterDone(entry.chapter, before) && chapterDone(entry.chapter, after);
+}
+
 export function langKeyFor(phaseId: string): "pseudo" | "python" {
   return phaseId === "algo" ? "pseudo" : "python";
 }
