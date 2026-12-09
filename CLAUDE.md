@@ -444,7 +444,7 @@ sont validés par `ObjectId.isValid` avant `new ObjectId()` (sinon 500). Collect
 ## PWA (ajoutée le 2026-10-15)
 
 - `app/manifest.ts` : manifeste. Icônes dans `public/icons/` (any 192/512 + maskable 512),
-  `app/icon.png` (onglet) et `app/apple-icon.png` (iOS), générées depuis un SVG du logo `</>`
+  `app/icon.png` (onglet) et `app/apple-icon.png` (iOS), générées depuis un SVG de la tête de Kya (voir « Icône de l'appli »)
   (script jetable Playwright, hors du repo ; regénère-les plutôt que de les retoucher à la
   main). L'ancien `favicon.ico` (triangle Vercel par défaut) a été supprimé.
 - `app/sw.js/route.ts` : le service worker est **une route statique**, pas un fichier de
@@ -490,9 +490,12 @@ sont validés par `ObjectId.isValid` avant `new ObjectId()` (sinon 500). Collect
   ne s'applique que dans un des trois modes de thème. Les couleurs codées en dur restantes
   (`Confetti`, `PartIllustration`, `themeColor` de `layout.tsx`, manifeste) suivent la même palette.
 - **Mascotte** : bleue avec une visière blanche (`--m-face`), pupilles `--m-pupil`, en SVG
-  (`Mascot.tsx`) comme en 3D (`Mascot3D.tsx`, palettes `LIGHT`/`DARK`). Les icônes PWA ont été
-  régénérées avec sharp (script jetable, hors du repo) : tuile bleu clair, robot bleu marine,
-  visière blanche.
+  (`Mascot.tsx`) comme en 3D (`Mascot3D.tsx`, palettes `LIGHT`/`DARK`).
+- **Icône de l'appli (2026-12-09)** : **la tête de Kya seule** (antenne, oreilles, visière, yeux,
+  joues bleu clair, sourire), sans corps, sur une tuile bleu clair. Un seul dessin SVG génère
+  toutes les tailles avec sharp (script jetable, hors du repo) : `public/favicon.svg`,
+  `public/icons/*` (la version `maskable` est plus petite pour rester dans la zone sûre ronde
+  d'Android), `app/icon.png` (64 px) et `app/apple-icon.png` (180 px, fond plein).
 - **Écran de lancement** : la mascotte et la barre de progression seulement, sans texte
   (`aria-label="Chargement de KyaCode"` pour les lecteurs d'écran).
 - **Gestes de Kya (2026-12-09)** : deux humeurs en plus, `clap` (applaudit, yeux plissés, grand
