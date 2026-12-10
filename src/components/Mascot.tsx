@@ -26,6 +26,7 @@ const MOUTHS: Record<MascotMood, string> = {
   crossed: "M -7 10 Q 0 8 7 10",
   lift: "M -6 6 Q 0 16 6 6",
   sleep: "M -4 9 Q 0 12 4 9",
+  push: "M -7 10 Q 0 13 7 10",
 };
 
 export const MASCOT_BUBBLES: Record<MascotMood, string[]> = {
@@ -46,6 +47,7 @@ export const MASCOT_BUBBLES: Record<MascotMood, string[]> = {
   crossed: ["Alors, on s'y remet ? 😤", "J'attends ton code…", "Hé, ça chatouille !"],
   lift: ["Hop !", "Elle pèse lourd, celle-là !", "Et hop, en l'air !"],
   sleep: ["Zzz…", "Encore cinq minutes…", "Bip… boup… zzz"],
+  push: ["Hop, hop !", "Allez, pousse-toi !", "Ouf, c'est lourd !"],
 };
 
 function MascotSVG({
@@ -64,7 +66,8 @@ function MascotSVG({
   const isVictory = mood === "victory" || mood === "celebrate";
   // lift: arms up like a victory, but without the star eyes and the bounce
   const armsUp = isVictory || mood === "lift";
-  const isCoding = mood === "coding";
+  // push: arms reaching forward, like when she types (the 2D drawing has no side view)
+  const isCoding = mood === "coding" || mood === "push";
   const isIdea = mood === "idea";
   const isCurious = mood === "curious";
   const isClap = mood === "clap";

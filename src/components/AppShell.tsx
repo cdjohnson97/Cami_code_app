@@ -24,6 +24,7 @@ import { ChapterTravelOverlay } from "./ChapterTravelOverlay";
 import { Mascot } from "./Mascot";
 import { CloudSync } from "./CloudSync";
 import { InstallBanner } from "./InstallBanner";
+import { UpdatePrompt } from "./UpdatePrompt";
 import { WelcomeKya } from "./WelcomeKya";
 import { SplashScreen, shouldShowSplash } from "./SplashScreen";
 import { registerServiceWorker } from "@/lib/pwa";
@@ -170,6 +171,7 @@ export function AppShell() {
         <ChapterTravelOverlay />
         <CloudSync />
         {!story && <InstallBanner />}
+        <UpdatePrompt />
       </div>
       {splashLayer}
     </>

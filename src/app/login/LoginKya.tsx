@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Mascot } from "@/components/Mascot";
 import { Typewriter } from "@/components/kyaStory/Typewriter";
 import type { MascotMood } from "@/lib/types";
+import type { KyaPose } from "./useLoginIntro";
 
 /** Kya, next to the sign-in form: she gives her reasons to learn, one after the other, with a
  *  gesture each — and now and then she writes « KyaCode » in the air, letter by letter. */
@@ -22,8 +23,9 @@ const REASONS: Act[] = [
 ];
 
 const HELLO: Record<"signin" | "signup", Act> = {
-  signin: { text: "Mbote ! Ta progression t’attend.", mood: "wave" },
-  signup: { text: "Avec un compte, ta progression te suit sur tous tes appareils.", mood: "celebrate" },
+  // (after her entrance, she introduces herself)
+  signin: { text: "Mbote ! Moi, c’est Kya. Ta progression t’attend.", mood: "wave" },
+  signup: { text: "Mbote ! Moi, c’est Kya. Avec un compte, ta progression te suit partout.", mood: "wave" },
 };
 
 const PEEK: Act = { text: "Je ne regarde pas, promis ! 🙈", mood: "sleep" };
@@ -33,7 +35,21 @@ const LETTER_MS = 380;
 /** Her walking speed, in px per second (computer only: on a phone she stands next to her bubble). */
 const WALK_PX_S = 105;
 
-export function LoginKya({ mode, peeking, wide, reduced }: { mode: "signin" | "signup"; peeking: boolean; wide: boolean; reduced: boolean }) {
+export function LoginKya({
+  mode,
+  peeking,
+  wide,
+  reduced,
+  intro = null,
+}: {
+  mode: "signin" | "signup";
+  peeking: boolean;
+  wide: boolean;
+  reduced: boolean;
+  /** her entrance (see useLoginIntro): while it plays, she says nothing and goes where it says */
+  intro?: KyaPose | null;
+}) {
+  const entering = intro !== null;
   // -1: hello (depends on the mode), then the reasons in turn
   const [idx, setIdx] = useState(-1);
   // the line she has finished typing (she talks with her hands until then)
@@ -45,23 +61,23 @@ export function LoginKya({ mode, peeking, wide, reduced }: { mode: "signin" | "s
 
   // next line once this one has been read (paused while she isn't looking)
   useEffect(() => {
-    if (peeking || reduced) return;
+    if (peeking || reduced || entering) return;
     const id = window.setTimeout(() => {
       setProud(false);
       setIdx((i) => (i + 1) % REASONS.length);
     }, act.ms ?? ACT_MS);
     return () => window.clearTimeout(id);
-  }, [idx, peeking, reduced, act.ms]);
+  }, [idx, peeking, reduced, act.ms, entering]);
 
   // the name is written, then she applauds herself
   useEffect(() => {
-    if (!act.write || peeking || reduced) return;
+    if (!act.write || peeking || reduced || entering) return;
     const id = window.setTimeout(() => setProud(true), WORD.length * LETTER_MS + 900);
     return () => window.clearTimeout(id);
-  }, [act.write, peeking, reduced, idx]);
+  }, [act.write, peeking, reduced, idx, entering]);
 
   const mood: MascotMood = proud ? "clap" : act.mood;
-  const writing = !!act.write && !peeking && !reduced;
+  const writing = !!act.write && !peeking && !reduced && !entering;
   const size = wide ? 200 : 110;
 
   // Once she has said her line, she strolls about her space (the column next to the form).
@@ -72,7 +88,7 @@ export function LoginKya({ mode, peeking, wide, reduced }: { mode: "signin" | "s
   const arrive = useRef(0);
   useEffect(() => () => window.clearTimeout(arrive.current), []);
   useEffect(() => {
-    if (!said || !wide || reduced || peeking || act.write) return;
+    if (!said || !wide || reduced || peeking || act.write || entering) return;
     const timers: number[] = [];
     const step = (after: number) =>
       timers.push(
@@ -92,12 +108,14 @@ export function LoginKya({ mode, peeking, wide, reduced }: { mode: "signin" | "s
       );
     step(450);
     return () => timers.forEach(window.clearTimeout);
-  }, [said, wide, reduced, peeking, act.write, size, idx]);
+  }, [said, wide, reduced, peeking, act.write, size, idx, entering]);
 
   return (
     <div ref={area} className="flex flex-row items-end justify-center gap-3 md:flex-col md:items-center md:gap-4">
       <div className="relative order-2 max-w-[260px] md:order-1 md:max-w-[340px]">
+        {/* (no bubble during her entrance: she comes in, then she talks) */}
         <AnimatePresence mode="wait" initial={false}>
+          {!entering && (
           <motion.p
             key={act.text}
             initial={reduced ? false : { opacity: 0, y: 8, scale: 0.96 }}
@@ -112,16 +130,28 @@ export function LoginKya({ mode, peeking, wide, reduced }: { mode: "signin" | "s
             </span>
             <span className="sr-only" aria-live="polite">{act.text}</span>
           </motion.p>
+          )}
         </AnimatePresence>
       </div>
 
       {/* (the space at the top is where she writes her name) */}
       <motion.div
+        data-kya-home
         className="relative order-1 shrink-0 md:order-2"
         style={{ paddingTop: wide ? 58 : 34 }}
         initial={false}
-        animate={{ x: wide ? stroll.x : 0 }}
-        transition={stroll.walking ? { duration: stroll.ms / 1000, ease: "linear" } : { type: "spring", stiffness: 120, damping: 20 }}
+        animate={{ x: intro ? intro.x : wide ? stroll.x : 0 }}
+        transition={
+          intro
+            ? intro.ms > 0
+              ? { duration: intro.ms / 1000, ease: intro.ease ?? "linear" }
+              : intro.ms === 0
+                ? { duration: 0 }
+                : { type: "spring", stiffness: 120, damping: 20 }
+            : stroll.walking
+              ? { duration: stroll.ms / 1000, ease: "linear" }
+              : { type: "spring", stiffness: 120, damping: 20 }
+        }
       >
         {/* « KyaCode », written in the air above her, one letter at a time */}
         <AnimatePresence>
@@ -159,11 +189,11 @@ export function LoginKya({ mode, peeking, wide, reduced }: { mode: "signin" | "s
           )}
         </AnimatePresence>
         <Mascot
-          mood={stroll.walking ? "happy" : mood}
+          mood={intro ? intro.mood : stroll.walking ? "happy" : mood}
           size={size}
-          talking={!said && !peeking}
-          walking={stroll.walking}
-          facing={stroll.facing}
+          talking={!entering && !said && !peeking}
+          walking={intro ? intro.walking : stroll.walking}
+          facing={intro ? intro.facing : stroll.facing}
           wander={false}
         />
       </motion.div>

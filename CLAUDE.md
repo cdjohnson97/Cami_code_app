@@ -783,6 +783,38 @@ plus disponible, donc **conçus de zéro**, pas portés.
     la scène de l'atelier seulement (pas une préférence : ailleurs, Kya reste le robot). Stylisée
     façon film d'animation, pas photo-réaliste.
 
+## Entrée de Kya sur /login, statistiques vivantes et mises à jour de l'app (2026-12-10, suite)
+
+- **Entrée de Kya** (`app/login/useLoginIntro.ts`) : sur ordinateur, la carte de connexion arrive
+  posée sur le côté de Kya ; Kya entre par la gauche, la **pousse des deux mains** jusqu'à sa place
+  (humeur `push` : bras tendus, buste penché, de profil — 3D ; en SVG, les bras du clavier), s'époussette
+  les mains (`clap`), revient au milieu et se présente (« Mbote ! Moi, c'est Kya… »). Sur téléphone, elle
+  entre simplement en marchant. Mouvement réduit : rien. Toucher ou focaliser la carte termine
+  l'entrée aussitôt. Les étapes sont **enchaînées** (chaque attente part de la fin de la précédente) :
+  des minuteries posées d'avance partaient toutes d'un coup quand le chargement de la 3D bloquait la page
+  quelques secondes, et l'entrée était sautée. On attend aussi que Kya soit dessinée (`canvas`/`svg`).
+  La place de Kya est mesurée en retirant son décalage déjà appliqué (`DOMMatrixReadOnly(...).m41`).
+- **Fond de /login** : `public/login/brazzaville.webp` (la tour Nabemba, image fournie par
+  l'utilisateur, 1600 px, ~250 Ko), flouté (2,5 px), estompé vers `--bg` par deux dégradés, plus discret
+  en thème sombre. Le thème vient de `useResolvedTheme` : la variante `dark:` de Tailwind suit le
+  système, pas l'interrupteur de la page.
+- **Statistiques** (`StatsPage.tsx`, refaite) : anneau du parcours qui se remplit, chiffres qui
+  défilent (`CountUp`, une `MotionValue`), Kya (3D) qui commente selon la progression, barres par
+  partie à leurs couleurs, **mosaïque** (une case par exercice, rangées par chapitre), « Ta façon de
+  travailler » (premier coup, essais ratés, solutions) et badges. L'ancienne courbe « dans le temps »
+  était **inventée** (l'app ne garde aucune date par exercice) : ne la remets pas sans vraies données.
+  Recharts n'y est plus utilisé.
+- **Mises à jour de l'app** (`lib/pwa.ts`, `UpdatePrompt.tsx`, `app/sw.js`) : la version d'un build est
+  sa date, `CAMI_BUILD_TIME` (`next.config.ts`, inlinée dans les pages **et** le service worker). Un
+  nouveau worker s'installe en arrière-plan puis **attend** (plus de `skipWaiting` automatique, sauf à la
+  toute première installation). L'app vérifie au lancement, au retour dans l'app (après 10 min) et toutes
+  les 30 min. Worker en attente de la **même** version que la page (page déjà rechargée depuis le
+  réseau) → il prend la main sans rien demander ; sinon Kya propose « 🔄 Mettre à jour » (message
+  `SKIP_WAITING`, puis rechargement au `controllerchange`) ou « Plus tard » (la nouvelle version démarre
+  seule à la prochaine ouverture complète). Réglages → Application : version affichée et « Rechercher une
+  mise à jour ». Production seulement (pas de worker en `next dev`). Pour tester : deux builds avec des
+  `CAMI_BUILD_TIME` différents servis tour à tour sur le même port, avec un profil Chromium persistant.
+
 ## Commandes utiles
 
 ```bash

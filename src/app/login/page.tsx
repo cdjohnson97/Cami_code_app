@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { signIn, getCsrfToken } from "next-auth/react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -10,6 +10,7 @@ import { useStandaloneApp } from "@/lib/standalone";
 import { useResolvedTheme } from "@/lib/theme";
 import { useAppStore } from "@/store/useAppStore";
 import { LoginKya } from "./LoginKya";
+import { useLoginIntro } from "./useLoginIntro";
 import {
   LOGIN_ERROR_MESSAGES,
   PASSWORD_MIN,
@@ -54,6 +55,10 @@ export default function LoginPage() {
   const [peeking, setPeeking] = useState(false);
   const reduced = !!useReducedMotion();
   const wide = useWide();
+  // Kya's entrance: the card starts on her side, she pushes it to its place, then introduces herself
+  const kyaColumn = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
+  const intro = useLoginIntro({ reduced, column: kyaColumn, card: cardRef, kyaSize: 200 });
   // the saved theme (and Kya's look) — /login is outside the course app
   const ready = useStandaloneApp();
   const theme = useAppStore((s) => s.theme);
@@ -172,7 +177,9 @@ export default function LoginPage() {
   const spring = reduced ? { duration: 0 } : { type: "spring" as const, stiffness: 260, damping: 26 };
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col" style={{ background: "var(--bg)", color: "var(--ink)" }}>
+    <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip" style={{ background: "var(--bg)", color: "var(--ink)" }}>
+      {/* Brazzaville, far behind: the Nabemba tower, blurred and fading into the page */}
+      <BrazzavilleBackdrop reduced={reduced} dark={dark} />
       {/* an artificial neural network thinking in the background */}
       <NeuralNet reduced={reduced} />
       {/* a soft pool of light where Kya stands */}
@@ -212,19 +219,33 @@ export default function LoginPage() {
       {/* fills what the header leaves: on a computer nothing scrolls (the form stays put) */}
       <main className="relative z-10 mx-auto grid w-full max-w-[980px] flex-1 content-center items-center gap-6 px-5 pb-8 pt-4 md:grid-cols-[1fr_440px] md:gap-12 md:px-10 md:pb-6">
         {/* Kya, what she says — and, under her, the way out without an account */}
-        <motion.div initial={reduced ? false : { opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ ...spring, delay: 0.05 }} className="min-w-0">
-          <LoginKya mode={mode} peeking={peeking} wide={wide} reduced={reduced} />
-          <div className="hidden md:block">
+        {/* (during her entrance she walks in front of the card: the column goes on top, without catching clicks) */}
+        <div ref={kyaColumn} className={`min-w-0 ${intro.playing ? "pointer-events-none relative z-20" : ""}`}>
+          <LoginKya mode={mode} peeking={peeking} wide={wide} reduced={reduced} intro={intro.kya} />
+          <motion.div className="hidden md:block" initial={false} animate={{ opacity: intro.playing ? 0 : 1 }} transition={{ duration: 0.5 }}>
             <NoAccountLink />
-          </div>
-        </motion.div>
+          </motion.div>
+        </div>
 
         {/* the form */}
         <motion.section
+          ref={cardRef}
           initial={reduced ? false : { opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ ...spring, delay: 0.15 }}
-          className="rounded-3xl border p-6 md:p-8"
+          animate={{ opacity: intro.card.visible ? 1 : 0, y: 0, x: intro.card.x }}
+          transition={{
+            ...spring,
+            delay: 0.15,
+            x:
+              intro.card.ms > 0
+                ? { duration: intro.card.ms / 1000, ease: intro.card.ease }
+                : intro.card.ms === 0
+                  ? { duration: 0 }
+                  : { type: "spring", stiffness: 160, damping: 24 },
+          }}
+          // touching the card while Kya is pushing it: it goes straight to its place
+          onPointerDownCapture={intro.playing ? intro.skip : undefined}
+          onFocusCapture={intro.playing ? intro.skip : undefined}
+          className="relative z-10 rounded-3xl border p-6 md:p-8"
           style={{ background: "var(--paper)", borderColor: "var(--line)", boxShadow: "var(--shadow-lg)" }}
           aria-labelledby="login-title"
         >
@@ -354,6 +375,36 @@ export default function LoginPage() {
           <NoAccountLink />
         </div>
       </main>
+    </div>
+  );
+}
+
+/** La tour Nabemba et Brazzaville, en fond : floutées, estompées vers la couleur de la page, pour
+ *  que tout ce qui est devant reste lisible (plus discrètes encore en thème sombre). */
+function BrazzavilleBackdrop({ reduced, dark }: { reduced: boolean; dark: boolean }) {
+  const opacity = dark ? 0.36 : 0.7;
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
+      <motion.div
+        className="absolute -inset-6 bg-cover"
+        style={{
+          backgroundImage: "url(/login/brazzaville.webp)",
+          backgroundPosition: "50% 38%",
+          filter: dark ? "blur(2.5px) saturate(0.9) brightness(0.8)" : "blur(2.5px) saturate(1.05)",
+        }}
+        // a very slow drift, as if seen from a plane
+        initial={reduced ? false : { scale: 1.08, opacity: 0 }}
+        animate={reduced ? { opacity } : { scale: [1.08, 1.03, 1.08], opacity }}
+        transition={{ scale: { duration: 40, repeat: Infinity, ease: "easeInOut" }, opacity: { duration: 1.2 } }}
+      />
+      {/* fades into the page: lighter at the top, solid toward the bottom and the edges */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(to bottom, color-mix(in srgb, var(--bg) 40%, transparent) 0%, color-mix(in srgb, var(--bg) 12%, transparent) 30%, color-mix(in srgb, var(--bg) 35%, transparent) 62%, color-mix(in srgb, var(--bg) 88%, transparent) 100%), radial-gradient(ellipse at 50% 42%, transparent 40%, color-mix(in srgb, var(--bg) 55%, transparent) 100%)",
+        }}
+      />
     </div>
   );
 }
