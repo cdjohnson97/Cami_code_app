@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
-import { AnimatePresence, motion, useAnimate } from "framer-motion";
-import type { MascotMood } from "@/lib/types";
-import { Mascot } from "../Mascot";
+import { useSyncExternalStore } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Typewriter } from "./Typewriter";
 
 /**
@@ -31,23 +29,24 @@ export const useKeyboardInset = () => useSyncExternalStore(subscribeViewport, ke
 
 /** Height kept free for the story's bottom bar (« ← » / « Suivant → »). */
 export const FOOTER_SPACE = 76;
+/** Kya down at the bottom: her size (scale of her 3D square) and her distance from the left edge. */
+export const DOCK_SCALE = 0.62;
+export const DOCK_LEFT = 4;
+/** Where Kya and her bubble stand, from the bottom of the screen: above the bar, or the keyboard. */
+export const dockBottom = (keyboard: number) => (keyboard > 0 ? keyboard + 4 : FOOTER_SPACE - 6);
 /** Roughly the dock's own height, for the page's scroll padding. */
 export const DOCK_SPACE = 150;
 
 type Props = {
   show: boolean;
-  mood: MascotMood;
   /** what she says right now, and whether it's the narrator (no « Kya » label) */
   text?: string;
   narrator?: boolean;
   lineKey: number;
   /** the line is already fully typed: show it whole */
   typed: boolean;
-  /** what her program shows (AFFICHER), above her head */
-  shout?: { text: string; key: number } | null;
-  /** bumped each time the big Kya jumps: the little one jumps with her */
-  hopTick: number;
-  facing: -1 | 0 | 1;
+  /** room left for Kya herself, at the bottom left */
+  left: number;
   dark: boolean;
   accent?: string;
   keyboard: number;
@@ -57,17 +56,17 @@ type Props = {
 
 /**
  * On a phone the scene's activity is under Kya, and writing code means scrolling her out of
- * sight. Then a small Kya slides up from the bottom, next to the reader, and keeps talking: same
- * words, same mood, what her program shows, and her jumps. She slides back down when the big Kya
- * is in view again. Above the keyboard when it's open. Only her SVG version: one 3D canvas per page.
+ * sight. Then Kya herself comes down to the bottom of the screen (KyaStoryPage moves her real 3D
+ * self, smaller: she keeps every movement), and this is her speech bubble next to her: the same
+ * words, typed the same way. It slides away when she climbs back up.
  */
-export function KyaDock({ show, mood, text, narrator, lineKey, typed, shout, hopTick, facing, dark, accent, keyboard, reduced, onTap }: Props) {
-  const bottom = keyboard > 0 ? keyboard + 8 : FOOTER_SPACE;
+export function KyaDock({ show, text, narrator, lineKey, typed, left, dark, accent, keyboard, reduced, onTap }: Props) {
+  const bottom = dockBottom(keyboard) + 6;
   return (
     // fixed at the very bottom, lifted above the bottom bar or the keyboard (smoothly, when the
     // keyboard opens or closes); inside, the slide in and out
     <motion.div
-      className="fixed inset-x-0 bottom-0 z-20 px-3 pointer-events-none"
+      className="fixed inset-x-0 bottom-0 z-20 pr-3 pointer-events-none"
       initial={false}
       animate={{ y: -bottom }}
       transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 260, damping: 30 }}
@@ -76,12 +75,13 @@ export function KyaDock({ show, mood, text, narrator, lineKey, typed, shout, hop
         {show && (
           <motion.div
             key="dock"
-            className="mx-auto flex max-w-[520px] items-end gap-1.5 pointer-events-auto"
-            initial={reduced ? { opacity: 0 } : { y: 170 + bottom, opacity: 0 }}
-            animate={{ y: 0, opacity: 1, transition: reduced ? { duration: 0.15 } : { type: "spring", stiffness: 210, damping: 24 } }}
-            exit={reduced ? { opacity: 0 } : { y: 170 + bottom, opacity: 0, transition: { duration: 0.32, ease: "easeIn" } }}
+            className="flex items-end pointer-events-auto"
+            style={{ marginLeft: left - 12 }}
+            // the bubble opens once Kya has landed next to it, and folds away as she climbs back up
+            initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.6, x: -24 }}
+            animate={{ opacity: 1, scale: 1, x: 0, transition: reduced ? { duration: 0.15 } : { delay: 0.35, type: "spring", stiffness: 260, damping: 22 } }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.6, x: -24, transition: { duration: 0.2, ease: "easeIn" } }}
           >
-            <DockKya mood={mood} shout={shout} hopTick={hopTick} facing={facing} reduced={reduced} />
             <button
               type="button"
               onClick={onTap}
@@ -116,37 +116,5 @@ export function KyaDock({ show, mood, text, narrator, lineKey, typed, shout, hop
         )}
       </AnimatePresence>
     </motion.div>
-  );
-}
-
-function DockKya({ mood, shout, hopTick, facing, reduced }: Pick<Props, "mood" | "shout" | "hopTick" | "facing" | "reduced">) {
-  const [scope, animate] = useAnimate<HTMLDivElement>();
-  // jump with the big Kya
-  useEffect(() => {
-    if (!hopTick || reduced || !scope.current) return;
-    animate(scope.current, { y: [0, -22, 0], scaleY: [1, 1.06, 1] }, { duration: 0.46, ease: "easeOut" });
-  }, [hopTick, reduced, animate, scope]);
-  return (
-    <div className="relative shrink-0">
-      <AnimatePresence>
-        {shout && (
-          <motion.span
-            key={shout.key}
-            initial={{ opacity: 0, y: 8, scale: 0.7 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="absolute bottom-full left-0 mb-1 whitespace-nowrap rounded-lg px-2 py-0.5 font-mono text-[13px] font-bold"
-            style={{ background: "var(--editor-bg)", color: "var(--editor-str)", boxShadow: "var(--shadow-lg)" }}
-          >
-            {shout.text}
-          </motion.span>
-        )}
-      </AnimatePresence>
-      <div ref={scope}>
-        <motion.div animate={{ scaleX: facing === -1 ? -1 : 1 }} transition={{ duration: 0.25 }}>
-          <Mascot mood={mood} size={78} variant="2d" interactive={false} wander={false} />
-        </motion.div>
-      </div>
-    </div>
   );
 }

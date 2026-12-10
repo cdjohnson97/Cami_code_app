@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { AnimatePresence, motion, useAnimate, useReducedMotion } from "framer-motion";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { animate, AnimatePresence, motion, useAnimate, useReducedMotion, type AnimationPlaybackControls } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
 import type { MascotMood } from "@/lib/types";
 import { Mascot } from "../Mascot";
@@ -11,7 +11,7 @@ import { Backdrop } from "./Backdrop";
 import { SCENES } from "./scenes";
 import { MiniBot } from "./MiniBot";
 import { Typewriter } from "./Typewriter";
-import { DOCK_SPACE, FOOTER_SPACE, KyaDock, useKeyboardInset } from "./KyaDock";
+import { DOCK_LEFT, DOCK_SCALE, DOCK_SPACE, dockBottom, FOOTER_SPACE, KyaDock, useKeyboardInset } from "./KyaDock";
 import type { Friend, Line, StoryApi, StoryCtx } from "./types";
 import type { Act, Step } from "@/lib/storyScripts";
 import type { Beat } from "@/lib/storyChallenges";
@@ -72,12 +72,11 @@ export function KyaStoryPage() {
   const [waking, setWaking] = useState(false);
   const [kyaScope, animateKya] = useAnimate<HTMLDivElement>();
   // phone: when Kya and what she says are scrolled mostly out of sight (writing code under
-  // her: once a third of the block is gone, her face is), a little Kya
-  // slides up from the bottom and keeps talking (KyaDock)
+  // her: once a third of the block is gone, her face is), Kya herself leaves the top of the page
+  // and comes down to the bottom of the screen, smaller, and keeps talking there (KyaDock)
   const captionRef = useRef<HTMLDivElement>(null);
   const [captionOut, setCaptionOut] = useState(false);
   const captionOutRef = useRef(false);
-  const [hopTick, setHopTick] = useState(0);
   const keyboard = useKeyboardInset();
   useEffect(() => {
     const el = captionRef.current;
@@ -242,7 +241,6 @@ export function KyaStoryPage() {
 
   async function hop() {
     if (reduced || !kyaScope.current) return;
-    setHopTick((k) => k + 1);
     await animateKya(kyaScope.current, { y: [0, -54, 0], scaleY: [1, 1.05, 1] }, { duration: 0.48, ease: "easeOut" });
   }
 
@@ -373,10 +371,12 @@ export function KyaStoryPage() {
     // the robots are the show, up on the podium: on a phone, bring them into view, and take the
     // reader back to their code afterwards (where the little Kya gives the verdict)
     let backTo: number | null = null;
-    if (!wide && captionOutRef.current && kyaScope.current) {
+    // (her place, not Kya: while she's down at the bottom she is pinned to the screen)
+    if (!wide && captionOutRef.current && kyaSlot.current) {
       backTo = window.scrollY;
-      kyaScope.current.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-      await pause(reduced ? 0 : 650);
+      kyaSlot.current.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      // she climbs back to her place, then the show starts
+      await pause(reduced ? 0 : 1300);
     }
     const team = crew.filter((f) => f.state === "here").length;
     for (const beat of beats) {
@@ -469,6 +469,54 @@ export function KyaStoryPage() {
   const podium = scene.id === "classes";
   const talking = !!line && !line.narrator && !lineDone && !leaving;
   const docked = !wide && sceneIdx > 0 && !leaving && captionOut && !!line;
+
+  // Kya's trip between her place at the top and the bottom of the screen (FLIP): she is taken out
+  // of the page (fixed, at the bottom, smaller; her place keeps its height so nothing jumps), then
+  // animated from where she was to where she lands. Same element, same 3D canvas: she keeps every
+  // movement (walking, hops, gestures, talking). And back up when her place is in view again.
+  const kyaSlot = useRef<HTMLDivElement>(null);
+  const dockEl = useRef<HTMLDivElement>(null);
+  const trip = useRef<AnimationPlaybackControls | null>(null);
+  useEffect(() => () => trip.current?.stop(), []);
+  const wasDocked = useRef(false);
+  const bottomPx = dockBottom(keyboard);
+  useLayoutEffect(() => {
+    const w = dockEl.current;
+    const slot = kyaSlot.current;
+    if (!w || !slot) return;
+    if (docked === wasDocked.current) {
+      // already down: follow the keyboard opening or closing
+      if (docked) w.style.bottom = `${bottomPx}px`;
+      return;
+    }
+    wasDocked.current = docked;
+    const from = w.getBoundingClientRect();
+    if (docked) {
+      slot.style.height = `${slot.offsetHeight}px`;
+      Object.assign(w.style, { position: "fixed", left: `${DOCK_LEFT}px`, bottom: `${bottomPx}px`, zIndex: "21", transformOrigin: "0% 100%", transition: "bottom 0.3s ease" });
+    } else {
+      Object.assign(w.style, { position: "", left: "", bottom: "", zIndex: "", transition: "" });
+      slot.style.height = "";
+    }
+    w.style.transform = "none";
+    const to = w.getBoundingClientRect();
+    // from where she is now (even mid-trip), to her new place; the origin is her bottom-left corner
+    const dx = from.left - to.left;
+    const dy = from.bottom - to.bottom;
+    const s0 = from.width / Math.max(1, to.width);
+    const end = docked ? DOCK_SCALE : 1;
+    trip.current?.stop();
+    if (reduced) {
+      trip.current = animate(w, { x: 0, y: 0, scale: end }, { duration: 0 });
+      return;
+    }
+    // she drops down (or climbs back up) like a little jump: a spring with a light bounce
+    trip.current = animate(
+      w,
+      { x: [dx, 0], y: [dy, 0], scale: [s0, end] },
+      { type: "spring", duration: 1.05, bounce: 0.22 },
+    );
+  }, [docked, bottomPx, reduced]);
   // the dock covers the bottom of the page: what the browser scrolls into view (the field being
   // typed in) stops above it
   useEffect(() => {
@@ -606,7 +654,7 @@ export function KyaStoryPage() {
 
       {/* the stage: Kya + what she says, and the scene's interactive part */}
       <main className="relative z-10 flex-1 flex flex-col md:flex-row items-center justify-center gap-6 md:gap-10 px-4 md:px-8 pt-6 pb-48 md:pb-28 max-w-[1220px] w-full mx-auto">
-        <motion.div ref={captionRef} layout={!reduced} transition={{ type: "spring", stiffness: 140, damping: 22 }} className="flex flex-col items-center text-center shrink-0 w-full md:w-[360px] lg:w-[400px]">
+        <motion.div ref={captionRef} layout={!reduced && wide} transition={{ type: "spring", stiffness: 140, damping: 22 }} className="flex flex-col items-center text-center shrink-0 w-full md:w-[360px] lg:w-[400px]">
           <AnimatePresence mode="wait">
             {scene.chip && (
               <motion.span
@@ -622,7 +670,7 @@ export function KyaStoryPage() {
             )}
           </AnimatePresence>
 
-          <div className="relative">
+          <div ref={kyaSlot} className="relative">
             {/* moonlight on Kya at night, so she doesn't melt into the dark */}
             {dark && (
               <div
@@ -649,6 +697,8 @@ export function KyaStoryPage() {
             )}
             {/* Kya — and on the podium, her friends — move together: strolls, walking off between
                 scenes, hops */}
+            {/* on a phone, this layer travels to the bottom of the screen and back (docked) */}
+            <div ref={dockEl}>
             <div ref={kyaScope} className="relative">
               <div
                 onClick={sceneIdx === 0 ? wake : undefined}
@@ -682,8 +732,10 @@ export function KyaStoryPage() {
                   </motion.span>
                 )}
               </AnimatePresence>
-              {podium && crewSide(0)}
-              {podium && crewSide(1)}
+              {/* the robots stay on their podium (out of sight) while Kya is down at the bottom */}
+              {podium && !docked && crewSide(0)}
+              {podium && !docked && crewSide(1)}
+            </div>
             </div>
             {/* the podium of the « classes » scene */}
             <AnimatePresence>
@@ -793,14 +845,11 @@ export function KyaStoryPage() {
 
       <KyaDock
         show={docked}
-        mood={mood}
         text={line?.text}
         narrator={line?.narrator}
         lineKey={lineKey}
         typed={lineDone || instant}
-        shout={bubble}
-        hopTick={hopTick}
-        facing={walk.facing}
+        left={DOCK_LEFT + kyaSize * DOCK_SCALE}
         dark={dark}
         accent={scene.color}
         keyboard={keyboard}
