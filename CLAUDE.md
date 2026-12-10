@@ -574,6 +574,15 @@ elle révèle un compte connecté, `AppShell` renvoie à l'accueil (l'écran de 
 moment). Fin de l'histoire : « Commencer le chapitre 1 » (ou « Reprendre »), « 🔐 Se connecter »
 si les comptes sont activés et qu'on n'est pas connecté (sinon la carte), « Aller à l'accueil ».
 Vérifié dans Chromium (session simulée dans le navigateur pour le cas connecté).
+
+**Fenêtre de bienvenue (`WelcomeKya.tsx`, refaite le 2026-12-10)** : remplace l'ancien `NameGate`
+d'`AppShell` (« Bienvenue ✨ » + formulaire). C'est Kya qui parle, comme dans son histoire (Kya 3D,
+bulle tapée lettre par lettre) : d'abord le prénom (« Je préfère garder le mystère » possible), puis
+« prêt » ou « prête » (`GenderChoice`), puis « Prête, on y va ! ». Tant que l'histoire n'a pas été
+ouverte, un bouton « Écouter d'abord l'histoire de Kya » y mène. Elle s'affiche tant que `nameAsked`
+est faux, jamais sur `/kya`. L'histoire, elle, demande maintenant aussi « prêt / prête » sous
+l'étiquette du prénom (`NameWidget`). Le spectacle de l'accueil (`KyaStage`) **attend** que la
+fenêtre soit fermée : sinon l'intro, jouée une seule fois par visite, se perdait derrière.
 Piège : `gap-x-4` n'était pas généré dans le CSS de cette page (valeur calculée `normal`) ;
 `gap-3` l'est.
 

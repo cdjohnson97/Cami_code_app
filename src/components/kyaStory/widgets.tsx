@@ -25,6 +25,7 @@ import {
 } from "@/lib/storyChallenges";
 import { learn, predict, TEST_FOODS, TRAINING_FOODS, UNTRAINED, type Example, type Food } from "@/lib/sweetNeuron";
 import { MiniBot } from "./MiniBot";
+import { GenderChoice } from "../GenderChoice";
 import { sfx } from "@/lib/sfx";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -497,6 +498,8 @@ export const NeuronScene = ({ api }: { api: StoryApi }) => (
 export function NameWidget({ api }: { api: StoryApi }) {
   const storeName = useAppStore((s) => s.name);
   const setName = useAppStore((s) => s.setName);
+  const gender = useAppStore((s) => s.gender);
+  const setGender = useAppStore((s) => s.setGender);
   const [editing, setEditing] = useState(!storeName);
   const [draft, setDraft] = useState(storeName ?? "");
 
@@ -516,6 +519,19 @@ export function NameWidget({ api }: { api: StoryApi }) {
           <div className="py-5 text-[34px] font-display font-bold" style={{ color: "var(--ink)" }}>{storeName}</div>
         </motion.div>
         <button className="btn-ghost btn-sm mt-4" onClick={() => setEditing(true)}>Ce n&apos;est pas moi</button>
+        {/* the welcome dialog is not shown on the story: ask « prêt » or « prête » here too */}
+        <div className="mt-5 border-t pt-4" style={{ borderColor: "var(--line)" }}>
+          <p className="text-[13.5px] mb-2" style={{ color: "var(--ink-soft)" }}>Et quand je te parle, je dis plutôt…</p>
+          <div className="flex justify-center">
+            <GenderChoice
+              value={gender}
+              onChange={(g) => {
+                setGender(g);
+                sfx.tap();
+              }}
+            />
+          </div>
+        </div>
       </Panel>
     );
   }
