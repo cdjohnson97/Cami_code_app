@@ -536,17 +536,46 @@ QR, bouton Retirer avec annulation). Les deux changements côté serveur (refus 
   toutes les 6 à 11 s, geste spontané (applaudir, bras croisés, salut, saut) si l'humeur est calme,
   désactivé en mouvement réduit. La fenêtre « Partie terminée » applaudit. Le nom s'écrit
   **KyaCode** (avec un y), la mascotte **Kya**.
-- **Scène de l'accueil (`KyaStage.tsx`, 2026-12-09)** : Kya (toile 3D de 104 px) marche sur toute
-  la largeur de la colonne ; c'est le conteneur qui se déplace (valeur `x` de Framer Motion), le
-  modèle 3D reçoit `walking`, `facing` (-1/0/1 : corps tourné dans le sens de la marche) et
-  `wander={false}` (pas de promenade interne). Elle commence **debout sur le mot** (valeur `y`) et
-  s'y promène à petits pas ; au bout de 20 s (`PERCH_MS`), elle saute à terre et joue : pour chaque
-  lettre de « KyaCode », elle la tire (humeur `lift`, bras levés), **l'emporte au-dessus de sa tête
-  pour une petite promenade**, la fait tourner, revient et la remet. Une fois sur trois, elle remet une
-  lettre dans la case voisine, puis corrige. Ensuite elle remonte sur le mot jusqu'à la partie
-  suivante. Les lettres restent du vrai texte (`[data-letter]`, animées par `useAnimate`). Mouvement
-  réduit : elle reste debout sur le mot, rien ne bouge. Design :
-  `docs/superpowers/specs/2026-12-09-kya-stage-design.md`.
+- **Scène de l'accueil (`KyaStage.tsx`, refaite le 2026-12-10)** : remplace la version du 2026-12-09
+  (Kya sur le mot qui emportait les lettres), à la demande de l'utilisateur. Design :
+  `docs/superpowers/specs/2026-12-10-kya-cache-cache-design.md`.
+  1. **Intro, une fois par visite** (`sessionStorage` `cami_home_intro_shown`) : un terminal à la
+     place du mot, Kya (humeur `coding`) tape `print("KyaCode")`, Entrée, puis chaque lettre de la
+     sortie s'envole vers sa place dans le grand mot. Le terminal garde toute sa largeur dès le
+     départ (le reste de la ligne est invisible), il passe **sous** Kya et sous les lettres. Kya
+     grimpe ensuite sur le mot (aux visites suivantes, elle y commence).
+  2. **Promenade sur les lettres** (`perch`, ~8 s la première fois, 15 s ensuite) : petits pas, un
+     geste de temps en temps. Demandé par l'utilisateur : Kya ne doit pas rester immobile.
+  3. **Cache-cache** : depuis le mot, Kya saute et se cache derrière.
+     « Derrière » = un `clip-path` sur la couche de Kya, coupé au haut des capitales (`CAP_TOP`,
+     réglé pour Fraunces) ; elle dépasse de `PEEK_ANTENNA` puis `PEEK_EYES` px derrière K, C ou d,
+     et au plus tard à la 3e cachette le « o » devient son visage (`KyaFace`, SVG). Toucher (ou
+     Entrée/Espace : les lettres deviennent des boutons pendant le jeu) la bonne lettre la trouve ;
+     la cachette qu'elle vient de quitter compte encore 600 ms (`GRACE_MS`). Sinon « Raté ! ». Au bout
+     de 15 s elle ressort seule (« Coucou ! »), puis remonte sur le mot (retour au point 2).
+  Les lettres sautillent au survol (`whileHover`). Mouvement réduit : ni intro ni jeu. Vérifié dans
+  Chromium (ordinateur et 390 px), y compris en build de production. En `next dev`, une erreur
+  « Router action dispatched before initialization » peut apparaître au chargement : elle vient du
+  rechargement à chaud (`hmrRefresh`), pas de la scène, et n'existe pas en production.
+
+## L'histoire de Kya comme point de départ (2026-12-10)
+
+Un visiteur **tout neuf** (rien sur l'appareil : prénom jamais demandé, aucun exercice, histoire
+jamais ouverte — `isNewcomer`, `lib/landing.ts`) qui ouvre `/` arrive directement sur `/kya` :
+`AppShell` remplace l'URL dans le `.finally()` du rehydrate (pas d'entrée d'historique en plus), et
+la fenêtre « Bienvenue » n'est pas affichée sur l'histoire, qui demande le prénom elle-même.
+L'histoire est **vue dès qu'elle est ouverte** (`kyaStorySeen`, marqué au montage de
+`KyaStoryPage`), même quittée au milieu : décision de l'utilisateur. `kyaStorySeen` reste sur
+l'appareil (hors `AppState`, comme `sidebarCollapsed`) et `resetProgress` le remet à `false`
+(déconnexion sur un ordinateur partagé : l'élève suivant revoit l'histoire). À ne pas confondre avec
+`storySeen` d'`AppState`, qui concerne les histoires des chapitres. Les liens directs ne sont jamais
+redirigés. La session n'est connue qu'après l'hydratation (`CloudSync` monte à ce moment-là) : si
+elle révèle un compte connecté, `AppShell` renvoie à l'accueil (l'écran de lancement couvre ce
+moment). Fin de l'histoire : « Commencer le chapitre 1 » (ou « Reprendre »), « 🔐 Se connecter »
+si les comptes sont activés et qu'on n'est pas connecté (sinon la carte), « Aller à l'accueil ».
+Vérifié dans Chromium (session simulée dans le navigateur pour le cas connecté).
+Piège : `gap-x-4` n'était pas généré dans le CSS de cette page (valeur calculée `normal`) ;
+`gap-3` l'est.
 
 ## Mise en page mobile
 

@@ -26,6 +26,8 @@ import {
 import { learn, predict, TEST_FOODS, TRAINING_FOODS, UNTRAINED, type Example, type Food } from "@/lib/sweetNeuron";
 import { MiniBot } from "./MiniBot";
 import { sfx } from "@/lib/sfx";
+import { cloudEnabled } from "@/lib/cloud/config";
+import { useAuthStore } from "@/store/useAuthStore";
 import type { StoryApi } from "./types";
 
 // ---- Shared bits ------------------------------------------------------------------------------
@@ -1566,6 +1568,9 @@ const LEVELS = [
 export function FinaleWidget({ api }: { api: StoryApi }) {
   const completed = useAppStore((s) => s.completed);
   const goTo = useAppStore((s) => s.goTo);
+  const user = useAuthStore((s) => s.user);
+  const authLoading = useAuthStore((s) => s.authLoading);
+  const showSignIn = cloudEnabled && !authLoading && !user;
   const started = Object.keys(completed).length > 0;
   const reduced = api.ctx.reduced;
   const ai = api.ctx.aiName || "ton intelligence artificielle";
@@ -1711,13 +1716,29 @@ export function FinaleWidget({ api }: { api: StoryApi }) {
           animate={reduced ? {} : { scale: [1, 1.05, 1] }}
           transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
         >
-          {started ? "Reprendre mon histoire →" : `Vivre mon histoire →`}
+          {started ? "Reprendre mon histoire →" : "Commencer le chapitre 1 →"}
         </motion.button>
-        <button className="btn-ghost" onClick={() => goTo("carte")}>🗺️ Voir la carte du voyage</button>
+        {showSignIn ? (
+          <button className="btn-ghost" onClick={() => window.location.assign("/login")}>
+            🔐 Se connecter
+          </button>
+        ) : (
+          <button className="btn-ghost" onClick={() => goTo("carte")}>🗺️ Voir la carte du voyage</button>
+        )}
       </div>
-      <button className="text-[13px] underline" style={{ color: "var(--ink-faint)" }} onClick={api.restart}>
-        Revoir l&apos;histoire depuis le début
-      </button>
+      {showSignIn && (
+        <p className="text-[13px] text-center" style={{ color: "var(--ink-soft)" }}>
+          Avec un compte, ta progression te suit sur tous tes appareils.
+        </p>
+      )}
+      <div className="flex flex-wrap justify-center gap-3">
+        <button className="text-[13px] underline" style={{ color: "var(--ink-faint)" }} onClick={() => goTo("home")}>
+          Aller à l&apos;accueil
+        </button>
+        <button className="text-[13px] underline" style={{ color: "var(--ink-faint)" }} onClick={api.restart}>
+          Revoir l&apos;histoire depuis le début
+        </button>
+      </div>
     </Panel>
   );
 }

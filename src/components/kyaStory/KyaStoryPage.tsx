@@ -67,6 +67,11 @@ export function KyaStoryPage() {
   const goTo = useAppStore((s) => s.goTo);
   const soundOn = useAppStore((s) => s.soundOn);
   const setSoundOn = useAppStore((s) => s.setSoundOn);
+  const markKyaStorySeen = useAppStore((s) => s.markKyaStorySeen);
+  // opened = seen, even if left half-way: next time the app opens on the home page (lib/landing.ts)
+  useEffect(() => {
+    markKyaStorySeen();
+  }, [markKyaStorySeen]);
   const wide = useWide();
   useEffect(() => setSoundEnabled(soundOn), [soundOn]);
 
