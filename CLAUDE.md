@@ -642,6 +642,19 @@ aussi accessible par le bouton 🔊 de l'histoire. Le reste de l'app ne joue enc
 neurones dessinés dans **un seul `<canvas>`** (dessin fixe une fois, influx à 30 i/s). Une première
 version en SVG/SMIL (~120 tracés animés + flous plein écran) **gelait la page** : n'y reviens pas.
 Dans l'histoire, on écrit « intelligence artificielle » en entier, jamais « IA ».
+**Téléphone (2026-12-10)** : l'activité de chaque scène est **sous** Kya, donc écrire du code la
+faisait sortir de l'écran (signalé par l'utilisateur : on ne voyait plus ses réponses ni ses
+expressions). `KyaDock.tsx` : quand le bloc Kya + bulle est aux deux tiers hors de l'écran
+(`IntersectionObserver`, largeur < 768 px seulement), une petite Kya **SVG** (jamais une 2e
+`Canvas` 3D) glisse depuis le bas, au-dessus de la barre « Suivant », avec la même réplique (tapée),
+la même humeur, ce qu'affiche le programme (`AFFICHER`) et ses sauts (`hopTick`, incrémenté par
+`hop()`). Elle redescend quand on remonte. Clavier ouvert : elle se place au-dessus
+(`useKeyboardInset`, via `visualViewport`), et `scroll-padding-bottom` évite que le champ en cours de
+frappe passe dessous. Scène des classes : au lancement d'un programme des robots, la page remonte
+doucement vers le podium, puis redescend au code à la fin. Toucher la bulle = `hurry`, comme la
+grande. Testé en émulation (390×844, 360×640, ordinateur) ; **pas** avec un vrai clavier de
+téléphone. Le texte de Kya existe en double sur téléphone (bulle + petite Kya, `aria-hidden`) :
+dans un test, cible `main` (`page.locator("main").getByText(…)`).
 Piège rencontré : une animation Framer Motion en ressort (`type: "spring"`) avec **plus de deux
 valeurs** (`y: [0, -18, 0]`) lève une erreur qui **bloque toutes les animations de sortie** de la
 page ; donner une transition `tween` à cette valeur. Design :

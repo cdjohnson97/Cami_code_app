@@ -10,6 +10,8 @@ import { AppLink } from "../AppLink";
 import { Backdrop } from "./Backdrop";
 import { SCENES } from "./scenes";
 import { MiniBot } from "./MiniBot";
+import { Typewriter } from "./Typewriter";
+import { DOCK_SPACE, FOOTER_SPACE, KyaDock, useKeyboardInset } from "./KyaDock";
 import type { Friend, Line, StoryApi, StoryCtx } from "./types";
 import type { Act, Step } from "@/lib/storyScripts";
 import type { Beat } from "@/lib/storyChallenges";
@@ -23,7 +25,6 @@ import { setSoundEnabled, sfx } from "@/lib/sfx";
  * Design: docs/superpowers/specs/2026-12-09-histoire-de-kya-design.md.
  */
 
-const TYPE_MS = 24;
 /** Reading time left after a line is fully typed, before the next one starts. */
 const holdFor = (text: string) => 900 + text.length * 30;
 
@@ -34,31 +35,6 @@ const subscribeWide = (cb: () => void) => {
   return () => mq.removeEventListener("change", cb);
 };
 const useWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => true);
-
-/** Types `text` out; calls onDone once it is all shown (straight away when `instant`). */
-function Typewriter({ text, instant, onDone }: { text: string; instant: boolean; onDone: () => void }) {
-  const chars = Array.from(text); // code points, so an emoji is never cut in half
-  const [n, setN] = useState(0);
-  const doneRef = useRef(onDone);
-  useEffect(() => {
-    doneRef.current = onDone;
-  });
-  const finished = instant || n >= chars.length;
-  useEffect(() => {
-    if (finished) {
-      const id = window.setTimeout(() => doneRef.current(), 0);
-      return () => window.clearTimeout(id);
-    }
-    const id = window.setInterval(() => setN((k) => k + 1), TYPE_MS);
-    return () => window.clearInterval(id);
-  }, [finished]);
-  return (
-    <>
-      {finished ? text : chars.slice(0, n).join("")}
-      {!finished && <span className="inline-block w-[2px] h-[1em] align-[-0.12em] ml-0.5 animate-pulse" style={{ background: "currentColor" }} />}
-    </>
-  );
-}
 
 export function KyaStoryPage() {
   const reduced = !!useReducedMotion();
@@ -95,6 +71,28 @@ export function KyaStoryPage() {
   const [confetti, setConfetti] = useState(0);
   const [waking, setWaking] = useState(false);
   const [kyaScope, animateKya] = useAnimate<HTMLDivElement>();
+  // phone: when Kya and what she says are scrolled mostly out of sight (writing code under
+  // her: once a third of the block is gone, her face is), a little Kya
+  // slides up from the bottom and keeps talking (KyaDock)
+  const captionRef = useRef<HTMLDivElement>(null);
+  const [captionOut, setCaptionOut] = useState(false);
+  const captionOutRef = useRef(false);
+  const [hopTick, setHopTick] = useState(0);
+  const keyboard = useKeyboardInset();
+  useEffect(() => {
+    const el = captionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        const out = e.intersectionRatio < 0.66;
+        captionOutRef.current = out;
+        setCaptionOut(out);
+      },
+      { threshold: [0, 0.33, 0.66, 1] },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const hold = useRef<number | null>(null);
   const timers = useRef(new Set<number>());
 
@@ -244,6 +242,7 @@ export function KyaStoryPage() {
 
   async function hop() {
     if (reduced || !kyaScope.current) return;
+    setHopTick((k) => k + 1);
     await animateKya(kyaScope.current, { y: [0, -54, 0], scaleY: [1, 1.05, 1] }, { duration: 0.48, ease: "easeOut" });
   }
 
@@ -371,6 +370,14 @@ export function KyaStoryPage() {
     if (busy.current) return;
     setPerforming(true);
     clearHold();
+    // the robots are the show, up on the podium: on a phone, bring them into view, and take the
+    // reader back to their code afterwards (where the little Kya gives the verdict)
+    let backTo: number | null = null;
+    if (!wide && captionOutRef.current && kyaScope.current) {
+      backTo = window.scrollY;
+      kyaScope.current.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      await pause(reduced ? 0 : 650);
+    }
     const team = crew.filter((f) => f.state === "here").length;
     for (const beat of beats) {
       const acts: Record<string, Act> = {};
@@ -395,6 +402,10 @@ export function KyaStoryPage() {
     }
     setCrewAct((c) => ({ acts: {}, says: {}, key: c.key + 1 }));
     setMood("happy");
+    if (backTo !== null) {
+      await pause(reduced ? 0 : 500);
+      window.scrollTo({ top: backTo, behavior: reduced ? "auto" : "smooth" });
+    }
     setPerforming(false);
   }
   const pause = (ms: number) => new Promise<void>((r) => later(r, ms));
@@ -457,6 +468,16 @@ export function KyaStoryPage() {
   const secretIdx = SCENES.findIndex((s) => s.id === "secret");
   const podium = scene.id === "classes";
   const talking = !!line && !line.narrator && !lineDone && !leaving;
+  const docked = !wide && sceneIdx > 0 && !leaving && captionOut && !!line;
+  // the dock covers the bottom of the page: what the browser scrolls into view (the field being
+  // typed in) stops above it
+  useEffect(() => {
+    const html = document.documentElement;
+    html.style.scrollPaddingBottom = docked ? `${DOCK_SPACE + (keyboard > 0 ? 0 : FOOTER_SPACE)}px` : "";
+    return () => {
+      html.style.scrollPaddingBottom = "";
+    };
+  }, [docked, keyboard]);
   const botMode = (f: Friend) => {
     const a = crewAct.acts[f.name];
     return f.state === "walking" || walk.on || a === "marcher"
@@ -584,8 +605,8 @@ export function KyaStoryPage() {
       </header>
 
       {/* the stage: Kya + what she says, and the scene's interactive part */}
-      <main className="relative z-10 flex-1 flex flex-col md:flex-row items-center justify-center gap-6 md:gap-10 px-4 md:px-8 pt-6 pb-28 max-w-[1220px] w-full mx-auto">
-        <motion.div layout={!reduced} transition={{ type: "spring", stiffness: 140, damping: 22 }} className="flex flex-col items-center text-center shrink-0 w-full md:w-[360px] lg:w-[400px]">
+      <main className="relative z-10 flex-1 flex flex-col md:flex-row items-center justify-center gap-6 md:gap-10 px-4 md:px-8 pt-6 pb-48 md:pb-28 max-w-[1220px] w-full mx-auto">
+        <motion.div ref={captionRef} layout={!reduced} transition={{ type: "spring", stiffness: 140, damping: 22 }} className="flex flex-col items-center text-center shrink-0 w-full md:w-[360px] lg:w-[400px]">
           <AnimatePresence mode="wait">
             {scene.chip && (
               <motion.span
@@ -769,6 +790,23 @@ export function KyaStoryPage() {
           </>
         )}
       </footer>
+
+      <KyaDock
+        show={docked}
+        mood={mood}
+        text={line?.text}
+        narrator={line?.narrator}
+        lineKey={lineKey}
+        typed={lineDone || instant}
+        shout={bubble}
+        hopTick={hopTick}
+        facing={walk.facing}
+        dark={dark}
+        accent={scene.color}
+        keyboard={keyboard}
+        reduced={reduced}
+        onTap={hurry}
+      />
 
       <Confetti token={confetti} />
     </div>
