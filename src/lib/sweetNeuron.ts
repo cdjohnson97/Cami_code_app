@@ -17,14 +17,14 @@ export const TRAINING_FOODS: Food[] = [
   { emoji: "🍯", name: "le miel", sugar: 0.95, sweet: true },
   { emoji: "🍋", name: "le citron", sugar: 0.15, sweet: false },
   { emoji: "🍌", name: "la banane", sugar: 0.65, sweet: true },
-  { emoji: "🥒", name: "le concombre", sugar: 0.08, sweet: false },
+  { emoji: "🌶️", name: "le piment", sugar: 0.08, sweet: false },
 ];
 
 /** Kya guesses these by herself once trained. */
 export const TEST_FOODS: Food[] = [
-  { emoji: "🍉", name: "la pastèque", sugar: 0.6, sweet: true },
-  { emoji: "🧅", name: "l'oignon", sugar: 0.2, sweet: false },
-  { emoji: "🍇", name: "le raisin", sugar: 0.72, sweet: true },
+  { emoji: "🥭", name: "la mangue", sugar: 0.7, sweet: true },
+  { emoji: "🍠", name: "le manioc", sugar: 0.2, sweet: false },
+  { emoji: "🍍", name: "l'ananas", sugar: 0.62, sweet: true },
 ];
 
 export type Example = { sugar: number; sweet: boolean };

@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { AppState, Badge } from "@/lib/types";
+import { DEFAULT_LOOK, withSwatch, type KyaLook } from "@/lib/kyaLook";
 import { chapterJustFinished, evaluateBadges } from "@/lib/progress";
 import { HOME, pathFor, routeForTarget, sameRoute, type Route } from "@/lib/routes";
 
@@ -43,6 +44,9 @@ type Store = AppState & {
   markStorySeen: (chapterId: string) => void;
   setTheme: (theme: AppState["theme"]) => void;
   setSoundOn: (v: boolean) => void;
+  setKyaLook: (look: KyaLook) => void;
+  addKyaSwatch: (hex: string) => void;
+  removeKyaSwatch: (hex: string) => void;
   setSandboxCode: (lang: string, code: string) => void;
   setSandboxLang: (lang: AppState["sandboxLang"]) => void;
   recordVisit: () => void;
@@ -73,6 +77,8 @@ const initialAppState: AppState = {
   sandboxCode: {},
   sandboxLang: "pseudo",
   soundOn: true,
+  kyaLook: DEFAULT_LOOK,
+  kyaSwatches: [],
   completionDate: null,
   classId: null,
 };
@@ -216,6 +222,9 @@ export const useAppStore = create<Store>()(
 
       setTheme: (theme) => set({ theme }),
       setSoundOn: (v) => set({ soundOn: v }),
+      setKyaLook: (look) => set({ kyaLook: look }),
+      addKyaSwatch: (hex) => set((s) => ({ kyaSwatches: withSwatch(s.kyaSwatches ?? [], hex) })),
+      removeKyaSwatch: (hex) => set((s) => ({ kyaSwatches: (s.kyaSwatches ?? []).filter((c) => c.toUpperCase() !== hex.toUpperCase()) })),
 
       setSandboxCode: (lang, code) => set((s) => ({ sandboxCode: { ...s.sandboxCode, [lang]: code } })),
       setSandboxLang: (lang) => set({ sandboxLang: lang }),

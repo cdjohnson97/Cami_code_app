@@ -11,7 +11,7 @@ import type { MascotMood } from "./types";
 import type { Act, Step } from "./storyScripts";
 
 export type Say = { text: string; mood: MascotMood };
-/** One row of a test table (« Léo · 110 cm → attend ✓ »). */
+/** One row of a test table (« Exaucé · 110 cm → attend ✓ »). */
 export type Check = { label: string; detail: string; ok: boolean };
 export type ChatMsg = { from: "you" | "bot"; text: string };
 /** One thing a robot does on stage. */
@@ -101,10 +101,10 @@ const testValues = (out: string[], sep: " " | "|") => out.filter((l) => l.starts
 // ---- 1. Le grand huit (variables + SI … ET …) ---------------------------------------------------
 
 const RIDERS = [
-  { nom: "Léo", taille: 110, age: 9, rides: false, why: "Léo ne mesure que 110 cm ! Le grand huit, c'est 120 cm minimum : il ne doit pas monter. 😱" },
-  { nom: "Awa", taille: 135, age: 10, rides: true, why: "Awa mesure 135 cm et a 10 ans : elle coche toutes les cases… et elle reste en bas ? 😢" },
-  { nom: "Max", taille: 120, age: 8, rides: true, why: "Max mesure pile 120 cm et a pile 8 ans : il a le droit de monter ! Regarde bien : > ou >= ?" },
-  { nom: "Lina", taille: 140, age: 6, rides: false, why: "Lina est grande, mais elle n'a que 6 ans : il faut aussi avoir 8 ans. Ajoute une deuxième condition avec ET !" },
+  { nom: "Exaucé", taille: 110, age: 9, rides: false, why: "Exaucé ne mesure que 110 cm ! Le grand huit, c'est 120 cm minimum : il ne doit pas monter. 😱" },
+  { nom: "Grâce", taille: 135, age: 10, rides: true, why: "Grâce mesure 135 cm et a 10 ans : elle coche toutes les cases… et elle reste en bas ? 😢" },
+  { nom: "Junior", taille: 120, age: 8, rides: true, why: "Junior mesure pile 120 cm et a pile 8 ans : il a le droit de monter ! Regarde bien : > ou >= ?" },
+  { nom: "Merveille", taille: 140, age: 6, rides: false, why: "Merveille est grande, mais elle n'a que 6 ans : il faut aussi avoir 8 ans. Ajoute une deuxième condition avec ET !" },
 ];
 
 export const GRAND8: Challenge = {
@@ -118,7 +118,7 @@ export const GRAND8: Challenge = {
   hint: "Deux conditions à la fois : taille >= 120 ET age >= 8. Et « au moins 120 », c'est >= : 120 compris !",
   solution: `SI taille >= 120 ET age >= 8 ALORS${NL}    monter()${NL}SINON${NL}    attendre()${NL}FINSI`,
   intro: [
-    { text: "À la fête foraine, mes amis veulent tous faire le grand huit ! 🎢", mood: "celebrate" },
+    { text: "Fête du 15 août à Brazzaville : mes amis veulent tous faire le grand huit ! 🎢", mood: "celebrate" },
     { text: "taille et age sont des variables : leur valeur change pour chaque ami. Ton programme décide qui monte.", mood: "idea" },
   ],
   visual: "rows",
@@ -204,14 +204,14 @@ export const ESCALIER: Challenge = {
   id: "escalier",
   emoji: "🪜",
   title: "L'escalier",
-  goal: `La tour a ${STAIRS} marches. Fais-moi monter jusqu'en haut avec TANT QUE, sans tomber dans le vide !`,
+  goal: `Il reste ${STAIRS} marches jusqu'au toit de la tour. Fais-moi monter jusqu'en haut avec TANT QUE, sans tomber dans le vide !`,
   lang: "pseudo",
   file: "escalier.algo",
   starter: `marche = 0${NL}TANT QUE marche < ${STAIRS}${NL}    monter()${NL}FINTANTQUE`,
   hint: "La boucle répète tant que marche < 6. Mais si marche ne change jamais… elle ne s'arrête jamais ! Ajoute marche = marche + 1.",
   solution: `marche = 0${NL}TANT QUE marche < ${STAIRS}${NL}    monter()${NL}    marche = marche + 1${NL}FINTANTQUE`,
   intro: [
-    { text: "Du haut de cette tour, on voit toute la ville ! 🏙️", mood: "curious" },
+    { text: "Du haut de la tour Nabemba, on voit tout Brazzaville et le fleuve Congo ! 🏙️", mood: "curious" },
     { text: "Lance le programme… je crois qu'il y a un piège. 😬", mood: "think" },
   ],
   visual: "stairs",
@@ -233,7 +233,7 @@ export const ESCALIER: Challenge = {
       ok: true,
       steps,
       say: [
-        { text: "Tout en haut ! 🏁 Quelle vue !", mood: "victory" },
+        { text: "Tout en haut ! 🏁 Quelle vue sur le fleuve !", mood: "victory" },
         { text: "TANT QUE répète tant que la condition est vraie, et marche = marche + 1 la rend fausse au bon moment.", mood: "idea" },
       ],
     };
@@ -243,25 +243,25 @@ export const ESCALIER: Challenge = {
 // ---- 4. Le guichet (une FONCTION, testée sur plusieurs visiteurs) --------------------------------
 
 const VISITORS = [
-  { nom: "Lou", age: 8, prix: 5 },
-  { nom: "Tom", age: 12, prix: 10 },
-  { nom: "Sam", age: 30, prix: 10 },
-  { nom: "Papi Jo", age: 70, prix: 0 },
-  { nom: "Mamie Rose", age: 65, prix: 0 },
+  { nom: "Bénie", age: 8, prix: 500 },
+  { nom: "Destin", age: 12, prix: 1000 },
+  { nom: "Tonton Serge", age: 30, prix: 1000 },
+  { nom: "Papa Mabiala", age: 70, prix: 0 },
+  { nom: "Maman Albertine", age: 65, prix: 0 },
 ];
 
 export const GUICHET: Challenge = {
   id: "guichet",
   emoji: "🎟️",
   title: "Le guichet",
-  goal: "Tarifs du parc : moins de 12 ans → 5 €, 65 ans et plus → gratuit (0), sinon 10 €. Complète la fonction prix(age).",
+  goal: "Tarifs du zoo de Brazzaville : moins de 12 ans → 500 FCFA, 65 ans et plus → gratuit (0), sinon 1000 FCFA. Complète la fonction prix(age).",
   lang: "pseudo",
   file: "guichet.algo",
-  starter: `FONCTION prix(age)${NL}    SI age < 12 ALORS${NL}        RETOURNER 5${NL}    FINSI${NL}    RETOURNER 10${NL}FINFONCTION`,
+  starter: `FONCTION prix(age)${NL}    SI age < 12 ALORS${NL}        RETOURNER 500${NL}    FINSI${NL}    RETOURNER 1000${NL}FINFONCTION`,
   hint: "Ajoute un cas : SINON SI age >= 65 ALORS RETOURNER 0.",
-  solution: `FONCTION prix(age)${NL}    SI age < 12 ALORS${NL}        RETOURNER 5${NL}    SINON SI age >= 65 ALORS${NL}        RETOURNER 0${NL}    FINSI${NL}    RETOURNER 10${NL}FINFONCTION`,
+  solution: `FONCTION prix(age)${NL}    SI age < 12 ALORS${NL}        RETOURNER 500${NL}    SINON SI age >= 65 ALORS${NL}        RETOURNER 0${NL}    FINSI${NL}    RETOURNER 1000${NL}FINFONCTION`,
   intro: [
-    { text: "Je tiens le guichet du parc ! 🎟️ Cinq visiteurs attendent.", mood: "happy" },
+    { text: "Je tiens le guichet du zoo de Brazzaville ! 🎟️ Cinq visiteurs attendent.", mood: "happy" },
     { text: "Une fonction, c'est une recette : on l'écrit une fois, et on l'utilise pour chacun.", mood: "idea" },
   ],
   visual: "rows",
@@ -273,7 +273,7 @@ export const GUICHET: Challenge = {
     }
     const got = testValues(r.out, " ");
     const none = (g: string | undefined) => g === undefined || g === "None" || g === "";
-    const checks = VISITORS.map((v, k) => ({ label: `${v.nom}, ${v.age} ans`, detail: none(got[k]) ? "rien ?" : `${got[k]} €`, ok: got[k] === String(v.prix) }));
+    const checks = VISITORS.map((v, k) => ({ label: `${v.nom}, ${v.age} ans`, detail: none(got[k]) ? "rien ?" : `${got[k]} FCFA`, ok: got[k] === String(v.prix) }));
     const k = checks.findIndex((c) => !c.ok);
     if (k < 0)
       return { ok: true, checks, say: [{ text: "Cinq visiteurs, une seule fonction, zéro erreur ! 🎟️", mood: "celebrate" }, { text: "Écrite une fois, utilisée cinq fois : c'est toute la force d'une fonction.", mood: "idea" }] };
@@ -281,13 +281,13 @@ export const GUICHET: Challenge = {
     const g = got[k];
     const text = none(g)
       ? `${v.nom} (${v.age} ans) arrive au guichet… et ta fonction ne RETOURNE rien ! Chaque chemin doit finir par RETOURNER.`
-      : v.nom === "Tom" && g === "5"
-        ? "Tom a 12 ans pile : ce n'est plus « moins de 12 ans », il paie 10 €."
-        : v.nom === "Papi Jo"
-          ? `Papi Jo a 70 ans : à partir de 65 ans, c'est gratuit ! Ta fonction lui fait payer ${g} €.`
-          : v.nom === "Mamie Rose"
-            ? "Mamie Rose a 65 ans pile : « 65 ans et plus », c'est gratuit ! Regarde bien : > ou >= ?"
-            : `${v.nom} a ${v.age} ans : il doit payer ${v.prix} €, ta fonction dit ${g} €.`;
+      : v.nom === "Destin" && g === "500"
+        ? "Destin a 12 ans pile : ce n'est plus « moins de 12 ans », il paie 1000 FCFA."
+        : v.nom === "Papa Mabiala"
+          ? `Papa Mabiala a 70 ans : à partir de 65 ans, c'est gratuit ! Ta fonction lui fait payer ${g} FCFA.`
+          : v.nom === "Maman Albertine"
+            ? "Maman Albertine a 65 ans pile : « 65 ans et plus », c'est gratuit ! Regarde bien : > ou >= ?"
+            : `${v.nom} a ${v.age} ans : il faut payer ${v.prix} FCFA, ta fonction dit ${g} FCFA.`;
     return { ok: false, checks, say: [{ text, mood: "think" }] };
   },
 };
@@ -295,6 +295,15 @@ export const GUICHET: Challenge = {
 // ---- 5. Le pique-nique (liste + boucle for, Python) ---------------------------------------------
 
 const ITEM_EMOJI: [RegExp, string][] = [
+  [/mangue/, "🥭"],
+  [/beignet/, "🍩"],
+  [/arachide|cacahu[eè]te/, "🥜"],
+  [/safou/, "🫐"],
+  [/ananas/, "🍍"],
+  [/poisson|maboke|maboké/, "🐟"],
+  [/poulet/, "🍗"],
+  [/manioc|chikwangue|foufou|fufu/, "🍠"],
+  [/papaye/, "🍈"],
   [/pomme/, "🍎"],
   [/sandwich/, "🥪"],
   [/chocolat/, "🍫"],
@@ -319,11 +328,11 @@ export const PIQUENIQUE: Challenge = {
   goal: "Ajoute de l'eau au panier, puis range TOUT le panier dans le sac avec une boucle for.",
   lang: "python",
   file: "piquenique.py",
-  starter: `panier = ["pomme", "sandwich"]${NL}panier.append("chocolat")${NL}ranger(panier[0])`,
+  starter: `panier = ["mangue", "beignets"]${NL}panier.append("arachides")${NL}ranger(panier[0])`,
   hint: "panier.append(\"eau\") ajoute l'eau. Puis : for objet in panier: et, décalé en dessous, ranger(objet).",
-  solution: `panier = ["pomme", "sandwich"]${NL}panier.append("chocolat")${NL}panier.append("eau")${NL}for objet in panier:${NL}    ranger(objet)`,
+  solution: `panier = ["mangue", "beignets"]${NL}panier.append("arachides")${NL}panier.append("eau")${NL}for objet in panier:${NL}    ranger(objet)`,
   intro: [
-    { text: "Pique-nique au parc ! 🧺 Une liste Python, c'est parfait pour un panier.", mood: "happy" },
+    { text: "Pique-nique aux rapides du Djoué ! 🧺 Une liste Python, c'est parfait pour un panier.", mood: "happy" },
     { text: "Mais je n'ai rangé qu'une seule chose dans le sac… et il manque quelque chose d'important !", mood: "think" },
   ],
   visual: "bag",
@@ -340,7 +349,7 @@ export const PIQUENIQUE: Challenge = {
     }
     const panier = r.out.slice(end + 1).filter((l) => l.startsWith("@panier|")).map((l) => l.slice(8));
     const no = (text: string, mood: MascotMood = "think"): Verdict => ({ ok: false, steps, bag, say: [{ text, mood }] });
-    if (!panier.length) return no("Ton panier est vide ! Mets des choses dedans : panier = [\"pomme\", …]", "curious");
+    if (!panier.length) return no("Ton panier est vide ! Mets des choses dedans : panier = [\"mangue\", …]", "curious");
     if (!panier.some((x) => /eau/i.test(x))) return no("Sans eau, on va mourir de soif au soleil ! 🥵 Ajoute-la : panier.append(\"eau\").", "crossed");
     if (!bag.length) return no("Le sac est vide ! Appelle ranger(...) pour mettre les objets dedans.", "curious");
     const left = [...bag];
@@ -359,14 +368,14 @@ export const PIQUENIQUE: Challenge = {
           : `Il reste ${missing.join(", ")} dans le panier ! Plutôt qu'une ligne par objet, une boucle range tout : for objet in panier:`,
       );
     if (!loop) return no("Tout est rangé… mais à la main ! Avec 50 objets, tu écrirais 50 lignes ? Essaie for objet in panier:", "wink");
-    const choc = panier.filter((x) => /chocolat/i.test(x)).length;
+    const sweets = panier.filter((x) => /beignet/i.test(x)).length;
     return {
       ok: true,
       steps,
       bag,
       say: [
         { text: `Sac prêt : ${panier.join(", ")}. En route pour le pique-nique ! 🧺`, mood: "celebrate" },
-        choc >= 3 ? { text: `${choc} chocolats ?! 😂 Je vois que tu as tes priorités.`, mood: "wink" } : { text: "Une liste et une boucle for : le duo préféré des pythonistes. 🐍", mood: "happy" },
+        sweets >= 3 ? { text: `${sweets} paquets de beignets ?! 😂 Je vois que tu as tes priorités.`, mood: "wink" } : { text: "Une liste et une boucle for : le duo préféré des pythonistes. 🐍", mood: "happy" },
       ],
     };
   },
@@ -392,9 +401,9 @@ export const CHATBOT: Challenge = {
   goal: "Apprends-moi à répondre à « merci » et à raconter une blague. Garde mes autres réponses !",
   lang: "python",
   file: "chatbot.py",
-  starter: `def repondre(message):${NL}    message = message.lower()${NL}    if "bonjour" in message:${NL}        return "Bonjour ! Je suis Kya"${NL}    return "Je n'ai pas compris…"`,
+  starter: `def repondre(message):${NL}    message = message.lower()${NL}    if "bonjour" in message:${NL}        return "Mbote ! Je suis Kya"${NL}    return "Je n'ai pas compris…"`,
   hint: "Ajoute des elif avant le dernier return : elif \"blague\" in message: puis return \"…ta blague…\". Pareil pour \"merci\".",
-  solution: `def repondre(message):${NL}    message = message.lower()${NL}    if "bonjour" in message:${NL}        return "Bonjour ! Je suis Kya"${NL}    elif "blague" in message:${NL}        return "Pourquoi les robots n'ont jamais peur ? Ils ont des nerfs d'acier !"${NL}    elif "merci" in message:${NL}        return "Avec plaisir !"${NL}    return "Je n'ai pas compris…"`,
+  solution: `def repondre(message):${NL}    message = message.lower()${NL}    if "bonjour" in message:${NL}        return "Mbote ! Je suis Kya"${NL}    elif "blague" in message:${NL}        return "Pourquoi les robots n'ont jamais peur ? Ils ont des nerfs d'acier !"${NL}    elif "merci" in message:${NL}        return "Avec plaisir !"${NL}    return "Je n'ai pas compris…"`,
   intro: [
     { text: "Parler avec les humains, c'est mon rêve ! 💬 Voici mon tout premier cerveau à discussion.", mood: "happy" },
     { text: "Pour l'instant, je ne sais dire que bonjour… Apprends-moi à répondre !", mood: "curious" },

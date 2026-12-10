@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Lottie } from "lottie-react";
+import { Mascot } from "@/components/Mascot";
 import { useEffect, useState } from "react";
 import SweetAlert from "sweetalert2";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -24,8 +24,6 @@ type ClassRow = {
   members: { userId: string; role: string; name: string | null; email: string | null }[];
 };
 
-const LOTTIE_CLASS = "https://assets10.lottiefiles.com/packages/lf20_1cy2pSff.json";
-const LOTTIE_USERS = "https://assets9.lottiefiles.com/packages/lf20_JCAtExltfu.json";
 
 export default function AdminClassesPage() {
   const [users, setUsers] = useState<UserRow[]>([]);
@@ -220,7 +218,7 @@ export default function AdminClassesPage() {
     return (
       <Shell>
         <div className="flex flex-col items-center justify-center py-20">
-          <Lottie src={LOTTIE_CLASS} style={{ height: 120, width: 120 }} loop />
+          <Mascot mood="think" size={96} />
           <p className="mt-4 text-[14px]" style={{ color: "var(--ink-soft)" }}>Chargement…</p>
         </div>
       </Shell>
@@ -255,7 +253,7 @@ export default function AdminClassesPage() {
         className="mb-12"
       >
         <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: "var(--ink)" }}>
-          <Lottie src={LOTTIE_USERS} style={{ height: 20, width: 20 }} />
+          <span aria-hidden="true" style={{ fontSize: 17 }}>👥</span>
           Utilisateurs — rôles
         </h2>
         <p className="text-[13.5px] mb-4" style={{ color: "var(--ink-soft)" }}>
@@ -352,7 +350,7 @@ export default function AdminClassesPage() {
         className="mb-12"
       >
         <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: "var(--ink)" }}>
-          <Lottie src={LOTTIE_CLASS} style={{ height: 20, width: 20 }} />
+          <span aria-hidden="true" style={{ fontSize: 17 }}>🏫</span>
           Classes
         </h2>
         <p className="text-[13.5px] mb-4" style={{ color: "var(--ink-soft)" }}>

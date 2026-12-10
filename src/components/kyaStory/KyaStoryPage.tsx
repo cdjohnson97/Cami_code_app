@@ -74,21 +74,15 @@ export function KyaStoryPage() {
   // phone: when Kya and what she says are scrolled mostly out of sight (writing code under
   // her: once a third of the block is gone, her face is), Kya herself leaves the top of the page
   // and comes down to the bottom of the screen, smaller, and keeps talking there (KyaDock)
-  const captionRef = useRef<HTMLDivElement>(null);
+  // Watched: Kya's place at the top (its height never changes, even while she is down at the
+  // bottom). Less than half of it in view → she goes down; more → she comes back up.
+  const kyaSlot = useRef<HTMLDivElement>(null);
   const [captionOut, setCaptionOut] = useState(false);
-  const captionOutRef = useRef(false);
   const keyboard = useKeyboardInset();
   useEffect(() => {
-    const el = captionRef.current;
+    const el = kyaSlot.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        const out = e.intersectionRatio < 0.66;
-        captionOutRef.current = out;
-        setCaptionOut(out);
-      },
-      { threshold: [0, 0.33, 0.66, 1] },
-    );
+    const io = new IntersectionObserver(([e]) => setCaptionOut(e.intersectionRatio < 0.5), { threshold: [0, 0.25, 0.5, 0.75, 1] });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -368,16 +362,6 @@ export function KyaStoryPage() {
     if (busy.current) return;
     setPerforming(true);
     clearHold();
-    // the robots are the show, up on the podium: on a phone, bring them into view, and take the
-    // reader back to their code afterwards (where the little Kya gives the verdict)
-    let backTo: number | null = null;
-    // (her place, not Kya: while she's down at the bottom she is pinned to the screen)
-    if (!wide && captionOutRef.current && kyaSlot.current) {
-      backTo = window.scrollY;
-      kyaSlot.current.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-      // she climbs back to her place, then the show starts
-      await pause(reduced ? 0 : 1300);
-    }
     const team = crew.filter((f) => f.state === "here").length;
     for (const beat of beats) {
       const acts: Record<string, Act> = {};
@@ -402,10 +386,6 @@ export function KyaStoryPage() {
     }
     setCrewAct((c) => ({ acts: {}, says: {}, key: c.key + 1 }));
     setMood("happy");
-    if (backTo !== null) {
-      await pause(reduced ? 0 : 500);
-      window.scrollTo({ top: backTo, behavior: reduced ? "auto" : "smooth" });
-    }
     setPerforming(false);
   }
   const pause = (ms: number) => new Promise<void>((r) => later(r, ms));
@@ -474,26 +454,33 @@ export function KyaStoryPage() {
   // of the page (fixed, at the bottom, smaller; her place keeps its height so nothing jumps), then
   // animated from where she was to where she lands. Same element, same 3D canvas: she keeps every
   // movement (walking, hops, gestures, talking). And back up when her place is in view again.
-  const kyaSlot = useRef<HTMLDivElement>(null);
   const dockEl = useRef<HTMLDivElement>(null);
   const trip = useRef<AnimationPlaybackControls | null>(null);
   useEffect(() => () => trip.current?.stop(), []);
   const wasDocked = useRef(false);
   const bottomPx = dockBottom(keyboard);
+  // On the podium, her robot friends stand on each side of her (see crewSide) and come down with
+  // her: the left ones must stay on screen, and the little bubble starts after the right ones.
+  const team = podium ? crew.filter((f) => f.state !== "new").length : 0;
+  const teamLeft = Math.max(0, Math.floor(team / 2) * botSize + kyaSize * 0.2 - kyaSize / 2);
+  // (+8: the robots are a little wider than botSize; +24 for the bubble, which otherwise tucks its
+  // tail into the empty space beside Kya)
+  const teamRight = team ? kyaSize * 0.7 + Math.ceil(team / 2) * botSize + 8 + 24 / DOCK_SCALE : kyaSize;
+  const dockLeft = Math.round(DOCK_LEFT + teamLeft * DOCK_SCALE);
   useLayoutEffect(() => {
     const w = dockEl.current;
     const slot = kyaSlot.current;
     if (!w || !slot) return;
     if (docked === wasDocked.current) {
-      // already down: follow the keyboard opening or closing
-      if (docked) w.style.bottom = `${bottomPx}px`;
+      // already down: follow the keyboard opening or closing (and the team growing)
+      if (docked) Object.assign(w.style, { bottom: `${bottomPx}px`, left: `${dockLeft}px` });
       return;
     }
     wasDocked.current = docked;
     const from = w.getBoundingClientRect();
     if (docked) {
       slot.style.height = `${slot.offsetHeight}px`;
-      Object.assign(w.style, { position: "fixed", left: `${DOCK_LEFT}px`, bottom: `${bottomPx}px`, zIndex: "21", transformOrigin: "0% 100%", transition: "bottom 0.3s ease" });
+      Object.assign(w.style, { position: "fixed", left: `${dockLeft}px`, bottom: `${bottomPx}px`, zIndex: "21", transformOrigin: "0% 100%", transition: "bottom 0.3s ease, left 0.3s ease" });
     } else {
       Object.assign(w.style, { position: "", left: "", bottom: "", zIndex: "", transition: "" });
       slot.style.height = "";
@@ -516,16 +503,29 @@ export function KyaStoryPage() {
       { x: [dx, 0], y: [dy, 0], scale: [s0, end] },
       { type: "spring", duration: 1.05, bounce: 0.22 },
     );
-  }, [docked, bottomPx, reduced]);
+  }, [docked, bottomPx, dockLeft, reduced]);
   // the dock covers the bottom of the page: what the browser scrolls into view (the field being
   // typed in) stops above it
   useEffect(() => {
     const html = document.documentElement;
-    html.style.scrollPaddingBottom = docked ? `${DOCK_SPACE + (keyboard > 0 ? 0 : FOOTER_SPACE)}px` : "";
+    // no scroll anchoring: when the bubble at the top folds away, the browser would scroll back
+    // by as much to keep the code still, which brings Kya's place back into view, so she would
+    // climb back up, the bubble unfold, and so on. Without it, the code simply moves up.
+    html.style.overflowAnchor = "none";
+    const space = DOCK_SPACE + (keyboard > 0 ? 0 : FOOTER_SPACE);
+    html.style.scrollPaddingBottom = docked ? `${space}px` : "";
+    // the code being typed slides up above little Kya when she lands over it
+    const field = document.activeElement;
+    if (docked && field instanceof HTMLElement && field.matches("textarea, input")) {
+      const r = field.getBoundingClientRect();
+      const top = (window.visualViewport?.height ?? window.innerHeight) - space;
+      if (r.bottom > top && r.top > 80) window.scrollBy({ top: Math.min(r.bottom - top, r.top - 80), behavior: reduced ? "auto" : "smooth" });
+    }
     return () => {
       html.style.scrollPaddingBottom = "";
+      html.style.overflowAnchor = "";
     };
-  }, [docked, keyboard]);
+  }, [docked, keyboard, reduced]);
   const botMode = (f: Friend) => {
     const a = crewAct.acts[f.name];
     return f.state === "walking" || walk.on || a === "marcher"
@@ -551,6 +551,9 @@ export function KyaStoryPage() {
           <motion.div
             key={f.name}
             layoutId={`bot-${f.name}`}
+            // only re-measured when the team changes: the trip to the bottom of the screen moves
+            // the whole group, it must not send each robot flying on its own
+            layoutDependency={onPodium.length}
             transition={{ layout: { duration: reduced ? 0 : 1.15, ease: "easeInOut" } }}
             className="relative flex flex-col items-center -mx-0.5"
           >
@@ -654,7 +657,7 @@ export function KyaStoryPage() {
 
       {/* the stage: Kya + what she says, and the scene's interactive part */}
       <main className="relative z-10 flex-1 flex flex-col md:flex-row items-center justify-center gap-6 md:gap-10 px-4 md:px-8 pt-6 pb-48 md:pb-28 max-w-[1220px] w-full mx-auto">
-        <motion.div ref={captionRef} layout={!reduced && wide} transition={{ type: "spring", stiffness: 140, damping: 22 }} className="flex flex-col items-center text-center shrink-0 w-full md:w-[360px] lg:w-[400px]">
+        <motion.div layout={!reduced && wide} transition={{ type: "spring", stiffness: 140, damping: 22 }} className="flex flex-col items-center text-center shrink-0 w-full md:w-[360px] lg:w-[400px]">
           <AnimatePresence mode="wait">
             {scene.chip && (
               <motion.span
@@ -732,9 +735,9 @@ export function KyaStoryPage() {
                   </motion.span>
                 )}
               </AnimatePresence>
-              {/* the robots stay on their podium (out of sight) while Kya is down at the bottom */}
-              {podium && !docked && crewSide(0)}
-              {podium && !docked && crewSide(1)}
+              {/* her robot friends stand on each side of her: they come down with her too */}
+              {podium && crewSide(0)}
+              {podium && crewSide(1)}
             </div>
             </div>
             {/* the podium of the « classes » scene */}
@@ -759,12 +762,22 @@ export function KyaStoryPage() {
             </AnimatePresence>
           </div>
 
-          {/* what Kya says (hidden while she walks to the next scene) */}
+          {/* what Kya says (hidden while she walks to the next scene). On a phone, while she is
+              down at the bottom (with her own bubble there), it folds away so the code moves up,
+              and unfolds when she climbs back */}
+          <motion.div
+            initial={false}
+            // (the padding leaves room for the tail and the shadow, which overflow-hidden would cut)
+            animate={docked ? { height: 0, opacity: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0 } : { height: "auto", opacity: 1, paddingTop: 10, paddingBottom: 20, marginBottom: -20 }}
+            transition={reduced ? { duration: 0 } : { duration: 0.45, ease: [0.4, 0, 0.2, 1] }}
+            className="w-full max-w-[460px] overflow-hidden px-3 -mx-3 mt-0.5"
+            style={{ boxSizing: "content-box" }}
+          >
           <motion.div
             animate={{ opacity: leaving ? 0 : 1, y: leaving ? 10 : 0 }}
             transition={{ duration: leaving ? 0.25 : 0.4 }}
             onClick={hurry}
-            className="relative mt-3 w-full max-w-[460px] min-h-[96px] rounded-2xl px-5 py-4 text-left cursor-pointer"
+            className="relative w-full min-h-[96px] rounded-2xl px-5 py-4 text-left cursor-pointer"
             style={
               dark
                 ? { background: "rgba(10,34,56,0.55)", border: "1px solid rgba(234,243,252,0.18)" }
@@ -786,6 +799,7 @@ export function KyaStoryPage() {
             </p>
             <p className="sr-only" aria-live="polite">{line?.text}</p>
           </motion.div>
+          </motion.div>
         </motion.div>
 
         <AnimatePresence mode="wait">
@@ -804,6 +818,9 @@ export function KyaStoryPage() {
             </motion.div>
           )}
         </AnimatePresence>
+        {/* while the bubble at the top is folded, the page keeps its length: otherwise, at the end
+            of a short page, the browser scrolls back up and Kya climbs back up at once */}
+        <div aria-hidden="true" className="w-full shrink-0 md:hidden" style={{ height: docked ? 190 : 0 }} />
       </main>
 
       {/* bottom navigation, always in reach on a phone */}
@@ -849,7 +866,7 @@ export function KyaStoryPage() {
         narrator={line?.narrator}
         lineKey={lineKey}
         typed={lineDone || instant}
-        left={DOCK_LEFT + kyaSize * DOCK_SCALE}
+        left={dockLeft + teamRight * DOCK_SCALE}
         dark={dark}
         accent={scene.color}
         keyboard={keyboard}

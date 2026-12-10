@@ -7,6 +7,8 @@ import * as THREE from "three";
 import type { MascotMood } from "@/lib/types";
 import { useAppStore } from "@/store/useAppStore";
 import { useResolvedTheme } from "@/lib/theme";
+import { DEFAULT_LOOK, lookPalette, type KyaLook, type KyaPalette, type OutfitId } from "@/lib/kyaLook";
+import { OutfitBody, OutfitHead } from "./Outfit3D";
 
 export type Mascot3DProps = {
   mood: MascotMood;
@@ -24,47 +26,26 @@ export type Mascot3DProps = {
   wander?: boolean;
   /** Talking: hands follow the sentence (open palms, explaining, pointing), the mouth moves, the head nods. */
   talking?: boolean;
+  /** Colour and outfit to show instead of the saved ones (the workshop's preview). */
+  look?: KyaLook;
 };
 
-type Palette = {
-  body: string;
-  bodyShade: string;
-  /** White visor on the front of the head. */
-  face: string;
-  eye: string;
-  pupil: string;
-  accent: string;
-  cheek: string;
-};
+// Kya : corps bleu marine (#014F86, plus clair en sombre), visière blanche, antenne bleu ciel —
+// ou la couleur choisie dans l'atelier (lib/kyaLook.ts).
+type Palette = KyaPalette;
 
-// Kya : corps bleu marine (#014F86, plus clair en sombre), visière blanche, antenne bleu ciel.
-const LIGHT: Palette = {
-  body: "#014F86",
-  bodyShade: "#013A63",
-  face: "#FFFFFF",
-  eye: "#FFFFFF",
-  pupil: "#0B2540",
-  accent: "#7CC4F2",
-  cheek: "#BFE0F7",
-};
-
-const DARK: Palette = {
-  body: "#5AA8E0",
-  bodyShade: "#2D7DB8",
-  face: "#FFFFFF",
-  eye: "#FFFFFF",
-  pupil: "#0B2540",
-  accent: "#BFE0F7",
-  cheek: "#DCEAF6",
-};
+/** Outfits that cover the antenna. */
+const HATS: OutfitId[] = ["casquette", "foulard", "toque"];
 
 const damp = THREE.MathUtils.damp;
 const clamp = THREE.MathUtils.clamp;
 
-export default function Mascot3D({ mood, size, interactive, pokeKey, reduced, walking = false, facing = 0, wander = true, talking = false }: Mascot3DProps) {
+export default function Mascot3D({ mood, size, interactive, pokeKey, reduced, walking = false, facing = 0, wander = true, talking = false, look }: Mascot3DProps) {
   const theme = useAppStore((s) => s.theme);
+  const saved = useAppStore((s) => s.kyaLook);
   const resolved = useResolvedTheme(theme);
-  const palette = resolved === "dark" ? DARK : LIGHT;
+  const shown = look ?? saved ?? DEFAULT_LOOK;
+  const palette = useMemo(() => lookPalette(shown.color, resolved === "dark"), [shown.color, resolved]);
 
   // Freeze the render loop while the character is scrolled out of view: one RAF per
   // visible mascot is fine, but several offscreen canvases are pure battery drain.
@@ -100,7 +81,7 @@ export default function Mascot3D({ mood, size, interactive, pokeKey, reduced, wa
         <directionalLight position={[2.5, 4, 3.5]} intensity={2.1} />
         <directionalLight position={[-3, 1.5, 2]} intensity={0.85} color="#D6EBFF" />
         <pointLight position={[0, 0.4, 3]} intensity={0.7} />
-        <Kya mood={mood} interactive={interactive} pokeKey={pokeKey} reduced={reduced} walking={walking} facing={facing} wander={wander} talking={talking} palette={palette} />
+        <Kya mood={mood} interactive={interactive} pokeKey={pokeKey} reduced={reduced} walking={walking} facing={facing} wander={wander} talking={talking} palette={palette} outfit={shown.outfit} />
       </Canvas>
     </div>
   );
@@ -116,6 +97,7 @@ function Kya({
   wander = true,
   talking = false,
   palette,
+  outfit,
 }: {
   mood: MascotMood;
   interactive: boolean;
@@ -126,6 +108,7 @@ function Kya({
   wander?: boolean;
   talking?: boolean;
   palette: Palette;
+  outfit: OutfitId;
 }) {
   const root = useRef<THREE.Group>(null!);
   const head = useRef<THREE.Group>(null!);
@@ -488,6 +471,8 @@ function Kya({
         </RoundedBox>
       </group>
 
+      <OutfitBody outfit={outfit} />
+
       {/* body */}
       <RoundedBox args={[0.94, 0.9, 0.7]} radius={0.3} smoothness={6} position={[0, -0.3, 0]}>
         <meshStandardMaterial color={palette.body} roughness={0.42} metalness={0.04} />
@@ -588,8 +573,10 @@ function Kya({
           </group>
         </group>
 
-        {/* antenna */}
-        <group ref={antenna} position={[0, 0.62, 0]}>
+        <OutfitHead outfit={outfit} />
+
+        {/* antenna (tucked under a hat) */}
+        <group ref={antenna} position={[0, 0.62, 0]} visible={!HATS.includes(outfit)}>
           <mesh position={[0, 0.2, 0]}>
             <cylinderGeometry args={[0.032, 0.032, 0.4, 10]} />
             <meshStandardMaterial color={palette.bodyShade} roughness={0.4} />

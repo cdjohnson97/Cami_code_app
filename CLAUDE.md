@@ -74,8 +74,9 @@ src/
     admin/classes/…       Gestion des classes, des membres et des rôles (admin)
     enseignant/…          Espace enseignant (V2) : classes, devoirs, annonces, badges, export
     eleve/page.tsx        Espace élève (V2) : sa classe, devoirs, annonces, badges
-    login/page.tsx        Connexion Google + email/mot de passe (inscription incluse) ;
-                           `?callbackUrl=` (chemin interne seulement) pour revenir après
+    login/page.tsx        Connexion Google + email/mot de passe (inscription incluse), mise en
+                           page à elle (Kya qui parle à côté du formulaire, `LoginKya.tsx`), pas le
+                           `Shell` admin ; `?callbackUrl=` (chemin interne seulement) pour revenir après
     rejoindre/page.tsx    Cible des QR codes de classe : /rejoindre?code=… (voir « V2 »)
     api/auth/[...nextauth]/route.ts   Endpoints Auth.js (404 si backend non configuré)
     api/auth/check-email/route.ts     « Email déjà inscrit ? » — public, donc limité par IP
@@ -92,7 +93,6 @@ src/
                               Choisit tout seul le rendu 3D ou SVG selon `size` et WebGL.
     mascot3d/Mascot3D.tsx     Mascotte 3D procédurale (three.js / R3F) : marche, saut, regard
                               qui suit la souris, clignement, humeurs — chargée en `lazy()`
-    LottiePlayer.tsx          Lecteur Lottie (lottie-react, `ssr:false`) pour public/lottie/*
     ChapterTravelOverlay.tsx  Animation de "voyage" entre deux chapitres
     ExerciseCard.tsx          Boucle d'interaction d'un exercice (éditeur, vérif, indices…)
     CodeEditor.tsx            Éditeur (textarea + coloration) avec suggestions et erreurs en
@@ -254,10 +254,11 @@ fichiers qui importent `CURRICULUM`.
   les grandes tailles (`size >= 76`). Une seule `Canvas` par écran, `dpr` plafonné à 1.75, pas de
   shadow map (fausse ombre de contact). Ne pas importer `three` depuis un composant partagé :
   ça casserait le découpage de bundle et le rendu serveur.
-- **Lottie : JSON auto-hébergés** : `LottiePlayer.tsx` charge `lottie-react` en `ssr:false` et lit
-  les fichiers de `public/lottie/` (`chatbot.json`, `coding-desk.json`). Le service worker traite
-  `/lottie/` comme un asset (cache-first) : ne pas pointer vers un CDN LottieFiles, l'app doit
-  rester utilisable hors ligne.
+- **Kya est la seule mascotte (2026-12-10)** : les animations Lottie (un autre petit robot dans
+  les exercices, un personnage au bureau dans le bac à sable, et des animations LottieFiles
+  chargées depuis un CDN dans les espaces admin, enseignant et élève) ont été retirées à la demande
+  de l'utilisateur, avec `lottie-react`. À leur place : `Mascot` (Kya), ou un emoji pour les petites
+  icônes de titre. N'ajoute pas d'autre personnage.
 - **`next dev` régénère `AGENTS.md`/`CLAUDE.md`** avec un bloc de règles générique s'il ne les
   trouve pas déjà avec ce bloc présent. `AGENTS.md` (dans ce dossier) contient déjà ce bloc
   pour cette raison précise — **ne le supprime pas**, sinon `next dev` écrasera ce fichier
@@ -642,6 +643,14 @@ aussi accessible par le bouton 🔊 de l'histoire. Le reste de l'app ne joue enc
 neurones dessinés dans **un seul `<canvas>`** (dessin fixe une fois, influx à 30 i/s). Une première
 version en SVG/SMIL (~120 tracés animés + flous plein écran) **gelait la page** : n'y reviens pas.
 Dans l'histoire, on écrit « intelligence artificielle » en entier, jamais « IA ».
+**Brazzaville (2026-12-10)** : à la demande de l'utilisateur, l'histoire se passe au **Congo** : Kya
+est née à Brazzaville, au bord du fleuve Congo, et rêve de voir l'océan à **Pointe-Noire**. La
+monnaie est le **franc CFA** (`fcfa()` dans `storyScripts.ts` écrit « 150 000 » avec une espace
+insécable) : valise à 150 000 FCFA, guichet du zoo de Brazzaville à 500 / 1000 FCFA. Prénoms
+congolais (Exaucé, Grâce, Junior, Merveille, Bénie, Destin, Papa Mabiala, Maman Albertine…), fête
+du 15 août, tour Nabemba, rapides du Djoué, Côte Sauvage, musée Mâ-Loango ; météo `soleil` /
+`pluie` / `orage` (plus de neige) ; neurone : mangue, ananas, manioc, piment. Kya dit « Mbote ! ».
+Les textes de ces défis sont testés mot pour mot dans `tests/unit/` : change les deux ensemble.
 **Téléphone (2026-12-10)** : l'activité de chaque scène est **sous** Kya, donc écrire du code la
 faisait sortir de l'écran (signalé par l'utilisateur : on ne voyait plus ses réponses ni ses
 expressions). Quand le bloc Kya + bulle est aux deux tiers hors de l'écran (`IntersectionObserver`,
@@ -655,9 +664,19 @@ tapée). Pièges : (1) aucun ancêtre de `dockEl` ne doit avoir de `transform`, 
 cale dessus : le `layout` Framer de la colonne est coupé sur téléphone ; (2) la `Canvas` de
 `Mascot3D` doit mesurer sa taille sans les transformations (`resize={{ offsetSize: true }}`), sinon
 elle restait dessinée en petit après la remontée ; (3) `scrollIntoView` sur Kya ne fait rien quand
-elle est épinglée : viser sa place (`kyaSlot`). Les robots de la scène des classes restent cachés sur
-leur podium pendant que Kya est en bas ; au lancement de leur programme, la page remonte vers eux
-(Kya reprend sa place), puis redescend au code. Clavier ouvert : Kya et sa bulle se placent
+elle est épinglée : viser sa place (`kyaSlot`). Depuis la 2e demande de l'utilisateur (même jour) :
+- on observe `kyaSlot` (hauteur fixe) : Kya descend quand moins de la moitié de sa place est visible ;
+- **la bulle du haut se replie** (hauteur 0) pendant que Kya est en bas, et se déplie quand elle
+  remonte : le code monte d'autant. Deux garde-fous contre un aller-retour sans fin (vu en test) :
+  `overflow-anchor: none` sur `html` (sinon le navigateur re-défile pour compenser, ce qui ramène la
+  place de Kya à l'écran) et une cale de 190 px en bas de `main` pendant la descente (sinon, en bas
+  d'une page courte, la page raccourcie re-défile vers le haut) ;
+- **les robots de la scène des classes descendent avec elle** (ils sont dans `kyaScope`) : `dockLeft`
+  décale Kya pour garder les robots de gauche à l'écran, et la petite bulle commence après ceux de
+  droite (`teamRight`). `layoutDependency` sur chaque robot : sans lui, le voyage de Kya faisait
+  aussi voyager chaque robot tout seul ;
+- le champ en cours de frappe remonte au-dessus de la petite Kya quand elle arrive dessus.
+Clavier ouvert : Kya et sa bulle se placent
 au-dessus (`useKeyboardInset`, via `visualViewport`), et `scroll-padding-bottom` évite que le champ
 en cours de frappe passe dessous. Testé en émulation (390×844, 360×640, ordinateur) ; **pas** avec
 un vrai clavier de téléphone. Le texte de Kya existe en double sur téléphone (bulle + bulle du bas,
@@ -703,6 +722,66 @@ plus disponible, donc **conçus de zéro**, pas portés.
   erreur (analyse la plus lente : 15 ms). Tests navigateur Playwright : liste, navigation au
   clavier, snippets, méthodes, soulignement, numéro de ligne, clic sur le message, disparition
   après correction, pseudo et Python. Scripts jetables, hors du repo.
+- `CodeEditor` accepte un `prelude` (code caché exécuté avant celui de l'élève, pour les erreurs en
+  direct) : `diagnose(code, lang, prelude)` retire le décalage de lignes. Utilisé par l'atelier.
+
+## Page de connexion vivante, atelier et bureau de Kya (2026-12-10)
+
+- **`/login` hors de l'app** : `AppShell` n'y est pas monté, donc le thème n'était jamais appliqué
+  (la page restait sombre). `useStandaloneApp()` (`lib/standalone.ts`) réhydrate le store si besoin
+  et pose `data-theme` sur `<html>` ; à utiliser pour toute page hors du parcours qui veut le thème ou
+  le look de Kya. Interrupteur ☀️/🌙 en haut à droite (désactivé tant que le store n'est pas prêt).
+- **Fond « réseau de neurones »** (`components/NeuralNet.tsx`) : un seul `<canvas>`, couches
+  [4,6,7,6,3] (verticales si l'écran est plus haut que large), influx d'une couche à l'autre, 30 i/s,
+  en pause quand l'onglet est caché, dessin fixe en mouvement réduit. Couleur lue dans `--accent`,
+  suit le thème (MutationObserver sur `data-theme` + `prefers-color-scheme`).
+- **Kya parle** (`app/login/LoginKya.tsx`) : un cycle de raisons d'apprendre (toutes les ~6 s), avec
+  un geste chacune ; l'une d'elles **écrit « KyaCode » lettre par lettre** au-dessus d'elle (étincelle
+  qui avance, puis elle applaudit). Mot de passe en cours de frappe → elle dort (`peeking`).
+- **Look de Kya** (`lib/kyaLook.ts`, sans dépendance au cours) : 8 couleurs (`KYA_COLORS`) ou un code
+  `#RRGGBB`, et 9 tenues (`OUTFITS`) : **4 offertes** (Classique, casquette, lunettes, nœud papillon),
+  5 à débloquer (`lib/kyaUnlocks.ts` : 5 exercices, 1 chapitre, 25 exercices, 1 partie, tout le
+  parcours). Préférence **`kyaLook`**, synchronisée (`PREFERENCE_KEYS` + `isLook`). `Mascot` (SVG,
+  `OutfitSVG.tsx`) et `Mascot3D` (`Outfit3D.tsx`) l'appliquent partout ; prop `look` pour un aperçu.
+  Le bleu d'origine garde exactement l'ancienne palette ; les autres sont dérivées (`lookPalette`).
+  Les chapeaux (casquette, foulard, toque) cachent l'antenne.
+- **L'atelier de Kya** (`/atelier`, `AtelierPage.tsx`, entrée 🎨 du menu) : onglets Couleurs,
+  Avatars (verrouillés en gris, avec ce qui reste à faire et une barre) et **Par le code** : `kya` est
+  un objet de la classe `Kya` (prélude caché `ATELIER_PRELUDE`, `lib/kyaAtelier.ts`) dont les méthodes
+  `peindre`, `porter`, `dire` et 7 gestes affichent des marqueurs `@kind|valeur` ; l'élève écrit sa
+  propre classe (`MonStyle`) et `runAtelier` rejoue le spectacle sur l'aperçu. Rien n'est gardé sans
+  « 💾 Garder ce look ». Une tenue verrouillée ou une méthode inconnue → message de Kya avec la ligne
+  (décalée du prélude). 40 événements max.
+- **Bureau du bac à sable** (`KyaDesk.tsx`) : Kya (la vraie, 3D) travaille assise derrière son
+  ordinateur, se lève et s'étire, va prendre un café (machine, tasse qui fume), regarde le fleuve
+  Congo et la tour Nabemba par la fenêtre, danse la rumba, fait la sieste ; boutons pour lui demander
+  une activité. « Exécuter » la fait réagir (saut si ça marche, « regarde la ligne N » sinon). Positions
+  en % de la largeur ; mouvement réduit → elle reste à son bureau, sans boutons.
+- Tests : `tests/unit/kyaLook.test.ts`, `tests/unit/kyaAtelier.test.ts`. Vérifié dans Chromium
+  (ordinateur et 390 px, thème clair et sombre, aucune erreur console).
+- **Suite (même jour)** :
+  - `/login` : Kya **se promène** dans sa colonne après chaque phrase (`walking` + `facing`, ~105 px/s,
+    ordinateur seulement ; une marche commencée va jusqu'au bout). « Continuer sans compte » est
+    **sous Kya** sur ordinateur, en bas de page sur téléphone. La page tient dans l'écran (plus de
+    défilement de 48 px dû à `min-h` + `pb-12`) et le fond (réseau de neurones, halo) est `fixed`.
+  - **Sélecteur de couleur** (`KyaColorPicker.tsx`, sans bibliothèque) : carré saturation/luminosité,
+    barre de teinte, champ `#RRGGBB`, clavier (flèches, Maj = grands pas). Kya essaie la couleur en
+    direct (aperçu) ; « Garder ce look » l'adopte et la range dans **« Ma palette »** : préférence
+    `kyaSwatches` (10 max, `withSwatch`/`isSwatches`), synchronisée.
+  - **Éditeur** (`CodeEditor`) : bug corrigé partout. Avec une ligne plus large que l'éditeur, la
+    barre de défilement horizontale prenait la place de la dernière ligne (`rows` ne la compte pas) :
+    le textarea défilait verticalement **tout seul** et le curseur clignotait une ligne à côté du
+    texte coloré. Sa hauteur vaut maintenant contenu + barre, `overflow-y: hidden`, et `scrollTop`
+    est recopié sur le `<pre>`. Piège de test : Playwright lance Chromium avec `--hide-scrollbars`
+    (barres de 0 px) ; pour voir le bug, `ignoreDefaultArgs: ["--hide-scrollbars"]`. Prop `tall`
+    (atelier) : plus haut, police 14,5 px ; l'onglet « Par le code » élargit la colonne de l'éditeur.
+  - **Kya « en vrai »** (`mascot3d/HumanKya3D.tsx`, chargée en `lazy()`, une seule `Canvas`) : une
+    jeune Congolaise en 3D faite de formes three.js (pas de modèle à télécharger, hors-ligne) : deux
+    couettes afro, créoles dorées, tee-shirt à la couleur de Kya, jupe, baskets. Mêmes humeurs que
+    le robot (salut, applaudit, réfléchit, bras croisés, danse, dort avec des « Zzz »…), regard qui
+    suit la souris, bouche qui parle, 8 tenues adaptées. Interrupteur « 🤖 Robot / 👧🏾 En vrai » sur
+    la scène de l'atelier seulement (pas une préférence : ailleurs, Kya reste le robot). Stylisée
+    façon film d'animation, pas photo-réaliste.
 
 ## Commandes utiles
 

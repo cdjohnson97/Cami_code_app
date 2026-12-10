@@ -133,7 +133,7 @@ export function runLoop(src: string): Result {
 
 // ---- 2. La météo (Python) ----------------------------------------------------------------------
 
-export type Weather = "soleil" | "pluie" | "neige" | "autre";
+export type Weather = "soleil" | "pluie" | "orage" | "autre";
 export type WeatherResult = { ok: true; value: string; branch: Weather } | { ok: false; oops: Oops };
 
 /** Reads the line `meteo = "…"` and says which branch of the if/elif/else runs. */
@@ -153,21 +153,25 @@ export function runWeather(line: string): WeatherResult {
     if (/^[a-zA-Z_]\w*$/.test(v)) return { ok: false, oops: { text: `Sans guillemets, Python cherche une variable nommée ${v}… qui n'existe pas ! Écris "${v}".`, mood: "idea" } };
     return { ok: false, oops: { text: "La météo, c'est un texte : mets-la entre guillemets.", mood: "think" } };
   }
-  const branch: Weather = lit === "soleil" || lit === "pluie" || lit === "neige" ? lit : "autre";
+  const branch: Weather = lit === "soleil" || lit === "pluie" || lit === "orage" ? lit : "autre";
   return { ok: true, value: lit, branch };
 }
 
 // ---- 3. La valise ------------------------------------------------------------------------------
 
+/** An amount in francs CFA, written the French way: 150 000 (non-breaking space, never cut). */
+export const fcfa = (n: number) => n.toLocaleString("fr-FR").replace(/[\u202f\s]/g, "\u00a0");
+
 export type Item = { id: string; icon: string; value: number; essential?: string; joke?: string };
 
-export const TRIP_BUDGET = 500;
+/** Kya's trip: from Brazzaville to Pointe-Noire, by the ocean. Amounts in francs CFA. */
+export const TRIP_BUDGET = 150000;
 export const TRIP_ITEMS: Item[] = [
-  { id: "vol", icon: "✈️", value: 220, essential: "Sans billet d'avion, on ne peut pas voyager ! ✈️ Le vol est indispensable." },
-  { id: "hotel", icon: "🏨", value: 180, essential: "Sans hôtel, où vais-je dormir ? Sur un banc, sous la pluie ? 🥶 Il me faut un lit !" },
-  { id: "activites", icon: "🎡", value: 90, essential: "Sans activités, je vais m'ennuyer tout le voyage… Voyager, c'est découvrir ! 🎡" },
-  { id: "souvenirs", icon: "🎁", value: 60 },
-  { id: "yacht", icon: "🛥️", value: 900, joke: "Un yacht ?! 😂 On n'est pas millionnaires… Le yacht n'est pas indispensable." },
+  { id: "vol", icon: "✈️", value: 65000, essential: "Sans billet d'avion, pas de Pointe-Noire ! ✈️ Le vol depuis Brazzaville est indispensable." },
+  { id: "hotel", icon: "🏨", value: 50000, essential: "Sans hôtel, où vais-je dormir ? Sur la plage, sous la pluie ? 🥶 Il me faut un lit !" },
+  { id: "activites", icon: "🏖️", value: 30000, essential: "Sans activités, je vais m'ennuyer tout le voyage… La Côte Sauvage, les gorges de Diosso : voyager, c'est découvrir ! 🏖️" },
+  { id: "souvenirs", icon: "🎁", value: 15000 },
+  { id: "yacht", icon: "🛥️", value: 900000, joke: "Un yacht ?! 😂 On n'est pas millionnaires… Le yacht n'est pas indispensable." },
 ];
 
 export type TripCheck = { ok: true } | { ok: false; reason: "missing" | "budget"; text: string; item?: string };
@@ -181,7 +185,7 @@ export function checkTrip(packed: string[]): TripCheck {
     return {
       ok: false,
       reason: "budget",
-      text: joke ? joke.joke! : `${total} € ? C'est plus que mes ${TRIP_BUDGET} € ! Retire ce qui n'est pas indispensable.`,
+      text: joke ? joke.joke! : `${fcfa(total)} FCFA ? C'est plus que mes ${fcfa(TRIP_BUDGET)} FCFA ! Retire ce qui n'est pas indispensable.`,
       item: joke?.id,
     };
   }

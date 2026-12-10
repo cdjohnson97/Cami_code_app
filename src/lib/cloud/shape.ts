@@ -1,4 +1,5 @@
 import type { AppState } from "@/lib/types";
+import { isLook, isSwatches } from "@/lib/kyaLook";
 
 // What follows the account across devices, split into the two MongoDB documents kept per user.
 // Anything not listed here stays on the device only (route, animations, sidebarCollapsed…).
@@ -27,6 +28,8 @@ export const PREFERENCE_KEYS = [
   "nameAsked",
   "theme",
   "soundOn",
+  "kyaLook",
+  "kyaSwatches",
   "sandboxLang",
   "classId",
 ] as const satisfies readonly (keyof AppState)[];
@@ -122,6 +125,8 @@ const PREFERENCES_SCHEMA: Record<keyof PreferencesData, Check> = {
   nameAsked: isBool,
   theme: oneOf("auto", "light", "dark"),
   soundOn: isBool,
+  kyaLook: isLook,
+  kyaSwatches: isSwatches,
   sandboxLang: oneOf("pseudo", "python"),
   classId: nullable(isString(24)),
 };

@@ -6,7 +6,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { firstUnfinishedChapterId } from "@/lib/progress";
 import { PART_META } from "@/lib/partMeta";
 import { PHASE_ORDER, CURRICULUM } from "@/lib/curriculum";
-import { checkTrip, runLoop, runWeather, TRIP_BUDGET, TRIP_ITEMS, type Oops, type Weather } from "@/lib/storyScripts";
+import { checkTrip, fcfa, runLoop, runWeather, TRIP_BUDGET, TRIP_ITEMS, type Oops, type Weather } from "@/lib/storyScripts";
 import {
   CHATBOT,
   CREW_CHALLENGES,
@@ -623,7 +623,7 @@ export function SuitcaseWidget({ api }: { api: StoryApi }) {
     api.confetti();
     void api.hop();
     api.say([
-      { text: `Vol, hôtel, activités, et ${total} € sur ${TRIP_BUDGET} : ma valise est prête ! 🧳`, mood: "celebrate" },
+      { text: `Vol, hôtel, activités, et ${fcfa(total)} FCFA sur ${fcfa(TRIP_BUDGET)} : ma valise est prête ! Pointe-Noire, me voilà ! 🧳`, mood: "celebrate" },
       { text: "SI… ET… ALORS : avec des conditions, mon programme décide tout seul.", mood: "happy" },
     ]);
   }
@@ -796,7 +796,7 @@ export function LoopWidget({ api }: { api: StoryApi }) {
 
 const TRANSLATION: [ReactNode, ReactNode | null][] = [
   [<>nom = {str('"Kya"')}</>, <>nom = {str('"Kya"')}</>],
-  [<>{kw("SI")} budget {"<="} {num(500)} {kw("ALORS")}</>, <>{kw("if")} budget {"<="} {num(500)}:</>],
+  [<>{kw("SI")} budget {"<="} {num(150000)} {kw("ALORS")}</>, <>{kw("if")} budget {"<="} {num(150000)}:</>],
   [<>&nbsp;&nbsp;&nbsp;&nbsp;{fn("AFFICHER")}({str('"budget ok"')})</>, <>&nbsp;&nbsp;&nbsp;&nbsp;{fn("print")}({str('"budget ok"')})</>],
   [<>{kw("FINSI")}</>, null],
   [<>{kw("POUR")} i {kw("DE")} {num(1)} {kw("A")} {num(5)} {kw("FAIRE")}</>, <>{kw("for")} i {kw("in")} {fn("range")}({num(1)}, {num(6)}):</>],
@@ -859,9 +859,9 @@ export function PythonWidget({ api }: { api: StoryApi }) {
 
 // Arrived in Python: what's the weather? The reader writes the value, Python picks the branch.
 const WEATHER_OUT: Record<Weather, { text: string; icon: string; mood: "celebrate" | "think" | "clap" | "curious" }> = {
-  soleil: { text: "Lunettes de soleil, et à la plage ! 😎", icon: "☀️", mood: "celebrate" },
-  pluie: { text: "Vite, un parapluie ! On visite le musée. ☂️", icon: "🌧️", mood: "think" },
-  neige: { text: "Bonhomme de neige ! ⛄", icon: "❄️", mood: "clap" },
+  soleil: { text: "Lunettes de soleil, et à la plage de la Côte Sauvage ! 😎", icon: "☀️", mood: "celebrate" },
+  pluie: { text: "Vite, un parapluie ! On visite le musée Mâ-Loango, à Diosso. ☂️", icon: "🌧️", mood: "think" },
+  orage: { text: "Un gros orage tropical ! On reste à l'abri et on écoute la pluie tomber. ⛈️", icon: "⛈️", mood: "clap" },
   autre: { text: "Je ne connais pas cette météo… je reste à l'hôtel.", icon: "🤔", mood: "curious" },
 };
 
@@ -883,12 +883,12 @@ function WeatherLab({ api }: { api: StoryApi }) {
     if (r.branch === "autre") sfx.say();
     else sfx.success();
     const out = WEATHER_OUT[r.branch];
-    if (r.branch === "soleil" || r.branch === "neige") void api.hop();
+    if (r.branch === "soleil" || r.branch === "orage") void api.hop();
     const caseHint =
-      r.branch === "autre" && ["soleil", "pluie", "neige"].includes(r.value.toLowerCase())
+      r.branch === "autre" && ["soleil", "pluie", "orage"].includes(r.value.toLowerCase())
         ? [{ text: `Attention : "${r.value}" avec une majuscule n'est pas pareil que "${r.value.toLowerCase()}" pour Python !`, mood: "idea" as const }]
         : [];
-    api.say([{ text: out.text, mood: out.mood }, ...caseHint, ...(tries === 0 ? [{ text: "Essaie une autre météo : soleil, neige… ou même autre chose !", mood: "wink" as const }] : [])]);
+    api.say([{ text: out.text, mood: out.mood }, ...caseHint, ...(tries === 0 ? [{ text: "Essaie une autre météo : soleil, orage… ou même autre chose !", mood: "wink" as const }] : [])]);
   }
 
   const hl = (b: Weather) => ({ background: branch === b ? "rgba(159,217,168,0.18)" : undefined, borderRadius: 4 });
@@ -911,14 +911,14 @@ function WeatherLab({ api }: { api: StoryApi }) {
         <div style={hl("soleil")}>&nbsp;&nbsp;&nbsp;&nbsp;{fn("print")}({str('"Lunettes de soleil !"')})</div>
         <div style={hl("pluie")}>{kw("elif")} meteo == {str('"pluie"')}:</div>
         <div style={hl("pluie")}>&nbsp;&nbsp;&nbsp;&nbsp;{fn("print")}({str('"Vite, un parapluie !"')})</div>
-        <div style={hl("neige")}>{kw("elif")} meteo == {str('"neige"')}:</div>
-        <div style={hl("neige")}>&nbsp;&nbsp;&nbsp;&nbsp;{fn("print")}({str('"Bonhomme de neige !"')})</div>
+        <div style={hl("orage")}>{kw("elif")} meteo == {str('"orage"')}:</div>
+        <div style={hl("orage")}>&nbsp;&nbsp;&nbsp;&nbsp;{fn("print")}({str('"Tous à l\'abri !"')})</div>
         <div style={hl("autre")}>{kw("else")}:</div>
         <div style={hl("autre")}>&nbsp;&nbsp;&nbsp;&nbsp;{fn("print")}({str('"Je reste à l\'hôtel"')})</div>
       </Code>
       <div className="flex items-center justify-between gap-3">
         {/* a little sky that matches the branch Python took */}
-        <div className="relative h-14 flex-1 rounded-xl overflow-hidden" style={{ background: branch === "soleil" ? "linear-gradient(#9ED8FF,#E6F6FF)" : branch === "pluie" ? "linear-gradient(#8FA3B5,#C9D4DE)" : branch === "neige" ? "linear-gradient(#C8DDF0,#F4F9FF)" : "var(--bg)" }} aria-live="polite">
+        <div className="relative h-14 flex-1 rounded-xl overflow-hidden" style={{ background: branch === "soleil" ? "linear-gradient(#9ED8FF,#E6F6FF)" : branch === "pluie" ? "linear-gradient(#8FA3B5,#C9D4DE)" : branch === "orage" ? "linear-gradient(#5D6B82,#A7B3C4)" : "var(--bg)" }} aria-live="polite">
           <AnimatePresence mode="wait">
             {res && (
               <motion.div key={`${tries}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-0 flex items-center gap-2 px-3 text-[13px] font-semibold" style={{ color: res.ok ? "#14324A" : "var(--error)" }}>

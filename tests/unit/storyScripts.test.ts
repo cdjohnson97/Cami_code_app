@@ -75,7 +75,7 @@ describe("runWeather (la météo)", () => {
   it.each([
     ['meteo = "soleil"', "soleil", "soleil"],
     ["meteo='pluie'", "pluie", "pluie"],
-    ['  meteo = "neige"  ', "neige", "neige"],
+    ['  meteo = "orage"  ', "orage", "orage"],
     ['meteo = "brouillard"', "brouillard", "autre"],
   ])("%s → branche %s", (line, value, branch) => {
     expect(runWeather(line)).toEqual({ ok: true, value, branch });
@@ -103,7 +103,7 @@ describe("checkTrip (la valise)", () => {
   });
 
   it.each([
-    [[], "vol", "Sans billet d'avion, on ne peut pas voyager !"],
+    [[], "vol", "Sans billet d'avion, pas de Pointe-Noire !"],
     [["hotel", "activites"], "vol", "Sans billet d'avion"],
     [["vol", "activites", "souvenirs"], "hotel", "Sans hôtel, où vais-je dormir ?"],
     [["vol", "hotel"], "activites", "Sans activités, je vais m'ennuyer"],
@@ -115,7 +115,7 @@ describe("checkTrip (la valise)", () => {
 
   it("refuse un budget dépassé, avec le total", () => {
     const r = checkTrip(["vol", "hotel", "activites", "souvenirs"]);
-    expect(r).toEqual({ ok: false, reason: "budget", text: `550 € ? C'est plus que mes ${TRIP_BUDGET} € ! Retire ce qui n'est pas indispensable.`, item: undefined });
+    expect(r).toEqual({ ok: false, reason: "budget", text: "160\u00a0000 FCFA ? C'est plus que mes 150\u00a0000 FCFA ! Retire ce qui n'est pas indispensable.", item: undefined });
   });
 
   it("se moque du yacht quand il fait dépasser le budget", () => {
