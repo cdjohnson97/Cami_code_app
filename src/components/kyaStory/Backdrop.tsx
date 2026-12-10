@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import type { Backdrop as BackdropId } from "./types";
 import { Neurons } from "./Neurons";
+import { SketchCameo } from "../sketch/CitySketch";
 
 /** Full-page background of each scene, cross-faded, with a little decor that matches the story. */
 
@@ -138,6 +139,8 @@ export function Backdrop({ id, reduced, dir = 1 }: { id: BackdropId; reduced: bo
           {id === "ia" && <Neurons reduced={reduced} />}
           <Glyphs id={id} reduced={reduced} />
           {id === "python" && !reduced && <Plane />}
+          {/* Brazzaville au crayon, une scène sur deux environ (pas sur les neurones : trop chargé) */}
+          {id !== "ia" && <SketchCameo reduced={reduced} chance={0.6} opacity={0.13} className="absolute inset-0" color="currentColor" />}
         </motion.div>
       </AnimatePresence>
     </div>
