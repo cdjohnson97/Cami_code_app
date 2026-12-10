@@ -644,17 +644,24 @@ version en SVG/SMIL (~120 tracés animés + flous plein écran) **gelait la page
 Dans l'histoire, on écrit « intelligence artificielle » en entier, jamais « IA ».
 **Téléphone (2026-12-10)** : l'activité de chaque scène est **sous** Kya, donc écrire du code la
 faisait sortir de l'écran (signalé par l'utilisateur : on ne voyait plus ses réponses ni ses
-expressions). `KyaDock.tsx` : quand le bloc Kya + bulle est aux deux tiers hors de l'écran
-(`IntersectionObserver`, largeur < 768 px seulement), une petite Kya **SVG** (jamais une 2e
-`Canvas` 3D) glisse depuis le bas, au-dessus de la barre « Suivant », avec la même réplique (tapée),
-la même humeur, ce qu'affiche le programme (`AFFICHER`) et ses sauts (`hopTick`, incrémenté par
-`hop()`). Elle redescend quand on remonte. Clavier ouvert : elle se place au-dessus
-(`useKeyboardInset`, via `visualViewport`), et `scroll-padding-bottom` évite que le champ en cours de
-frappe passe dessous. Scène des classes : au lancement d'un programme des robots, la page remonte
-doucement vers le podium, puis redescend au code à la fin. Toucher la bulle = `hurry`, comme la
-grande. Testé en émulation (390×844, 360×640, ordinateur) ; **pas** avec un vrai clavier de
-téléphone. Le texte de Kya existe en double sur téléphone (bulle + petite Kya, `aria-hidden`) :
-dans un test, cible `main` (`page.locator("main").getByText(…)`).
+expressions). Quand le bloc Kya + bulle est aux deux tiers hors de l'écran (`IntersectionObserver`,
+largeur < 768 px seulement), **la vraie Kya 3D** (pas une copie : l'utilisateur veut tout son corps
+et tous ses mouvements) quitte sa place et descend en bas de l'écran, à 62 % de sa taille
+(`DOCK_SCALE`), puis remonte quand on revient en haut. Technique (FLIP, dans `KyaStoryPage`) : la
+couche `dockEl` autour de `kyaScope` passe en `position: fixed` en bas à gauche, sa place garde sa
+hauteur (rien ne saute), et `animate` la fait voyager de là où elle était à là où elle arrive
+(ressort ~1 s, origine en bas à gauche). La bulle à côté d'elle est `KyaDock.tsx` (même réplique,
+tapée). Pièges : (1) aucun ancêtre de `dockEl` ne doit avoir de `transform`, sinon `fixed` se
+cale dessus : le `layout` Framer de la colonne est coupé sur téléphone ; (2) la `Canvas` de
+`Mascot3D` doit mesurer sa taille sans les transformations (`resize={{ offsetSize: true }}`), sinon
+elle restait dessinée en petit après la remontée ; (3) `scrollIntoView` sur Kya ne fait rien quand
+elle est épinglée : viser sa place (`kyaSlot`). Les robots de la scène des classes restent cachés sur
+leur podium pendant que Kya est en bas ; au lancement de leur programme, la page remonte vers eux
+(Kya reprend sa place), puis redescend au code. Clavier ouvert : Kya et sa bulle se placent
+au-dessus (`useKeyboardInset`, via `visualViewport`), et `scroll-padding-bottom` évite que le champ
+en cours de frappe passe dessous. Testé en émulation (390×844, 360×640, ordinateur) ; **pas** avec
+un vrai clavier de téléphone. Le texte de Kya existe en double sur téléphone (bulle + bulle du bas,
+`aria-hidden`) : dans un test, cible `main` (`page.locator("main").getByText(…)`).
 Piège rencontré : une animation Framer Motion en ressort (`type: "spring"`) avec **plus de deux
 valeurs** (`y: [0, -18, 0]`) lève une erreur qui **bloque toutes les animations de sortie** de la
 page ; donner une transition `tween` à cette valeur. Design :

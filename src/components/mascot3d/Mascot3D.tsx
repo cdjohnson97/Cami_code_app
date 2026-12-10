@@ -85,6 +85,9 @@ export default function Mascot3D({ mood, size, interactive, pokeKey, reduced, wa
       <Canvas
         frameloop={visible ? "always" : "never"}
         dpr={[1, 1.75]}
+        // measure the layout size, not the on-screen one: a parent may scale Kya (the story shrinks
+        // her at the bottom of a phone screen), and she must not stay drawn small afterwards
+        resize={{ offsetSize: true }}
         flat
         camera={{ position: [0, 0.12, 5.7], fov: 32 }}
         gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
