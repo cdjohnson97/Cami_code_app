@@ -16,6 +16,7 @@ import { StatsPage } from "./StatsPage";
 import { SandboxPage } from "./SandboxPage";
 import { CertificatePage } from "./CertificatePage";
 import { BadgesPage } from "./BadgesPage";
+import { AtelierPage } from "./AtelierPage";
 import { SettingsPage } from "./SettingsPage";
 import { KyaStoryPage } from "./kyaStory/KyaStoryPage";
 import { NotificationCenter } from "./NotificationCenter";
@@ -156,6 +157,7 @@ export function AppShell() {
                 {route.view === "certificat" && <CertificatePage />}
                 {route.view === "badges" && <BadgesPage />}
                 {route.view === "reglages" && <SettingsPage />}
+                {route.view === "atelier" && <AtelierPage />}
               </motion.div>
             </AnimatePresence>
           )}

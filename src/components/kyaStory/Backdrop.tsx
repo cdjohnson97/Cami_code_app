@@ -19,8 +19,8 @@ const BG: Record<BackdropId, string> = {
 
 /** Floating words in the background of the code scenes. */
 const GLYPHS: Partial<Record<BackdropId, { words: string[]; color: string }>> = {
-  hello: { words: ["👋", "✨", "🤖", "💬", "✨", "👋"], color: "var(--accent)" },
-  algo: { words: ["SI", "=", "500", "+", "ALORS", "POUR", "FINSI", "€", "✈️", "?"], color: "var(--part-algo)" },
+  hello: { words: ["👋", "🌊", "🤖", "🌴", "💬", "✨"], color: "var(--accent)" },
+  algo: { words: ["SI", "=", "150000", "+", "ALORS", "POUR", "FINSI", "FCFA", "✈️", "?"], color: "var(--part-algo)" },
   python: { words: ["print", "if", ":", "for", "🐍", "range", "def", "( )", "\"\"", "#"], color: "var(--part-python)" },
   avance: { words: ["class", "def", "self", "( )", "[ ]", "{ }", "🧩", "return", "__init__"], color: "var(--part-avance)" },
   secret: { words: ["✨", "🤫", "Assistant", "✨", "\"Kya\"", "💙"], color: "var(--accent)" },

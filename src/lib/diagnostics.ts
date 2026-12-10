@@ -9,13 +9,17 @@ export type Diagnostic = { line: number | null; message: string };
 // Far below the interpreter's default 200 000 so a keystroke never costs more than a few ms.
 const LIVE_MAX_STEPS = 20_000;
 
-export function diagnose(code: string, lang: string): Diagnostic | null {
+/** `prelude`: hidden code run first (the workshop's class Kya); lines are given in `code`. */
+export function diagnose(code: string, lang: string, prelude = ""): Diagnostic | null {
   if (!code.trim()) return null;
   const run = lang === "python" ? runPython : runPseudo;
-  const res = run(code, { maxSteps: LIVE_MAX_STEPS });
+  const offset = prelude ? prelude.split("\n").length : 0;
+  const res = run(prelude ? prelude + "\n" + code : code, { maxSteps: LIVE_MAX_STEPS });
   if (res.success || !res.error) return null;
 
-  const { message, line } = res.error;
+  const { message } = res.error;
+  const raw = res.error.line;
+  const line = raw != null && offset ? (raw > offset ? raw - offset : null) : raw;
   // Hitting the reduced live budget doesn't mean the program is wrong — "Exécuter" will tell.
   if (message.startsWith("Le programme met trop de temps")) return null;
   // Non-RTError exceptions from the engine on half-typed code: not a message for a learner.

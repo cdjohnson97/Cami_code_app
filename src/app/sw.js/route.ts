@@ -23,7 +23,7 @@ const PAGE_CACHE = "cami-pages-" + VERSION;
 const ASSET_CACHE = "cami-assets-" + VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
 
-const isAsset = (url) => url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/lottie/");
+const isAsset = (url) => url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/");
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {

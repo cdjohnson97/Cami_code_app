@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { CodeEditor } from "./CodeEditor";
-import { LottiePlayer } from "./LottiePlayer";
+import { KyaDesk, type DeskEvent } from "./KyaDesk";
+import { useWide } from "@/lib/useWide";
 import AlgoEngine from "@/lib/algoEngine";
 
 const DEFAULTS: Record<string, string> = {
@@ -18,26 +19,27 @@ export function SandboxPage() {
   const setSandboxCode = useAppStore((s) => s.setSandboxCode);
 
   const [output, setOutput] = useState<{ lines?: string[]; err?: string } | null>(null);
+  const [deskEvent, setDeskEvent] = useState<DeskEvent>(null);
+  const wide = useWide();
   const code = sandboxCode[sandboxLang] ?? DEFAULTS[sandboxLang];
 
   function run() {
     const res = sandboxLang === "pseudo" ? AlgoEngine.runPseudo(code) : AlgoEngine.runPython(code);
     if (res.success) setOutput({ lines: res.output.length ? res.output : ["(pas de sortie)"] });
     else setOutput({ err: (res.error?.line ? `Ligne ${res.error.line} — ` : "") + res.error?.message });
+    // Kya, at her desk, reacts
+    setDeskEvent((e) => ({ kind: res.success ? "ok" : "error", line: res.error?.line ?? undefined, key: (e?.key ?? 0) + 1 }));
   }
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-4 mb-5">
-        <div>
-          <h1 className="text-2xl mb-2">Bac à sable</h1>
-          <p className="text-[14.5px] m-0 max-w-[52ch]" style={{ color: "var(--ink-soft)" }}>Un espace libre pour expérimenter, sans exercice à réussir.</p>
-        </div>
-        <LottiePlayer
-          src="/lottie/coding-desk.json"
-          label="Quelqu'un code sur un ordinateur"
-          className="hidden sm:block w-[190px] shrink-0 -mt-5"
-        />
+      <div className="mb-5">
+        <h1 className="text-2xl mb-2">Bac à sable</h1>
+        <p className="text-[14.5px] m-0 max-w-[52ch]" style={{ color: "var(--ink-soft)" }}>Un espace libre pour expérimenter, sans exercice à réussir. Kya travaille à côté de toi.</p>
+      </div>
+
+      <div className="max-w-[720px] mb-5">
+        <KyaDesk event={deskEvent} wide={wide} />
       </div>
 
       <div className="flex gap-2 mb-4">

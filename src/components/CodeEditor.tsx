@@ -93,11 +93,17 @@ export function CodeEditor({
   onChange,
   lang,
   onPasteCode,
+  prelude,
+  tall = false,
 }: {
   value: string;
   onChange: (v: string) => void;
   lang: string;
   onPasteCode?: (pastedText: string) => void;
+  /** Hidden code the program runs after (live errors take it into account). */
+  prelude?: string;
+  /** A bigger editor (the workshop): more room, a larger font. */
+  tall?: boolean;
 }) {
   const taRef = useRef<HTMLTextAreaElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
@@ -118,19 +124,34 @@ export function CodeEditor({
   // the <pre>'s own scrollLeft to 0, same as it would for scrollTop). Vertical scroll doesn't
   // need this: the textarea's `rows` is kept equal to the line count so it's always exactly as
   // tall as its content and never scrolls vertically on its own in the first place.
+  // …except that `rows` doesn't count the horizontal scrollbar: once a line overflows, the
+  // scrollbar ate the last line's room and the textarea scrolled vertically after all — the caret
+  // then blinked a line off the highlighted text. So its height is set to content + scrollbar, and
+  // scrollTop is mirrored too, just in case.
   function syncScrollX() {
-    if (taRef.current && preRef.current) preRef.current.scrollLeft = taRef.current.scrollLeft;
+    const ta = taRef.current;
+    const pre = preRef.current;
+    if (!ta || !pre) return;
+    pre.scrollLeft = ta.scrollLeft;
+    pre.scrollTop = ta.scrollTop;
   }
   useLayoutEffect(() => {
+    const ta = taRef.current;
+    if (ta) {
+      ta.style.height = "auto";
+      const bar = ta.offsetHeight - ta.clientHeight; // horizontal scrollbar (0 if none)
+      ta.style.height = `${ta.scrollHeight + bar}px`;
+      ta.scrollTop = 0;
+    }
     syncScrollX();
   });
 
   // ---- Live errors ----
   useEffect(() => {
     if (!touched) return;
-    const timer = setTimeout(() => setDiagnostic(diagnose(value, lang)), DIAGNOSE_DELAY_MS);
+    const timer = setTimeout(() => setDiagnostic(diagnose(value, lang, prelude)), DIAGNOSE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [value, lang, touched]);
+  }, [value, lang, touched, prelude]);
 
   const errorLine = diagnostic?.line ?? null;
 
@@ -323,10 +344,10 @@ export function CodeEditor({
         that fixed height. A single shared scroll container removes the two-scroll-positions
         problem entirely instead of trying to keep them in sync via JS.
       */}
-      <div className="flex overflow-y-auto overflow-x-hidden min-h-[100px] max-h-[60vh]">
+      <div className={`flex overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-width:thin] ${tall ? "min-h-[300px] max-h-[72vh]" : "min-h-[100px] max-h-[60vh]"}`}>
         <div
           aria-hidden="true"
-          className="flex-none py-3.5 pr-2.5 pl-3.5 text-right select-none font-mono text-[13.5px] leading-[1.65]"
+          className={`flex-none py-3.5 pr-2.5 pl-3.5 text-right select-none font-mono leading-[1.65] ${tall ? "text-[14.5px]" : "text-[13.5px]"}`}
           style={{ color: "var(--editor-ink-soft)" }}
         >
           {Array.from({ length: lineCount }, (_, i) => (
@@ -339,7 +360,7 @@ export function CodeEditor({
           <pre
             ref={preRef}
             aria-hidden="true"
-            className="m-0 py-3.5 px-4 font-mono text-[13.5px] leading-[1.65] whitespace-pre overflow-hidden absolute inset-0 pointer-events-none"
+            className={`m-0 py-3.5 px-4 font-mono leading-[1.65] whitespace-pre overflow-hidden absolute inset-0 pointer-events-none ${tall ? "text-[14.5px]" : "text-[13.5px]"}`}
             style={{ color: "var(--editor-ink)" }}
             dangerouslySetInnerHTML={{ __html: highlighted }}
           />
@@ -366,8 +387,8 @@ export function CodeEditor({
             aria-controls={popup ? listId : undefined}
             aria-activedescendant={activeId}
             aria-invalid={diagnostic ? true : undefined}
-            className="relative block m-0 py-3.5 px-4 font-mono text-[13.5px] leading-[1.65] whitespace-pre w-full resize-none outline-none border-none bg-transparent"
-            style={{ color: "transparent", caretColor: "var(--editor-ink)" }}
+            className={`relative block m-0 py-3.5 px-4 font-mono leading-[1.65] whitespace-pre w-full resize-none outline-none border-none bg-transparent overflow-y-hidden [scrollbar-width:thin] ${tall ? "text-[14.5px]" : "text-[13.5px]"}`}
+            style={{ color: "transparent", caretColor: "var(--editor-ink)", scrollbarColor: "var(--editor-ink-soft) transparent" }}
           />
         </div>
       </div>

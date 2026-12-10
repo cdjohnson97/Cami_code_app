@@ -3,7 +3,7 @@
 // client tree — see app/(parcours)/ — the URL just says which view it shows.
 import { findChapterEntry, flatChapters } from "./progress";
 
-export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya";
+export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier";
 export type Route = { view: View } | { view: "chapter"; chapterId: string };
 
 export const HOME: Route = { view: "home" };
@@ -20,6 +20,7 @@ const SLUGS: Record<Exclude<View, "home">, string> = {
   badges: "badges",
   reglages: "reglages",
   kya: "kya",
+  atelier: "atelier",
 };
 const VIEW_BY_SLUG = Object.fromEntries(Object.entries(SLUGS).map(([view, slug]) => [slug, view])) as Record<string, View>;
 
@@ -33,6 +34,7 @@ const VIEW_TITLES: Record<Exclude<View, "home">, string> = {
   badges: "Badges",
   reglages: "Réglages",
   kya: "L'histoire de Kya",
+  atelier: "L'atelier de Kya",
 };
 
 /** A goTo() target — "home", a view name ("carte", "sandbox"…) or a chapter id — as a route. */

@@ -6,7 +6,6 @@ import type { Chapter, Exercise, MascotMood, Phase } from "@/lib/types";
 import { useAppStore } from "@/store/useAppStore";
 import { CodeEditor } from "./CodeEditor";
 import { Mascot } from "./Mascot";
-import { LottiePlayer } from "./LottiePlayer";
 import { highlightCode } from "@/lib/highlight";
 
 export function ExerciseCard({
@@ -258,11 +257,8 @@ export function ExerciseCard({
             className="mx-5 mb-3 flex items-center gap-3 rounded-[10px] border px-3.5 py-2"
             style={{ borderColor: "var(--line)", background: "var(--bg)" }}
           >
-            <div
-              className="flex-none w-12 h-12 -my-1.5"
-              style={{ filter: "hue-rotate(145deg) saturate(1.05)" }}
-            >
-              <LottiePlayer src="/lottie/chatbot.json" label="Kya, ton compagnon" className="h-full w-full" />
+            <div className="flex-none -my-1.5" aria-hidden="true">
+              <Mascot mood={companionMood} size={44} variant="2d" wander={false} />
             </div>
             <p className="text-[13px] leading-snug m-0" style={{ color: "var(--ink-soft)" }}>{companionSpeech}</p>
           </motion.div>

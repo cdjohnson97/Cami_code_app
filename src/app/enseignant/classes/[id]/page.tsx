@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Lottie } from "lottie-react";
+import { Mascot } from "@/components/Mascot";
 import { useEffect, useState } from "react";
 import SweetAlert from "sweetalert2";
 import { Card, HeadRow, Message, Shell } from "@/app/admin/ui";
@@ -10,9 +10,6 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { QrCode } from "@/components/QrCode";
 import { classJoinUrl } from "@/lib/classJoin";
 
-const LOTTIE_CLASS = "https://assets10.lottiefiles.com/packages/lf20_1cy2pSff.json";
-const LOTTIE_STUDENTS = "https://assets9.lottiefiles.com/packages/lf20_JCAtExltfu.json";
-const LOTTIE_TASK = "https://assets9.lottiefiles.com/packages/lf20_tfbnohll.json";
 
 type Member = {
   userId: string;
@@ -252,7 +249,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
     return (
       <Shell>
         <div className="flex flex-col items-center justify-center py-20">
-          <Lottie src={LOTTIE_CLASS} style={{ height: 120, width: 120 }} loop />
+          <Mascot mood="think" size={96} />
           <p className="mt-4 text-[14px]" style={{ color: "var(--ink-soft)" }}>Chargement…</p>
         </div>
       </Shell>
@@ -328,22 +325,22 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
           {[{
             label: "Élèves",
             value: data.stats.totalStudents,
-            icon: LOTTIE_STUDENTS,
+            icon: "🎒",
             color: "var(--accent)",
           }, {
             label: "Progression moy.",
             value: `${data.stats.avgPct}%`,
-            icon: LOTTIE_CLASS,
+            icon: "📈",
             color: "var(--ink)",
           }, {
             label: "Parcours terminés",
             value: data.stats.completedCourse,
-            icon: LOTTIE_TASK,
+            icon: "🏁",
             color: "var(--ink)",
           }, {
             label: "Exercices",
             value: data.stats.totalExercises,
-            icon: LOTTIE_CLASS,
+            icon: "🧩",
             color: "var(--ink)",
           }].map((stat, i) => (
             <motion.div
@@ -354,7 +351,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
               className="rounded-xl border p-6" style={{ background: "var(--paper)", borderColor: "var(--line)" }}
             >
               <div className="flex items-center gap-3">
-                <Lottie src={stat.icon} style={{ height: 28, width: 28 }} />
+                <span aria-hidden="true" style={{ fontSize: 24 }}>{stat.icon}</span>
                 <div>
                   <p className="text-[11px] font-medium" style={{ color: "var(--ink-faint)" }}>{stat.label}</p>
                   <p className="text-2xl font-bold" style={{ color: stat.color }}>{stat.value}</p>
@@ -438,7 +435,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
           className="mb-8"
         >
           <h2 className="text-lg font-semibold mb-3 flex items-center gap-2" style={{ color: "var(--ink)" }}>
-            <Lottie src={LOTTIE_TASK} style={{ height: 20, width: 20 }} />
+            <span aria-hidden="true" style={{ fontSize: 17 }}>📝</span>
             Devoirs ({data.devoirs.length})
           </h2>
           <Card>
@@ -526,7 +523,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
           transition={{ delay: 0.5 }}
         >
           <h2 className="text-lg font-semibold mb-3 flex items-center gap-2" style={{ color: "var(--ink)" }}>
-            <Lottie src={LOTTIE_STUDENTS} style={{ height: 20, width: 20 }} />
+            <span aria-hidden="true" style={{ fontSize: 17 }}>🎒</span>
             Élèves ({students.length})
           </h2>
           <Card>

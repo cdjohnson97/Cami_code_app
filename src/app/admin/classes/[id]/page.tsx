@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Lottie } from "lottie-react";
+import { Mascot } from "@/components/Mascot";
 import { useEffect, useState } from "react";
 import SweetAlert from "sweetalert2";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -25,10 +25,6 @@ type ClassDetail = {
   members: Member[];
 };
 
-// Lottie animation URLs (LottieFiles public)
-const LOTTIE_STUDENTS = "https://assets9.lottiefiles.com/packages/lf20_JCAtExltfu.json";
-const LOTTIE_TEACHERS = "https://assets9.lottiefiles.com/packages/lf20_1cy2pSff.json";
-const LOTTIE_CLASS = "https://assets10.lottiefiles.com/packages/lf20_1cy2pSff.json";
 
 export default function AdminClassDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const [data, setData] = useState<ClassDetail | null>(null);
@@ -144,7 +140,7 @@ export default function AdminClassDetailPage({ params }: { params: Promise<{ id:
     return (
       <Shell>
         <div className="flex flex-col items-center justify-center py-20">
-          <Lottie src={LOTTIE_CLASS} style={{ height: 120, width: 120 }} loop />
+          <Mascot mood="think" size={96} />
           <p className="mt-4 text-[14px]" style={{ color: "var(--ink-soft)" }}>
             Chargement de la classe…
           </p>
@@ -218,7 +214,7 @@ export default function AdminClassDetailPage({ params }: { params: Promise<{ id:
           className="rounded-2xl border p-8 mb-8 flex flex-col items-center" style={{ background: "var(--paper)", borderColor: "var(--line)" }}
         >
           <div className="flex items-center gap-2 mb-4">
-            <Lottie src={LOTTIE_CLASS} style={{ height: 24, width: 24 }} />
+            <span aria-hidden="true" style={{ fontSize: 20 }}>🏫</span>
             <h2 className="text-lg font-semibold" style={{ color: "var(--ink)" }}>QR Code d&apos;inscription</h2>
           </div>
           <p className="text-[13px] mb-6" style={{ color: "var(--ink-soft)" }}>
@@ -241,7 +237,7 @@ export default function AdminClassDetailPage({ params }: { params: Promise<{ id:
             className="rounded-xl border p-6" style={{ background: "var(--paper)", borderColor: "var(--line)" }}
           >
             <div className="flex items-center gap-3">
-              <Lottie src={LOTTIE_TEACHERS} style={{ height: 32, width: 32 }} />
+              <span aria-hidden="true" style={{ fontSize: 27 }}>🧑‍🏫</span>
               <div>
                 <p className="text-[12px] font-medium" style={{ color: "var(--ink-faint)" }}>Enseignant·es</p>
                 <p className="text-2xl font-bold" style={{ color: "var(--ink)" }}>{teachers.length}</p>
@@ -255,7 +251,7 @@ export default function AdminClassDetailPage({ params }: { params: Promise<{ id:
             className="rounded-xl border p-6" style={{ background: "var(--paper)", borderColor: "var(--line)" }}
           >
             <div className="flex items-center gap-3">
-              <Lottie src={LOTTIE_STUDENTS} style={{ height: 32, width: 32 }} />
+              <span aria-hidden="true" style={{ fontSize: 27 }}>🎒</span>
               <div>
                 <p className="text-[12px] font-medium" style={{ color: "var(--ink-faint)" }}>Élèves</p>
                 <p className="text-2xl font-bold" style={{ color: "var(--ink)" }}>{students.length}</p>

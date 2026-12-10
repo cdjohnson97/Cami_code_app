@@ -70,15 +70,21 @@ describe("messages d'erreur précis", () => {
     expect(words(inside)).toContain("La fusée a décollé 5 fois ?!");
   });
 
-  it("grand huit : la sécurité d'abord (Léo ne doit pas monter)", () => {
+  it("grand huit : la sécurité d'abord (Exaucé ne doit pas monter)", () => {
     const v = GRAND8.judge("SI taille >= 100 ALORS\n    monter()\nSINON\n    attendre()\nFINSI");
-    expect(words(v)).toContain("Léo ne mesure que 110 cm");
+    expect(words(v)).toContain("Exaucé ne mesure que 110 cm");
     expect(v.checks?.map((c) => c.ok)).toEqual([false, true, true, false]);
   });
 
-  it("guichet : Mamie Rose a 65 ans pile", () => {
-    const v = GUICHET.judge("FONCTION prix(age)\n    SI age < 12 ALORS\n        RETOURNER 5\n    SINON SI age > 65 ALORS\n        RETOURNER 0\n    FINSI\n    RETOURNER 10\nFINFONCTION");
-    expect(words(v)).toContain("Mamie Rose a 65 ans pile");
+  it("guichet : Maman Albertine a 65 ans pile", () => {
+    const v = GUICHET.judge("FONCTION prix(age)\n    SI age < 12 ALORS\n        RETOURNER 500\n    SINON SI age > 65 ALORS\n        RETOURNER 0\n    FINSI\n    RETOURNER 1000\nFINFONCTION");
+    expect(words(v)).toContain("Maman Albertine a 65 ans pile");
+  });
+
+  it("guichet : les tarifs sont en francs CFA", () => {
+    const v = GUICHET.judge(GUICHET.solution);
+    expect(v.ok).toBe(true);
+    expect(v.checks?.map((c) => c.detail)).toEqual(["500 FCFA", "1000 FCFA", "1000 FCFA", "0 FCFA", "0 FCFA"]);
   });
 
   it("pique-nique : sans eau, on a soif", () => {

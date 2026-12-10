@@ -1,8 +1,12 @@
 "use client";
 
-import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import type { MascotMood } from "@/lib/types";
+import { DEFAULT_LOOK, lookPalette, type KyaLook, type OutfitId } from "@/lib/kyaLook";
+import { useAppStore } from "@/store/useAppStore";
+import { useResolvedTheme } from "@/lib/theme";
+import { OutfitBehindSVG, OutfitSVG } from "./OutfitSVG";
 
 // Heavy (three.js), so it is fetched only when a big mascot is actually rendered.
 const Mascot3D = lazy(() => import("./mascot3d/Mascot3D"));
@@ -48,11 +52,14 @@ function MascotSVG({
   mood = "idle",
   size = 64,
   pokeKey = 0,
+  outfit = "aucune",
 }: {
   mood?: MascotMood;
   size?: number;
   pokeKey?: number;
+  outfit?: OutfitId;
 }) {
+  const hat = outfit === "casquette" || outfit === "foulard" || outfit === "toque";
   const isWave = mood === "wave";
   const isVictory = mood === "victory" || mood === "celebrate";
   // lift: arms up like a victory, but without the star eyes and the bounce
@@ -220,6 +227,8 @@ function MascotSVG({
             transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
           />
 
+          {outfit === "cape" && <OutfitBehindSVG outfit={outfit} />}
+
           {/* Effet spécial : Ampoule brillante au-dessus de la tête si mood == 'idea' */}
           {isIdea && (
             <motion.g
@@ -298,16 +307,16 @@ function MascotSVG({
             {/* Visière blanche (Kya : corps bleu, visage blanc) — yeux et bouche en bleu nuit dessus */}
             <rect x={-19} y={-17} width={38} height={29} rx={11} fill="var(--m-face)" />
 
-            {/* Antenne */}
-            <line x1={0} y1={-30} x2={0} y2={-38} stroke="var(--m-body)" strokeWidth={3} />
-            <motion.circle
+            {/* Antenne (cachée sous un chapeau) */}
+            {!hat && <line x1={0} y1={-30} x2={0} y2={-38} stroke="var(--m-body)" strokeWidth={3} />}
+            {!hat && <motion.circle
               cx={0}
               cy={-40}
               r={4}
               fill="var(--m-accent2)"
               animate={isIdea ? { scale: [1, 1.4, 1] } : isCoding ? { fill: ["var(--m-accent2)", "var(--accent)", "var(--m-accent2)"] } : {}}
               transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
-            />
+            />}
 
             {/* Ondes radio si en train de coder */}
             {isCoding && (
@@ -339,6 +348,8 @@ function MascotSVG({
               strokeLinecap="round"
             />
           </g>
+
+          <OutfitSVG outfit={outfit} />
 
           {/* Bras devant le corps : applaudir ou croiser les bras */}
           {isClap && (
@@ -416,6 +427,8 @@ export type MascotProps = {
   lively?: boolean;
   /** 3D only: she is talking (hand gestures, mouth, head nods). */
   talking?: boolean;
+  /** Colour and outfit to show instead of the saved ones (the workshop's preview). */
+  look?: KyaLook;
 };
 
 /** Gestures the lively mascot picks from, with how long each one lasts. */
@@ -449,7 +462,7 @@ let mascot3DRequested = false;
 // can be alive at once). Read through useSyncExternalStore: false on the server and during
 // hydration, the real value right after — no setState-in-effect, no hydration mismatch.
 let webglSupport: boolean | null = null;
-function detectWebgl(): boolean {
+export function detectWebgl(): boolean {
   if (webglSupport === null) {
     try {
       const canvas = document.createElement("canvas");
@@ -474,7 +487,18 @@ export function Mascot({
   wander = true,
   lively = false,
   talking = false,
+  look,
 }: MascotProps) {
+  const saved = useAppStore((s) => s.kyaLook);
+  const theme = useAppStore((s) => s.theme);
+  const dark = useResolvedTheme(theme) === "dark";
+  const shown = look ?? saved ?? DEFAULT_LOOK;
+  // the 2D mascot is coloured by CSS variables: only overridden for another colour than Kya's own
+  const colorVars = useMemo(() => {
+    if (shown.color === "bleu") return undefined;
+    const p = lookPalette(shown.color, dark);
+    return { "--m-body": p.body, "--m-accent2": p.accent } as CSSProperties;
+  }, [shown.color, dark]);
   const [bubble, setBubble] = useState<string | null>(null);
   const [pokeKey, setPokeKey] = useState(0);
   // A short-lived mood that overrides `mood`: the wave after a touch, a spontaneous gesture…
@@ -559,13 +583,14 @@ export function Mascot({
   const shownMood = reaction ?? mood;
   const use3D = webgl && variant !== "2d" && (variant === "3d" || size >= 76);
   const activeBubble = speechBubble ?? bubble;
-  const fallback = <MascotSVG mood={shownMood} size={size} pokeKey={pokeKey} />;
+  const fallback = <MascotSVG mood={shownMood} size={size} pokeKey={pokeKey} outfit={shown.outfit} />;
 
   return (
     <div
       className={`relative inline-block leading-none select-none ${interactive ? "cursor-pointer" : ""} ${className}`}
       onClick={handleClick}
       title={interactive ? "Clique sur moi !" : undefined}
+      style={colorVars}
     >
       <AnimatePresence>
         {activeBubble && (
@@ -595,7 +620,7 @@ export function Mascot({
       {use3D ? (
         <Mascot3DBoundary fallback={fallback}>
           <Suspense fallback={fallback}>
-            <Mascot3D mood={shownMood} size={size} interactive={interactive} pokeKey={pokeKey} reduced={!!reduced} walking={walking} facing={facing} wander={wander} talking={talking} />
+            <Mascot3D mood={shownMood} size={size} interactive={interactive} pokeKey={pokeKey} reduced={!!reduced} walking={walking} facing={facing} wander={wander} talking={talking} look={look} />
           </Suspense>
         </Mascot3DBoundary>
       ) : (
