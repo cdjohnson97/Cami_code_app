@@ -16,13 +16,28 @@ export type KyaPose = {
   x: number;
   walking: boolean;
   facing: -1 | 0 | 1;
-  /** durée du déplacement vers `x` ; 0 = instantané, -1 = ressort */
+  /** durée du déplacement vers `x` ; 0 = instantané, -1 = ressort (`spring`) */
   ms: number;
   mood: MascotMood;
   ease?: [number, number, number, number] | "linear";
+  spring?: Spring;
+  /** elle force : elle tremble, elle transpire */
+  strain?: boolean;
+  /** ce qu'elle lâche dans l'effort (« Hmmmf ! », « Hop ! ») */
+  effort?: string;
 };
 
-export type CardPose = { x: number; ms: number; ease?: [number, number, number, number]; visible: boolean };
+export type Spring = { stiffness: number; damping: number };
+
+export type CardPose = {
+  x: number;
+  ms: number;
+  ease?: [number, number, number, number];
+  spring?: Spring;
+  /** inclinaison (degrés) : la carte bascule un peu sous le choc */
+  tilt?: number;
+  visible: boolean;
+};
 
 export type LoginIntro = {
   /** null : l'entrée est finie, Kya fait sa vie (bulle, promenade). */
@@ -33,12 +48,22 @@ export type LoginIntro = {
   skip: () => void;
 };
 
-/** Vitesse de marche à l'entrée (px/s) et durée de la poussée. */
+/** Vitesse de marche à l'entrée (px/s), au retour, et quand elle se recolle à la carte. */
 const ENTER_PX_S = 240;
 const BACK_PX_S = 150;
-const PUSH_MS = 2300;
-/** Pousser lourd : démarrage lent, puis ça glisse, puis ça s'arrête en douceur. */
-const HEAVY: [number, number, number, number] = [0.55, 0, 0.3, 1];
+const STEP_PX_S = 170;
+/** Trois coups pour amener la carte à sa place. */
+const PUSHES = 3;
+/** Le coup lui-même : sec, puis ça glisse. */
+const SHOVE_MS = 260;
+const SHOVE: [number, number, number, number] = [0.2, 0.9, 0.3, 1];
+/** La carte part, dépasse un peu et revient (le rebond)… */
+const CARD_BOUNCE: Spring = { stiffness: 220, damping: 13 };
+/** …et Kya rebondit en arrière contre elle. */
+const KYA_BOUNCE: Spring = { stiffness: 320, damping: 13 };
+const RECOIL_PX = 34;
+const BRACE = ["Hmm…", "Hmmmf !", "Allez… !"];
+const SHOUT = ["Hop !", "Hop !!", "HOP !"];
 
 const DONE_CARD: CardPose = { x: 0, ms: -1, visible: true };
 
@@ -56,8 +81,10 @@ export function useLoginIntro({
   kyaSize: number;
 }): LoginIntro {
   // Avant la mesure (premier rendu), la carte est invisible et Kya hors de l'écran : pas de saut.
-  const [kya, setKya] = useState<KyaPose | null>(reduced ? null : { x: -4000, walking: false, facing: 0, ms: 0, mood: "happy" });
-  const [cardPose, setCardPose] = useState<CardPose>(reduced ? DONE_CARD : { x: 0, ms: 0, visible: false });
+  // (Même départ sur le serveur et dans le navigateur, mouvement réduit ou pas : sinon l'hydratation
+  // échoue. Le mouvement réduit est appliqué juste après, avant le premier affichage.)
+  const [kya, setKya] = useState<KyaPose | null>({ x: -4000, walking: false, facing: 0, ms: 0, mood: "happy" });
+  const [cardPose, setCardPose] = useState<CardPose>({ x: 0, ms: 0, visible: false });
   const timers = useRef<number[]>([]);
   const playing = kya !== null;
 
@@ -102,7 +129,10 @@ export function useLoginIntro({
   // rôle d'un effet de mise en page (sinon la carte apparaîtrait à sa place, puis sauterait).
   /* eslint-disable react-hooks/set-state-in-effect */
   useLayoutEffect(() => {
-    if (reduced) return; // (état initial : tout est déjà en place)
+    if (reduced) {
+      skip();
+      return;
+    }
     const col = column.current?.getBoundingClientRect();
     const box = card.current?.getBoundingClientRect();
     if (!col || !box) {
@@ -140,35 +170,66 @@ export function useLoginIntro({
     const reach = size * 0.3;
     // Kya, les mains sur le bord gauche de la carte (au départ, puis à l'arrivée).
     const touch = col.left - reach - center;
-    const pushed = touch + shift;
     const enterMs = (Math.abs(touch - offscreen) / ENTER_PX_S) * 1000;
-    const backMs = (Math.abs(pushed) / BACK_PX_S) * 1000;
 
     setCardPose({ x: -shift, ms: 0, visible: true });
     setKya({ x: offscreen, walking: false, facing: 1, ms: 0, mood: "happy" });
 
-    whenKyaShows(homeEl ?? null, () =>
-      chain([
-        // le temps de voir la carte, là où elle n'a rien à faire… et Kya arrive
-        [450, () => setKya({ x: touch, walking: true, facing: 1, ms: enterMs, mood: "happy", ease: "linear" })],
-        // elle pose les mains et prend appui (elle piétine sur place un instant)
-        [enterMs, () => setKya({ x: touch, walking: true, facing: 1, ms: 0, mood: "push" })],
-        // elle pousse : la carte et elle avancent ensemble, avec la même courbe (les mains restent dessus)
-        [
-          420,
-          () => {
-            setCardPose({ x: 0, ms: PUSH_MS, ease: HEAVY, visible: true });
-            setKya({ x: pushed, walking: true, facing: 1, ms: PUSH_MS, mood: "push", ease: HEAVY });
-          },
-        ],
-        // ouf : elle s'époussette les mains
-        [PUSH_MS, () => setKya({ x: pushed, walking: false, facing: 0, ms: 0, mood: "clap" })],
-        // puis revient au milieu de son espace…
-        [900, () => setKya({ x: 0, walking: true, facing: -1, ms: backMs, mood: "happy", ease: "linear" })],
-        // …et se présente (la bulle « Mbote ! Moi, c'est Kya » prend le relais)
-        [backMs, () => setKya(null)],
-      ]),
+    // Trois coups : à chaque fois elle prend appui (elle tremble, elle force), pousse d'un coup sec,
+    // la carte glisse d'un tiers du chemin, dépasse un peu et revient, et Kya rebondit en arrière ;
+    // puis elle se recolle à la carte pour le coup suivant.
+    const third = shift / PUSHES;
+    const steps: [number, () => void][] = [
+      // le temps de voir la carte, là où elle n'a rien à faire… et Kya arrive
+      [450, () => setKya({ x: touch, walking: true, facing: 1, ms: enterMs, mood: "happy", ease: "linear" })],
+    ];
+    let wait = enterMs;
+    for (let i = 0; i < PUSHES; i++) {
+      const at = touch + i * third; // ses mains sur le bord de la carte
+      const hit = at + third * 0.55; // jusqu'où elle accompagne le coup
+      const cardTo = -shift + (i + 1) * third;
+      const last = i === PUSHES - 1;
+      // elle prend appui et force (elle piétine sur place, elle tremble)
+      steps.push([wait, () => setKya({ x: at, walking: true, facing: 1, ms: 0, mood: "push", strain: true, effort: BRACE[i] })]);
+      // le coup : la carte part avec un rebond, et bascule un peu
+      steps.push([
+        i === 0 ? 950 : 750,
+        () => {
+          setCardPose({ x: last ? 0 : cardTo, ms: -1, spring: CARD_BOUNCE, tilt: last ? -1.6 : -1.1, visible: true });
+          setKya({ x: hit, walking: true, facing: 1, ms: SHOVE_MS, ease: SHOVE, mood: "push", effort: SHOUT[i] });
+        },
+      ]);
+      // Kya rebondit en arrière ; la carte se redresse
+      steps.push([
+        SHOVE_MS,
+        () => {
+          setCardPose({ x: last ? 0 : cardTo, ms: -1, spring: CARD_BOUNCE, tilt: 0, visible: true });
+          setKya({ x: hit - RECOIL_PX, walking: true, facing: 1, ms: -1, spring: KYA_BOUNCE, mood: last ? "happy" : "curious", effort: SHOUT[i] });
+        },
+      ]);
+      if (!last) {
+        // elle se recolle à la carte
+        const gap = at + third - (hit - RECOIL_PX);
+        const ms = (gap / STEP_PX_S) * 1000;
+        steps.push([560, () => setKya({ x: at + third, walking: true, facing: 1, ms, mood: "push", ease: "linear" })]);
+        wait = ms;
+      } else {
+        wait = 600;
+      }
+    }
+    const done = touch + shift - RECOIL_PX + third * 0.55 - third; // là où le dernier rebond la laisse
+    const backMs = (Math.abs(done) / BACK_PX_S) * 1000;
+    steps.push(
+      // ouf : elle souffle…
+      [wait, () => setKya({ x: done, walking: false, facing: 0, ms: 0, mood: "happy", effort: "Ouf !" })],
+      // …et s'époussette les mains
+      [800, () => setKya({ x: done, walking: false, facing: 0, ms: 0, mood: "clap" })],
+      // puis revient au milieu de son espace…
+      [850, () => setKya({ x: 0, walking: true, facing: -1, ms: backMs, mood: "happy", ease: "linear" })],
+      // …et se présente (la bulle « Mbote ! Moi, c'est Kya » prend le relais)
+      [backMs, () => setKya(null)],
     );
+    whenKyaShows(homeEl ?? null, () => chain(steps));
     return clear;
     // une seule fois, au chargement de la page
     // eslint-disable-next-line react-hooks/exhaustive-deps

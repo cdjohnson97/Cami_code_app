@@ -32,7 +32,7 @@ const PEEK: Act = { text: "Je ne regarde pas, promis ! 🙈", mood: "sleep" };
 const ACT_MS = 6200;
 const WORD = ["K", "y", "a", "C", "o", "d", "e"];
 const LETTER_MS = 380;
-/** Her walking speed, in px per second (computer only: on a phone she stands next to her bubble). */
+/** Her walking speed, in px per second. */
 const WALK_PX_S = 105;
 
 export function LoginKya({
@@ -88,7 +88,7 @@ export function LoginKya({
   const arrive = useRef(0);
   useEffect(() => () => window.clearTimeout(arrive.current), []);
   useEffect(() => {
-    if (!said || !wide || reduced || peeking || act.write || entering) return;
+    if (!said || reduced || peeking || act.write || entering) return;
     const timers: number[] = [];
     const step = (after: number) =>
       timers.push(
@@ -108,11 +108,16 @@ export function LoginKya({
       );
     step(450);
     return () => timers.forEach(window.clearTimeout);
-  }, [said, wide, reduced, peeking, act.write, size, idx, entering]);
+  }, [said, reduced, peeking, act.write, size, idx, entering]);
 
   return (
     <div ref={area} className="flex flex-row items-end justify-center gap-3 md:flex-col md:items-center md:gap-4">
-      <div className="relative order-2 max-w-[260px] md:order-1 md:max-w-[340px]">
+      {/* what she says, for screen readers (on a phone, it is all they get) */}
+      <span className="sr-only" aria-live="polite">
+        {entering ? "" : act.text}
+      </span>
+      {/* her bubble: on a computer only (on a phone, it pushed her around: there she moves without a word) */}
+      <div className="relative hidden max-w-[340px] md:block">
         {/* (no bubble during her entrance: she comes in, then she talks) */}
         <AnimatePresence mode="wait" initial={false}>
           {!entering && (
@@ -128,7 +133,6 @@ export function LoginKya({
             <span aria-hidden="true">
               <Typewriter text={act.text} instant={reduced} onDone={() => setTypedText(act.text)} />
             </span>
-            <span className="sr-only" aria-live="polite">{act.text}</span>
           </motion.p>
           )}
         </AnimatePresence>
@@ -137,17 +141,17 @@ export function LoginKya({
       {/* (the space at the top is where she writes her name) */}
       <motion.div
         data-kya-home
-        className="relative order-1 shrink-0 md:order-2"
+        className="relative shrink-0"
         style={{ paddingTop: wide ? 58 : 34 }}
         initial={false}
-        animate={{ x: intro ? intro.x : wide ? stroll.x : 0 }}
+        animate={{ x: intro ? intro.x : stroll.x }}
         transition={
           intro
             ? intro.ms > 0
               ? { duration: intro.ms / 1000, ease: intro.ease ?? "linear" }
               : intro.ms === 0
                 ? { duration: 0 }
-                : { type: "spring", stiffness: 120, damping: 20 }
+                : { type: "spring", ...(intro.spring ?? { stiffness: 120, damping: 20 }) }
             : stroll.walking
               ? { duration: stroll.ms / 1000, ease: "linear" }
               : { type: "spring", stiffness: 120, damping: 20 }
@@ -188,14 +192,52 @@ export function LoginKya({
             </motion.div>
           )}
         </AnimatePresence>
+        {/* what she lets out while pushing (« Hmmmf ! », « Hop ! ») */}
+        <AnimatePresence>
+          {intro?.effort && (
+            <motion.span
+              key={intro.effort}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-1 z-10 -translate-x-1/2 whitespace-nowrap font-display font-bold"
+              style={{ color: "var(--accent)", fontSize: wide ? 24 : 17, textShadow: "0 2px 0 var(--bg)" }}
+              initial={{ opacity: 0, y: 10, scale: 0.5, rotate: -8 }}
+              animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+              exit={{ opacity: 0, y: -14, transition: { duration: 0.25 } }}
+              transition={{ type: "spring", stiffness: 480, damping: 16 }}
+            >
+              {intro.effort}
+            </motion.span>
+          )}
+        </AnimatePresence>
+        {/* forcing: drops of sweat fly off her head */}
+        {intro?.strain &&
+          [-1, 1].map((side) => (
+            <motion.span
+              key={side}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 z-10 text-[15px]"
+              style={{ top: wide ? 60 : 34 }}
+              initial={{ opacity: 0, x: 0, y: 0 }}
+              animate={{ opacity: [0, 1, 0], x: [0, side * 34], y: [0, -16] }}
+              transition={{ duration: 0.8, repeat: Infinity, delay: side > 0 ? 0.4 : 0, ease: "easeOut" }}
+            >
+              💧
+            </motion.span>
+          ))}
+        {/* (while she forces, she trembles) */}
+        <motion.div
+          animate={intro?.strain ? { x: [0, -2.5, 2.5, -2, 2, 0] } : { x: 0 }}
+          transition={intro?.strain ? { duration: 0.3, repeat: Infinity, ease: "linear" } : { duration: 0.1 }}
+        >
         <Mascot
           mood={intro ? intro.mood : stroll.walking ? "happy" : mood}
           size={size}
-          talking={!entering && !said && !peeking}
+          talking={wide && !entering && !said && !peeking}
           walking={intro ? intro.walking : stroll.walking}
           facing={intro ? intro.facing : stroll.facing}
           wander={false}
         />
+        </motion.div>
       </motion.div>
     </div>
   );

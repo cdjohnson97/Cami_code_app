@@ -786,18 +786,66 @@ plus disponible, donc **conçus de zéro**, pas portés.
 ## Entrée de Kya sur /login, statistiques vivantes et mises à jour de l'app (2026-12-10, suite)
 
 - **Entrée de Kya** (`app/login/useLoginIntro.ts`) : sur ordinateur, la carte de connexion arrive
-  posée sur le côté de Kya ; Kya entre par la gauche, la **pousse des deux mains** jusqu'à sa place
-  (humeur `push` : bras tendus, buste penché, de profil — 3D ; en SVG, les bras du clavier), s'époussette
-  les mains (`clap`), revient au milieu et se présente (« Mbote ! Moi, c'est Kya… »). Sur téléphone, elle
-  entre simplement en marchant. Mouvement réduit : rien. Toucher ou focaliser la carte termine
-  l'entrée aussitôt. Les étapes sont **enchaînées** (chaque attente part de la fin de la précédente) :
-  des minuteries posées d'avance partaient toutes d'un coup quand le chargement de la 3D bloquait la page
-  quelques secondes, et l'entrée était sautée. On attend aussi que Kya soit dessinée (`canvas`/`svg`).
-  La place de Kya est mesurée en retirant son décalage déjà appliqué (`DOMMatrixReadOnly(...).m41`).
-- **Fond de /login** : `public/login/brazzaville.webp` (la tour Nabemba, image fournie par
-  l'utilisateur, 1600 px, ~250 Ko), flouté (2,5 px), estompé vers `--bg` par deux dégradés, plus discret
-  en thème sombre. Le thème vient de `useResolvedTheme` : la variante `dark:` de Tailwind suit le
-  système, pas l'interrupteur de la page.
+  posée sur le côté de Kya ; Kya entre par la gauche et la pousse **en trois coups** (demande de
+  l'utilisateur) : à chaque fois elle prend appui (elle tremble, gouttes de sueur, « Hmmmf ! »), pousse
+  d'un coup sec (« Hop ! »), la carte glisse d'un tiers avec un **rebond** (ressort) et bascule un peu
+  (`tilt`), Kya rebondit en arrière puis se recolle à la carte. Ensuite « Ouf ! », elle s'époussette les
+  mains (`clap`), revient au milieu et se présente (« Mbote ! Moi, c'est Kya… »). Humeur `push` : bras
+  tendus, buste penché, presque de profil (3D ; en SVG, les bras du clavier). Sur téléphone, elle entre
+  simplement en marchant. Mouvement réduit : rien. Toucher ou focaliser la carte termine l'entrée
+  aussitôt. Les étapes sont **enchaînées** (chaque attente part de la fin de la précédente) : des
+  minuteries posées d'avance partaient toutes d'un coup quand le chargement de la 3D bloquait la page
+  quelques secondes. On attend aussi que Kya soit dessinée (`canvas`/`svg`). La place de Kya est
+  mesurée en retirant son décalage déjà appliqué (`DOMMatrixReadOnly(...).m41`).
+- **Hydratation de /login** : l'état de départ de l'entrée est **le même** sur le serveur et dans le
+  navigateur (le mouvement réduit n'est appliqué qu'ensuite, dans l'effet de mise en page) ; de même,
+  la carte garde le même `initial` et les boutons gardent `whileTap` (Framer leur ajoute `tabindex` :
+  `whileTap={{ scale: reduced ? 1 : 0.98 }}`, pas `reduced ? undefined : …`). Sinon : « Hydration
+  failed » en mouvement réduit. Vérifié dans Chromium avec `reducedMotion: "reduce"`.
+- **Brazzaville au crayon** : deux croquis fournis par l'utilisateur, redessinés en SVG trait par trait
+  (pas de vectorisation automatique : un crayonné donnerait des milliers de taches) :
+  `components/NabembaSketch.tsx` (la tour Nabemba, en hauteur) et `components/TwinTowersSketch.tsx` (les
+  tours jumelles de Mpila, en largeur : lames + cylindres à dôme, bâtiment de verre et jet d'eau,
+  réverbères, palmiers, ciel venteux). Le « crayon » commun est `components/sketch/pencil.tsx`
+  (`pencil(graine)` → `line`, `arc`, `rand` ; `PencilSketch` affiche) : traits tremblés à graine fixe
+  (identiques serveur / navigateur), seulement des traits, `currentColor`, tracé à l'affichage (CSS
+  `stroke-dashoffset`, dans l'ordre des `order`), affiché d'un coup en mouvement réduit. Sans aplat, un
+  trait « derrière » doit être coupé : `seen(points, caché)` dans `TwinTowersSketch` (les nuages derrière
+  les tours, le pied des tours derrière le bâtiment de verre et les palmiers). Changer la graine ou
+  l'ordre des appels à `rand` change tout le dessin.
+- **Fond de /login** : **diaporama** des deux croquis (`BrazzavilleBackdrop`), à tour de rôle toutes les
+  17 s, en commençant par l'un ou l'autre au hasard ; chacun se trace en arrivant, l'autre s'efface. Tiré
+  au hasard seulement dans le navigateur (le serveur n'en rend aucun : pas d'écart d'hydratation).
+  Mouvement réduit : un seul, fixe. La photo d'avant (`public/login/brazzaville.webp`) a été retirée.
+- **Croquis au hasard ailleurs** (`components/sketch/CitySketch.tsx`, `SketchCameo`) : une page sur deux
+  du parcours (tirage à chaque page, `key` = la vue), un croquis se trace en bas à droite, très léger
+  (opacité 0,11), derrière le contenu : `AppShell` a `isolate` et la couche est en `-z-10` (sinon le fond
+  de `body` la couvrait). Dans l'histoire, ~60 % des décors (`Backdrop`, sauf « ia » et ses neurones), à
+  l'encre de la scène (`currentColor`).
+- **Carte du voyage** (`JourneyMapPage.tsx`, refaite) : le trajet de Kya **de Brazzaville à
+  Pointe-Noire** (comme le chemin de fer Congo-Océan) : une gare par chapitre sur une route qui serpente
+  (gares alternées sur ordinateur, le long du bord gauche sur téléphone, tout placé en absolu à partir
+  de la largeur mesurée), un panneau par partie, la tour Nabemba au départ, l'océan et ses vagues à
+  l'arrivée. À l'ouverture, la route parcourue se trace et Kya (SVG) **voyage dessus** jusqu'à l'étape
+  en cours (CSS `offset-path` + `offset-distance` en px, même courbe d'accélération que le tracé), puis
+  la page y descend doucement. Piège corrigé : sur téléphone le tracé ne dépend pas de la largeur, donc
+  la longueur mesurée avant l'affichage (0) n'était jamais refaite et Kya restait au départ : la mesure
+  dépend aussi de `width`.
+- **/login sur téléphone : Kya ne parle pas** (demande de l'utilisateur : la bulle la faisait bouger).
+  La bulle n'existe que sur ordinateur (`hidden md:block`) ; sur téléphone, Kya garde ses gestes, se
+  promène après chaque réplique et ne bouge pas la bouche (`talking` seulement si `wide`). Le texte
+  reste dans une zone `aria-live` invisible pour les lecteurs d'écran.
+- **Réglages** (`SettingsPage.tsx`, refaite) : Kya en haut avec son look (elle applaudit quand on
+  enregistre le prénom, dort quand on coupe le son…), lien vers l'atelier, puis des sections nommées
+  (`Section`) avec une barre pour y sauter, qui suit la section affichée (IntersectionObserver ; pendant un
+  saut demandé, elle garde le choix, sinon la dernière section, trop basse, n'était jamais active). Thème
+  choisi sur trois mini-aperçus de l'appli (`ThemePreview`, couleurs des jetons recopiées), sons avec un
+  interrupteur (`role="switch"`). `AccountCard` et `InstallCard` y gardent leur code : un enveloppe
+  leur retire leur titre et leur largeur maximale. Les appels classe/enseignant n'ont pas changé.
+- **Glossaire** (`GlossaryPage.tsx`, refait) : mot du jour (change chaque jour), recherche **sans
+  accents** (`fold`, le terme trouvé est surligné), filtre par tag aux couleurs des parties
+  (`général`→Algo, `python`, `python avancé`→Avancé, `IA`), index des lettres, mots rangés par lettre,
+  exemple qui s'ouvre sur place avec onglets Pseudocode / Python, Kya qui réfléchit quand rien ne correspond.
 - **Statistiques** (`StatsPage.tsx`, refaite) : anneau du parcours qui se remplit, chiffres qui
   défilent (`CountUp`, une `MotionValue`), Kya (3D) qui commente selon la progression, barres par
   partie à leurs couleurs, **mosaïque** (une case par exercice, rangées par chapitre), « Ta façon de

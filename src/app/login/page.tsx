@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { swal } from "@/lib/swal";
 import { NeuralNet } from "@/components/NeuralNet";
+import { CitySketch, SKETCHES, randomSketch, type SketchId } from "@/components/sketch/CitySketch";
 import { useStandaloneApp } from "@/lib/standalone";
 import { useResolvedTheme } from "@/lib/theme";
 import { useAppStore } from "@/store/useAppStore";
@@ -178,8 +179,8 @@ export default function LoginPage() {
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip" style={{ background: "var(--bg)", color: "var(--ink)" }}>
-      {/* Brazzaville, far behind: the Nabemba tower, blurred and fading into the page */}
-      <BrazzavilleBackdrop reduced={reduced} dark={dark} />
+      {/* Brazzaville, far behind: the Nabemba tower, drawn in pencil */}
+      <BrazzavilleBackdrop dark={dark} reduced={reduced} />
       {/* an artificial neural network thinking in the background */}
       <NeuralNet reduced={reduced} />
       {/* a soft pool of light where Kya stands */}
@@ -230,8 +231,8 @@ export default function LoginPage() {
         {/* the form */}
         <motion.section
           ref={cardRef}
-          initial={reduced ? false : { opacity: 0, y: 24 }}
-          animate={{ opacity: intro.card.visible ? 1 : 0, y: 0, x: intro.card.x }}
+          initial={{ opacity: 0, y: 24 }} // (same on the server: with reduced motion the transition is instant)
+          animate={{ opacity: intro.card.visible ? 1 : 0, y: 0, x: intro.card.x, rotate: intro.card.tilt ?? 0 }}
           transition={{
             ...spring,
             delay: 0.15,
@@ -240,7 +241,9 @@ export default function LoginPage() {
                 ? { duration: intro.card.ms / 1000, ease: intro.card.ease }
                 : intro.card.ms === 0
                   ? { duration: 0 }
-                  : { type: "spring", stiffness: 160, damping: 24 },
+                  : { type: "spring", ...(intro.card.spring ?? { stiffness: 160, damping: 24 }) },
+            // it tilts under the blow, then straightens up
+            rotate: { type: "spring", stiffness: 260, damping: 12 },
           }}
           // touching the card while Kya is pushing it: it goes straight to its place
           onPointerDownCapture={intro.playing ? intro.skip : undefined}
@@ -337,7 +340,7 @@ export default function LoginPage() {
             <motion.button
               type="submit"
               disabled={redirecting}
-              whileTap={reduced ? undefined : { scale: 0.98 }}
+              whileTap={{ scale: reduced ? 1 : 0.98 }}
               className="btn-primary flex w-full items-center justify-center gap-2 py-3 text-[15px]"
             >
               {redirecting && (
@@ -362,7 +365,7 @@ export default function LoginPage() {
             type="button"
             onClick={handleGoogle}
             disabled={redirecting}
-            whileTap={reduced ? undefined : { scale: 0.98 }}
+            whileTap={{ scale: reduced ? 1 : 0.98 }}
             className="btn-ghost flex w-full items-center justify-center gap-2.5 py-3 text-[15px]"
           >
             <GoogleMark />
@@ -379,32 +382,63 @@ export default function LoginPage() {
   );
 }
 
-/** La tour Nabemba et Brazzaville, en fond : floutées, estompées vers la couleur de la page, pour
- *  que tout ce qui est devant reste lisible (plus discrètes encore en thème sombre). */
-function BrazzavilleBackdrop({ reduced, dark }: { reduced: boolean; dark: boolean }) {
-  const opacity = dark ? 0.36 : 0.7;
+/** Combien de temps chaque croquis reste affiché (il se trace, puis on le regarde un peu). */
+const SLIDE_MS = 17_000;
+
+/** Où va chaque croquis : la tour (en hauteur) à gauche de Kya sur ordinateur (au milieu, la carte la
+ *  cacherait), les tours jumelles (en largeur) au centre, posées en bas. Au centre sur téléphone. */
+const BACKDROP_CLASS: Record<SketchId, string> = {
+  nabemba: "absolute bottom-[-2vh] left-1/2 h-[94vh] w-auto max-w-none -translate-x-1/2 md:left-[max(15vw,calc(50vw-560px))]",
+  jumelles: "absolute bottom-[-1vh] left-1/2 h-[58vh] w-auto max-w-none -translate-x-1/2 md:left-[40%] md:h-[84vh]",
+};
+
+/** Brazzaville au crayon (les croquis de l'utilisateur, en SVG), en diaporama : la tour Nabemba et
+ *  les tours jumelles, à tour de rôle, en commençant par l'une ou l'autre au hasard. Chacune se trace
+ *  à son arrivée et s'efface quand l'autre vient. Seulement des traits, couleur de l'encre de la page,
+ *  très légers pour que tout ce qui est devant reste lisible ; ils s'effacent vers le bas.
+ *  Tiré au hasard seulement dans le navigateur (le serveur n'en affiche aucun : pas d'écart à
+ *  l'hydratation). Mouvement réduit : un seul croquis, déjà dessiné, qui ne change pas. */
+function BrazzavilleBackdrop({ dark, reduced }: { dark: boolean; reduced: boolean }) {
+  const [shown, setShown] = useState<{ id: SketchId; n: number } | null>(null);
+  useEffect(() => {
+    const first = window.setTimeout(() => setShown({ id: randomSketch(), n: 0 }), 120);
+    if (reduced) return () => window.clearTimeout(first);
+    const next = window.setInterval(
+      () => setShown((s) => (s ? { id: SKETCHES[(SKETCHES.indexOf(s.id) + 1) % SKETCHES.length], n: s.n + 1 } : s)),
+      SLIDE_MS,
+    );
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(next);
+    };
+  }, [reduced]);
+
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
-      <motion.div
-        className="absolute -inset-6 bg-cover"
-        style={{
-          backgroundImage: "url(/login/brazzaville.webp)",
-          backgroundPosition: "50% 38%",
-          filter: dark ? "blur(2.5px) saturate(0.9) brightness(0.8)" : "blur(2.5px) saturate(1.05)",
-        }}
-        // a very slow drift, as if seen from a plane
-        initial={reduced ? false : { scale: 1.08, opacity: 0 }}
-        animate={reduced ? { opacity } : { scale: [1.08, 1.03, 1.08], opacity }}
-        transition={{ scale: { duration: 40, repeat: Infinity, ease: "easeInOut" }, opacity: { duration: 1.2 } }}
-      />
-      {/* fades into the page: lighter at the top, solid toward the bottom and the edges */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(to bottom, color-mix(in srgb, var(--bg) 40%, transparent) 0%, color-mix(in srgb, var(--bg) 12%, transparent) 30%, color-mix(in srgb, var(--bg) 35%, transparent) 62%, color-mix(in srgb, var(--bg) 88%, transparent) 100%), radial-gradient(ellipse at 50% 42%, transparent 40%, color-mix(in srgb, var(--bg) 55%, transparent) 100%)",
-        }}
-      />
+      <AnimatePresence>
+        {shown && (
+          <motion.div
+            key={shown.n}
+            className="absolute inset-0"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 1.4, ease: "easeInOut" } }}
+            transition={{ duration: 0.4 }}
+          >
+            <CitySketch
+              id={shown.id}
+              draw={!reduced}
+              className={BACKDROP_CLASS[shown.id]}
+              style={{
+                color: "var(--ink)",
+                opacity: dark ? 0.3 : 0.24,
+                maskImage: "linear-gradient(to bottom, #000 72%, transparent 100%)",
+                WebkitMaskImage: "linear-gradient(to bottom, #000 72%, transparent 100%)",
+              }}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

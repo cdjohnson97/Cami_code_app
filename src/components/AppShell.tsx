@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { isNewcomer, STORY_PATH } from "@/lib/landing";
@@ -26,6 +26,7 @@ import { CloudSync } from "./CloudSync";
 import { InstallBanner } from "./InstallBanner";
 import { UpdatePrompt } from "./UpdatePrompt";
 import { WelcomeKya } from "./WelcomeKya";
+import { SketchCameo } from "./sketch/CitySketch";
 import { SplashScreen, shouldShowSplash } from "./SplashScreen";
 import { registerServiceWorker } from "@/lib/pwa";
 
@@ -38,6 +39,7 @@ export function AppShell() {
   const syncRoute = useAppStore((s) => s.syncRoute);
   const pathname = usePathname();
   const [splash, setSplash] = useState(shouldShowSplash);
+  const reducedMotion = !!useReducedMotion();
   const landedOnStory = useRef(false);
   const endSplash = useCallback(() => setSplash(false), []);
 
@@ -131,7 +133,10 @@ export function AppShell() {
     <>
       {/* Column on phones (Sidebar's top bar above the page), row from md up (sidebar beside it).
           A plain row here turned the mobile top bar into a full-height column eating ~30% of the screen. */}
-      <div className="flex flex-col md:flex-row min-h-screen">
+      {/* (`isolate`: the Brazzaville sketch, behind everything, stays above the page's background) */}
+      <div className="isolate flex flex-col md:flex-row min-h-screen">
+        {/* now and then, a pencil sketch of Brazzaville draws itself behind the page (one page in two) */}
+        {!story && !splash && <SketchCameo key={key} reduced={reducedMotion} className="fixed inset-0 -z-10" />}
         {story ? (
           !splash && <KyaStoryPage />
         ) : (
