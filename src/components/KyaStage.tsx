@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { animate, motion, useAnimate, useMotionValue, useReducedMotion, type AnimationPlaybackControlsWithThen, type Variants } from "framer-motion";
 import type { MascotMood } from "@/lib/types";
 import { Mascot } from "./Mascot";
+import { useAppStore } from "@/store/useAppStore";
 
 /**
  * Home-page stage (see docs/superpowers/specs/2026-12-10-kya-cache-cache-design.md).
@@ -98,6 +99,8 @@ export function KyaStage({ started }: { started: boolean }) {
   const reduced = useReducedMotion();
   // decided once: the intro plays on the first visit of the home page in this browser session
   const [playIntro] = useState(() => !readIntroShown() && !reduced);
+  // the welcome dialog (WelcomeKya) covers the page: wait until it is closed to start the show
+  const waiting = !useAppStore((s) => s.nameAsked);
 
   const [mood, setMood] = useState<MascotMood>(playIntro ? "coding" : "wave");
   const [walking, setWalking] = useState(false);
@@ -429,7 +432,7 @@ export function KyaStage({ started }: { started: boolean }) {
       }
     }
 
-    if (!reduced) {
+    if (!reduced && !waiting) {
       run().catch((err) => {
         if (err !== CANCELLED) throw err;
       });
@@ -441,7 +444,7 @@ export function KyaStage({ started }: { started: boolean }) {
       pending.clear();
       running.forEach((c) => c.stop());
     };
-  }, [reduced, started, playIntro, scope, animateIn, x, y]);
+  }, [reduced, waiting, started, playIntro, scope, animateIn, x, y]);
 
   /** A letter is touched during the game: found her, or a little « Raté ! ». */
   function guess(i: number) {

@@ -3,7 +3,7 @@
 import { GENDER_OPTIONS } from "@/lib/genre";
 import type { Gender } from "@/lib/types";
 
-/** "Au féminin / Au masculin / Peu importe" — used in the welcome dialog and in Réglages. */
+/** "Au féminin / Au masculin / Peu importe" — used by WelcomeKya, the story (name scene) and Réglages. */
 export function GenderChoice({ value, onChange }: { value: Gender; onChange: (g: Gender) => void }) {
   return (
     <div role="radiogroup" aria-label="Accord des textes" className="flex gap-2 flex-wrap">

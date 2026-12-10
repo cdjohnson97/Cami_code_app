@@ -23,62 +23,9 @@ import { ChapterTravelOverlay } from "./ChapterTravelOverlay";
 import { Mascot } from "./Mascot";
 import { CloudSync } from "./CloudSync";
 import { InstallBanner } from "./InstallBanner";
-import { GenderChoice } from "./GenderChoice";
+import { WelcomeKya } from "./WelcomeKya";
 import { SplashScreen, shouldShowSplash } from "./SplashScreen";
-import type { Gender } from "@/lib/types";
 import { registerServiceWorker } from "@/lib/pwa";
-
-function NameGate() {
-  const nameAsked = useAppStore((s) => s.nameAsked);
-  const setName = useAppStore((s) => s.setName);
-  const setGender = useAppStore((s) => s.setGender);
-  const markNameAsked = useAppStore((s) => s.markNameAsked);
-  const [gender, setGenderDraft] = useState<Gender>(null);
-
-  if (nameAsked) return null;
-
-  return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-5" style={{ background: "rgba(20,18,28,0.45)" }}>
-      <motion.div
-        initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 300, damping: 24 }}
-        className="rounded-2xl border p-7 max-w-[380px] w-full"
-        style={{ background: "var(--paper)", borderColor: "var(--line)", boxShadow: "var(--shadow-lg)" }}
-      >
-        <div className="flex justify-center mb-3"><Mascot mood="happy" size={72} interactive={false} /></div>
-        <h2 className="text-xl mb-2 text-center">Bienvenue ✨</h2>
-        <p className="text-[14.5px] text-center mb-4" style={{ color: "var(--ink-soft)" }}>
-          Comment veux-tu que l&apos;appli t&apos;appelle ? (facultatif)
-        </p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const input = (e.currentTarget.elements.namedItem("name") as HTMLInputElement);
-            setGender(gender);
-            setName(input.value.trim() || null);
-          }}
-        >
-          <input
-            name="name"
-            placeholder="Ton prénom"
-            maxLength={30}
-            autoComplete="off"
-            className="w-full rounded-[9px] border px-3 py-2.5 text-[15px] outline-none mb-3.5"
-            style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-          />
-          <p className="text-[13.5px] mb-2" style={{ color: "var(--ink-soft)" }}>Et pour les accords (« prêt » ou « prête ») ?</p>
-          <div className="mb-4">
-            <GenderChoice value={gender} onChange={setGenderDraft} />
-          </div>
-          <div className="flex gap-2.5 justify-end">
-            <button type="button" className="btn-ghost btn-sm" onClick={markNameAsked}>Passer</button>
-            <button type="submit" className="btn-primary btn-sm">C&apos;est parti</button>
-          </div>
-        </form>
-      </motion.div>
-    </div>
-  );
-}
 
 export function AppShell() {
   const hydrated = useAppStore((s) => s.hydrated);
@@ -216,7 +163,7 @@ export function AppShell() {
         </>
         )}
         {/* the story asks for the name itself */}
-        {!story && <NameGate />}
+        {!story && <WelcomeKya />}
         <NotificationCenter />
         <ChapterTravelOverlay />
         <CloudSync />
