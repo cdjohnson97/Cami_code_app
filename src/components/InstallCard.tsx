@@ -1,7 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { promptInstall, useInstallState } from "@/lib/pwa";
+import {
+  APP_VERSION,
+  applyUpdate,
+  checkForUpdate,
+  formatVersion,
+  promptInstall,
+  updatesSupported,
+  useInstallState,
+  useUpdateState,
+} from "@/lib/pwa";
 
 /** Réglages → "Application": install KyaCode on this device, whatever the browser. */
 export function InstallCard() {
@@ -49,6 +58,53 @@ export function InstallCard() {
           )}
         </>
       )}
+      <UpdateRow />
+    </div>
+  );
+}
+
+/** Version de l'app et « Rechercher une mise à jour » (seulement dans l'app publiée : en
+ *  développement, il n'y a pas de service worker). */
+function UpdateRow() {
+  const { status, version } = useUpdateState();
+  // (no service worker on the server, nor in `next dev`)
+  const [supported] = useState(() => typeof window !== "undefined" && updatesSupported());
+  if (!supported) return null;
+  const message: Record<string, { text: string; color: string } | null> = {
+    idle: null,
+    checking: { text: "Recherche d’une nouvelle version…", color: "var(--ink-soft)" },
+    current: { text: "✓ KyaCode est à jour.", color: "var(--success-ink)" },
+    offline: { text: "Pas de connexion : impossible de vérifier pour l’instant.", color: "var(--ink-soft)" },
+    available: { text: `✨ Nouvelle version disponible${version ? ` (du ${formatVersion(version)})` : ""}.`, color: "var(--accent)" },
+    applying: { text: "Mise à jour en cours…", color: "var(--ink-soft)" },
+  };
+  const shown = message[status];
+  return (
+    <div className="mt-4 border-t pt-4" style={{ borderColor: "var(--line)" }}>
+      <p className="m-0 text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
+        Version du {formatVersion(APP_VERSION) || "jour"}
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-2.5">
+        {status === "available" ? (
+          <button type="button" className="btn-primary btn-sm" onClick={applyUpdate}>
+            🔄 Mettre à jour maintenant
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn-ghost btn-sm"
+            disabled={status === "checking" || status === "applying"}
+            onClick={() => void checkForUpdate()}
+          >
+            🔍 Rechercher une mise à jour
+          </button>
+        )}
+        {shown && (
+          <span role="status" className="text-[13px]" style={{ color: shown.color }}>
+            {shown.text}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

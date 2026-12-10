@@ -9,11 +9,16 @@ import { allRouteSegments } from "@/lib/routes";
 //    same client app, so any visited-or-precached page boots fully offline;
 //  - /_next/static/* and /icons/*: cache first (content-hashed per build, never changes);
 //  - everything else (/api/*, /admin, Google sign-in…): untouched, always the network.
+//
+// Updates: a new worker installs in the background, then WAITS (no automatic skipWaiting once an
+// older worker runs the app). The page asks the learner (« Mettre à jour ») and then sends
+// SKIP_WAITING; otherwise the new version starts by itself the next time the app is fully closed.
 
 export const dynamic = "force-static";
 
-// Fixed at build time → each deploy ships a new worker, which drops the previous caches.
-const VERSION = new Date().toISOString();
+// Fixed at build time → each deploy ships a new worker, which drops the previous caches. Same
+// value as the pages' (next.config.ts), so the page can compare its version with the worker's.
+const VERSION = process.env.CAMI_BUILD_TIME || new Date().toISOString();
 const PAGES = allRouteSegments().map((segments) => "/" + segments.map(encodeURIComponent).join("/"));
 
 const source = `
@@ -34,7 +39,8 @@ self.addEventListener("install", (event) => {
     const assets = [...new Set(Array.from(html.matchAll(/\\/_next\\/static\\/[^"'\\s)\\\\]+/g), (m) => m[0]))];
     const cache = await caches.open(ASSET_CACHE);
     await Promise.allSettled([...assets, "/icons/icon-192.png", "/icons/icon-512.png"].map((u) => cache.add(u)));
-    await self.skipWaiting();
+    // very first install: nothing to wait for. Otherwise, wait for the learner's go-ahead.
+    if (!self.registration.active) await self.skipWaiting();
   })());
 });
 
@@ -48,7 +54,16 @@ self.addEventListener("activate", (event) => {
 });
 
 // Assets the page loaded before this worker existed (lazy app chunk, fonts…), sent by the page.
+// Also: "VERSION" (which build is this worker?) and "SKIP_WAITING" (the learner said yes).
 self.addEventListener("message", (event) => {
+  if (event.data?.type === "VERSION") {
+    event.ports[0]?.postMessage(VERSION);
+    return;
+  }
+  if (event.data?.type === "SKIP_WAITING") {
+    event.waitUntil(self.skipWaiting());
+    return;
+  }
   if (event.data?.type !== "CACHE_URLS") return;
   const urls = (event.data.urls || []).filter((u) => {
     try { const url = new URL(u); return url.origin === self.location.origin && isAsset(url); } catch { return false; }

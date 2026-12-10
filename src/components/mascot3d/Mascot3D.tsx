@@ -181,6 +181,7 @@ function Kya({
   const crossed = mood === "crossed";
   const lifting = mood === "lift";
   const sleeping = mood === "sleep";
+  const pushing = mood === "push";
   const happy = mood === "happy" || celebrating || waving || clapping;
 
   useFrame((_state, rawDelta) => {
@@ -243,7 +244,8 @@ function Kya({
     r.position.y = damp(r.position.y, bob + jump.current.y, 14, delta);
     r.rotation.y = damp(
       r.rotation.y,
-      forcedWalk ? facing * 0.85 + Math.sin(t * 4.5) * (facing ? 0.06 : 0.12) : w.moving ? w.dir * 0.22 : 0,
+      // pushing: turned almost side-on, so her arms reach toward what she pushes
+      forcedWalk ? facing * (pushing ? 1.2 : 0.85) + Math.sin(t * 4.5) * (pushing ? 0.02 : facing ? 0.06 : 0.12) : w.moving ? w.dir * 0.22 : 0,
       8,
       delta,
     );
@@ -280,6 +282,11 @@ function Kya({
     if (coding) {
       openL = 0.66;
       openR = 0.66;
+    }
+    if (pushing) {
+      // effort
+      openL = 0.45;
+      openR = 0.45;
     }
     if (idea) {
       openL = 1.18;
@@ -341,6 +348,13 @@ function Kya({
     if (thinking) {
       targetXR = -0.7;
       targetZR = 1.05;
+    }
+    if (pushing) {
+      // both arms straight out in front, palms on what she pushes
+      targetXL = -1.5;
+      targetXR = -1.5;
+      targetZL = -0.1;
+      targetZR = 0.1;
     }
     if (curious) {
       targetZL = -0.62;
@@ -415,8 +429,12 @@ function Kya({
     armR.current.position.z = damp(armR.current.position.z, shoulderZ + (crossed ? 0.07 : 0), 12, delta);
     armL.current.position.y = damp(armL.current.position.y, -0.12 + shoulderDropL, 12, delta);
     armR.current.position.y = damp(armR.current.position.y, -0.12 + shoulderDropR, 12, delta);
-    const armSwingL = -swing * 0.7;
-    const armSwingR = swing * 0.7;
+    // pushing: the arms stay on the load while the legs walk
+    const armSwingL = pushing ? -swing * 0.06 : -swing * 0.7;
+    const armSwingR = pushing ? swing * 0.06 : swing * 0.7;
+    // …and she leans into it — forward along where she faces (turn last: "YXZ")
+    r.rotation.order = "YXZ";
+    r.rotation.x = damp(r.rotation.x, pushing ? 0.16 * (motion || 1) : 0, 6, delta);
     const armSpeed = clapping ? 26 : talkNow ? 7 : 10;
     armL.current.rotation.z = damp(armL.current.rotation.z, targetZL, armSpeed, delta);
     armR.current.rotation.z = damp(armR.current.rotation.z, targetZR, armSpeed, delta);
