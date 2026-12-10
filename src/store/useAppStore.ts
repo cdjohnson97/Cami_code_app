@@ -18,6 +18,10 @@ type Store = AppState & {
   // the rest of AppState, but deliberately NOT part of AppState/SYNCED_KEYS: it's a UI layout
   // preference, not progress data, so it has no business following the account across devices.
   sidebarCollapsed: boolean;
+  /** « L'histoire de Kya » has been opened on this device (see lib/landing.ts). Device-only, like
+   *  sidebarCollapsed, and cleared on sign-out so the next learner on a shared computer gets it. */
+  kyaStorySeen: boolean;
+  markKyaStorySeen: () => void;
 
   /** Navigate: pushes the page's URL, then shows it. `target` = "home", a view name, or a chapter id. */
   goTo: (target: string) => void;
@@ -85,9 +89,11 @@ export const useAppStore = create<Store>()(
       lastChapterCelebration: null,
       travelAnimation: null,
       sidebarCollapsed: false,
+      kyaStorySeen: false,
 
       setHydrated: () => set({ hydrated: true }),
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
+      markKyaStorySeen: () => set((s) => (s.kyaStorySeen ? {} : { kyaStorySeen: true })),
 
       goTo: (target) => {
         const route = routeForTarget(target);
@@ -228,7 +234,7 @@ export const useAppStore = create<Store>()(
       },
 
       resetProgress: () => {
-        set({ ...initialAppState });
+        set({ ...initialAppState, kyaStorySeen: false });
         get().goTo("home");
       },
       setCompletionDate: (iso) => set((s) => (s.completionDate ? {} : { completionDate: iso })),

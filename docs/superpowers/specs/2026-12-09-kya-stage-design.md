@@ -1,5 +1,7 @@
 # Kya se promène sur l'accueil et joue avec les lettres de « KyaCode »
 
+> **Remplacé le 2026-12-10** par `2026-12-10-kya-cache-cache-design.md` (intro en code + cache-cache).
+
 Design court, approuvé le 2026-12-09.
 
 ## Intention

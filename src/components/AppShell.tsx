@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
+import { useAuthStore } from "@/store/useAuthStore";
+import { isNewcomer, STORY_PATH } from "@/lib/landing";
 import { HOME, routeFromPath, titleFor } from "@/lib/routes";
 import { Sidebar } from "./Sidebar";
 import { HomePage } from "./HomePage";
@@ -87,6 +89,7 @@ export function AppShell() {
   const syncRoute = useAppStore((s) => s.syncRoute);
   const pathname = usePathname();
   const [splash, setSplash] = useState(shouldShowSplash);
+  const landedOnStory = useRef(false);
   const endSplash = useCallback(() => setSplash(false), []);
 
   useEffect(() => {
@@ -97,12 +100,30 @@ export function AppShell() {
     // its page straight away (no flash of the home page). It must NOT happen earlier: any store
     // update before rehydrate() makes the persist middleware write the default state over the
     // saved one in localStorage — i.e. opening a chapter link would wipe the learner's progress.
+    // A brand-new visitor on the home page starts with « L'histoire de Kya » (lib/landing.ts):
+    // the URL is replaced, so Back does not bounce them to a home page they never saw.
     Promise.resolve(useAppStore.persist.rehydrate()).finally(() => {
+      if (window.location.pathname === "/" && isNewcomer(useAppStore.getState())) {
+        window.history.replaceState(null, "", STORY_PATH);
+        landedOnStory.current = true;
+      }
       syncRoute(routeFromPath(window.location.pathname) ?? HOME);
       setHydrated();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The session is only known after hydration (CloudSync mounts then). An existing account on a new
+  // device is not a newcomer: if they were sent to the story, give them their home page back.
+  const user = useAuthStore((s) => s.user);
+  useEffect(() => {
+    if (!user || !landedOnStory.current) return;
+    landedOnStory.current = false;
+    if (window.location.pathname === STORY_PATH) {
+      window.history.replaceState(null, "", "/");
+      syncRoute(HOME);
+    }
+  }, [user, syncRoute]);
 
   // Afterwards the URL stays the source of truth: back/forward land here. For in-app clicks
   // goTo() already updated the store before pushing, so this is a no-op. Unknown paths never get
