@@ -386,15 +386,17 @@ export default function LoginPage() {
 const SLIDE_MS = 17_000;
 
 /** Où va chaque croquis : la tour (en hauteur) à gauche de Kya sur ordinateur (au milieu, la carte la
- *  cacherait), les tours jumelles (en largeur) au centre, posées en bas. Au centre sur téléphone. */
+ *  cacherait), les tours jumelles (en largeur) au centre, posées en bas, le pont sous la colonne de Kya (la carte
+ *  cacherait un pylône). Au centre sur téléphone. */
 const BACKDROP_CLASS: Record<SketchId, string> = {
   nabemba: "absolute bottom-[-2vh] left-1/2 h-[94vh] w-auto max-w-none -translate-x-1/2 md:left-[max(15vw,calc(50vw-560px))]",
   jumelles: "absolute bottom-[-1vh] left-1/2 h-[58vh] w-auto max-w-none -translate-x-1/2 md:left-[40%] md:h-[84vh]",
+  pont: "absolute bottom-[-1vh] left-1/2 h-auto w-[170vw] max-w-none -translate-x-1/2 md:left-[27%] md:w-[108vw]",
 };
 
-/** Brazzaville au crayon (les croquis de l'utilisateur, en SVG), en diaporama : la tour Nabemba et
- *  les tours jumelles, à tour de rôle, en commençant par l'une ou l'autre au hasard. Chacune se trace
- *  à son arrivée et s'efface quand l'autre vient. Seulement des traits, couleur de l'encre de la page,
+/** Brazzaville au crayon (les croquis de l'utilisateur, en SVG), en diaporama : la tour Nabemba, les
+ *  tours jumelles et le pont de la Corniche, à tour de rôle, en commençant par l'un d'eux au hasard.
+ *  Chacun se trace à son arrivée et s'efface quand le suivant vient. Seulement des traits, couleur de l'encre de la page,
  *  très légers pour que tout ce qui est devant reste lisible ; ils s'effacent vers le bas.
  *  Tiré au hasard seulement dans le navigateur (le serveur n'en affiche aucun : pas d'écart à
  *  l'hydratation). Mouvement réduit : un seul croquis, déjà dessiné, qui ne change pas. */
