@@ -870,6 +870,18 @@ plus disponible, donc **conçus de zéro**, pas portés.
   mise à jour ». Production seulement (pas de worker en `next dev`). Pour tester : deux builds avec des
   `CAMI_BUILD_TIME` différents servis tour à tour sur le même port, avec un profil Chromium persistant.
 
+## Mishka, la créatrice de Kya (en cours, 2026-12-11)
+
+Personnage humain en 3D (jeune développeuse de Brazzaville, lunettes rondes, créoles) qui a créé Kya et
+passe voir comment elle grandit. Design : `docs/superpowers/specs/2026-12-11-mishka-design.md` ; plan :
+`docs/superpowers/plans/2026-12-11-mishka.md` (registre : `.superpowers/sdd/2026-12-11-mishka/progress.md`).
+**Phase 1 faite** (sans modèle) : garde-robe `lib/mishka.ts` (`kyaUnlocks.ts` accepte tout objet
+`{ unlock }`), préférences synchronisées `mishkaOn` / `mishkaLook`, répliques `lib/mishkaLines.ts`, règles
+d'apparition `lib/mishkaVisits.ts`, ordinateur 3D `components/mishka/Laptop3D.tsx` (écran = `lib/laptopScreen.ts`).
+Tout est invisible tant que `MISHKA_READY` (`lib/mishkaAssets.ts`) est faux. **Phase 2** attend les fichiers
+que l'utilisateur fabrique avec `docs/mishka-modele-3d.md` (Meshy/Tripo + Mixamo), puis sa validation du
+modèle. `HumanKya3D` reste dans l'atelier jusque-là.
+
 ## Commandes utiles
 
 ```bash

@@ -1,6 +1,9 @@
 // Which of Kya's outfits are unlocked, from the learner's progress. Pure functions (tested).
 import { CURRICULUM, PHASE_ORDER } from "./curriculum";
-import type { Outfit } from "./kyaLook";
+import type { Unlock } from "./kyaLook";
+
+/** Anything unlocked by progress: one of Kya's outfits, one of Mishka's accessories… */
+type Lockable = { unlock: Unlock };
 import { chapterDone, completedCount, totalExerciseCount } from "./progress";
 import type { Chapter } from "./types";
 
@@ -18,7 +21,7 @@ export function achievements(completed: Record<string, boolean>): Achievements {
   return { exercises: completedCount(completed), chapters, parts, total: totalExerciseCount() };
 }
 
-export function isUnlocked(outfit: Outfit, a: Achievements): boolean {
+export function isUnlocked(outfit: Lockable, a: Achievements): boolean {
   const u = outfit.unlock;
   if (!u) return true;
   if (u.kind === "exercises") return a.exercises >= u.n;
@@ -28,7 +31,7 @@ export function isUnlocked(outfit: Outfit, a: Achievements): boolean {
 }
 
 /** « Encore 3 exercices », « Termine un chapitre »… */
-export function unlockHint(outfit: Outfit, a: Achievements): string {
+export function unlockHint(outfit: Lockable, a: Achievements): string {
   const u = outfit.unlock;
   if (!u) return "";
   if (u.kind === "exercises") {
@@ -41,7 +44,7 @@ export function unlockHint(outfit: Outfit, a: Achievements): string {
 }
 
 /** Progress towards an outfit, in [0, 1] (for the little bar on a locked card). */
-export function unlockProgress(outfit: Outfit, a: Achievements): number {
+export function unlockProgress(outfit: Lockable, a: Achievements): number {
   const u = outfit.unlock;
   if (!u) return 1;
   if (u.kind === "exercises") return Math.min(1, a.exercises / u.n);

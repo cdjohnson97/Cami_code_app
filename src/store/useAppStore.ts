@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { AppState, Badge } from "@/lib/types";
 import { DEFAULT_LOOK, withSwatch, type KyaLook } from "@/lib/kyaLook";
+import { DEFAULT_MISHKA_LOOK, type MishkaLook } from "@/lib/mishka";
 import { chapterJustFinished, evaluateBadges } from "@/lib/progress";
 import { HOME, pathFor, routeForTarget, sameRoute, type Route } from "@/lib/routes";
 
@@ -47,6 +48,8 @@ type Store = AppState & {
   setKyaLook: (look: KyaLook) => void;
   addKyaSwatch: (hex: string) => void;
   removeKyaSwatch: (hex: string) => void;
+  setMishkaOn: (v: boolean) => void;
+  setMishkaLook: (look: MishkaLook) => void;
   setSandboxCode: (lang: string, code: string) => void;
   setSandboxLang: (lang: AppState["sandboxLang"]) => void;
   recordVisit: () => void;
@@ -79,6 +82,8 @@ const initialAppState: AppState = {
   soundOn: true,
   kyaLook: DEFAULT_LOOK,
   kyaSwatches: [],
+  mishkaOn: true,
+  mishkaLook: DEFAULT_MISHKA_LOOK,
   completionDate: null,
   classId: null,
 };
@@ -223,6 +228,8 @@ export const useAppStore = create<Store>()(
       setTheme: (theme) => set({ theme }),
       setSoundOn: (v) => set({ soundOn: v }),
       setKyaLook: (look) => set({ kyaLook: look }),
+      setMishkaOn: (v) => set({ mishkaOn: v }),
+      setMishkaLook: (look) => set({ mishkaLook: look }),
       addKyaSwatch: (hex) => set((s) => ({ kyaSwatches: withSwatch(s.kyaSwatches ?? [], hex) })),
       removeKyaSwatch: (hex) => set((s) => ({ kyaSwatches: (s.kyaSwatches ?? []).filter((c) => c.toUpperCase() !== hex.toUpperCase()) })),
 

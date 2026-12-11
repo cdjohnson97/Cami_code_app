@@ -2,6 +2,7 @@
 // stays loosely typed (see curriculum.ts) since it's ported verbatim from tested JS — these types
 // describe its *shape* for everything downstream (store, components) without constraining it.
 import type { KyaLook } from "./kyaLook";
+import type { MishkaLook } from "./mishka";
 
 export type CheckResult = { pass: boolean; message: string };
 
@@ -120,6 +121,10 @@ export type AppState = {
   kyaLook: KyaLook;
   /** Her own colours, made with the workshop's colour picker (`#RRGGBB`, newest first). */
   kyaSwatches: string[];
+  /** Mishka, Kya's creator, may pop up (Réglages → « Mishka passe me voir »). */
+  mishkaOn: boolean;
+  /** Mishka's outfit and accessory (the workshop). */
+  mishkaLook: MishkaLook;
   completionDate: string | null;
   classId: string | null;
 };
