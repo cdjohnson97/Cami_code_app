@@ -7,7 +7,10 @@
  * Avec `draw`, le dessin se trace tout seul à l'affichage (CSS `stroke-dashoffset`, sans JavaScript à
  * chaque image), dans l'ordre des `order` : les contours d'abord, les détails ensuite. Mouvement
  * réduit : affiché d'un coup. Pour le retracer, remonter le composant (nouvelle `key`).
+ * Ensuite, la « main invisible » (`InvisibleHand`) repasse sans fin sur des traits pris au hasard.
  */
+
+import { InvisibleHand } from "./InvisibleHand";
 
 export type Stroke = { d: string; w: number; o: number; order: number };
 
@@ -102,6 +105,7 @@ export function PencilSketch({
           @media (prefers-reduced-motion: reduce) { .nb-s { animation: none; stroke-dashoffset: 0; } }
         `}</style>
       )}
+      {draw && <InvisibleHand startAfter={seconds + 1.9} />}
       {strokes.map((s, i) => (
         <path
           key={i}
