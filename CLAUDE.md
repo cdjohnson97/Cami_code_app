@@ -806,15 +806,19 @@ plus disponible, donc **conçus de zéro**, pas portés.
   (pas de vectorisation automatique : un crayonné donnerait des milliers de taches) :
   `components/NabembaSketch.tsx` (la tour Nabemba, en hauteur) et `components/TwinTowersSketch.tsx` (les
   tours jumelles de Mpila, en largeur : lames + cylindres à dôme, bâtiment de verre et jet d'eau,
-  réverbères, palmiers, ciel venteux). Le « crayon » commun est `components/sketch/pencil.tsx`
+  réverbères, palmiers, ciel venteux). Un troisième (2026-12-11) : `components/CornicheSketch.tsx`, **le pont
+  de la Corniche** (en largeur : deux pylônes en H, haubans en éventail, tablier et lampadaires, rive, fleuve
+  et pirogues), repris du fond d'écran Lively du pont. L'église au clocher, faite aussi en fond d'écran, n'est
+  **pas** dans l'appli (décision de l'utilisateur). Le « crayon » commun est `components/sketch/pencil.tsx`
   (`pencil(graine)` → `line`, `arc`, `rand` ; `PencilSketch` affiche) : traits tremblés à graine fixe
   (identiques serveur / navigateur), seulement des traits, `currentColor`, tracé à l'affichage (CSS
   `stroke-dashoffset`, dans l'ordre des `order`), affiché d'un coup en mouvement réduit. Sans aplat, un
   trait « derrière » doit être coupé : `seen(points, caché)` dans `TwinTowersSketch` (les nuages derrière
   les tours, le pied des tours derrière le bâtiment de verre et les palmiers). Changer la graine ou
   l'ordre des appels à `rand` change tout le dessin.
-- **Fond de /login** : **diaporama** des deux croquis (`BrazzavilleBackdrop`), à tour de rôle toutes les
-  17 s, en commençant par l'un ou l'autre au hasard ; chacun se trace en arrivant, l'autre s'efface. Tiré
+- **Fond de /login** : **diaporama** des croquis (`BrazzavilleBackdrop`, la liste `SKETCHES`), à tour de rôle
+  toutes les 17 s, en commençant par l'un d'eux au hasard (le pont est posé sous la colonne de Kya, sinon la
+  carte de connexion cache un pylône) ; chacun se trace en arrivant, l'autre s'efface. Tiré
   au hasard seulement dans le navigateur (le serveur n'en rend aucun : pas d'écart d'hydratation).
   Mouvement réduit : un seul, fixe. La photo d'avant (`public/login/brazzaville.webp`) a été retirée.
 - **Croquis au hasard ailleurs** (`components/sketch/CitySketch.tsx`, `SketchCameo`) : une page sur deux

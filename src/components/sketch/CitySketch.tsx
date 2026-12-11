@@ -4,31 +4,31 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { NabembaSketch } from "../NabembaSketch";
 import { TwinTowersSketch } from "../TwinTowersSketch";
+import { CornicheSketch } from "../CornicheSketch";
 
 /*
  * Les croquis de Brazzaville (au crayon, fournis par l'utilisateur et redessinés en SVG) : la tour
- * Nabemba (en hauteur) et les tours jumelles (en largeur). `CitySketch` affiche l'un ou l'autre ;
+ * Nabemba (en hauteur), les tours jumelles et le pont de la Corniche (en largeur). `CitySketch` en affiche un ;
  * `SketchCameo` en glisse un, au hasard, en fond d'une page (une fois sur deux) ou d'une scène de
  * l'histoire : il se trace à l'arrivée, très léger, derrière le contenu.
  */
 
-export const SKETCHES = ["nabemba", "jumelles"] as const;
+export const SKETCHES = ["nabemba", "jumelles", "pont"] as const;
 export type SketchId = (typeof SKETCHES)[number];
 
 export const randomSketch = (): SketchId => SKETCHES[Math.floor(Math.random() * SKETCHES.length)];
 
 export function CitySketch({ id, className, style, draw = true }: { id: SketchId; className?: string; style?: React.CSSProperties; draw?: boolean }) {
-  return id === "nabemba" ? (
-    <NabembaSketch className={className} style={style} draw={draw} />
-  ) : (
-    <TwinTowersSketch className={className} style={style} draw={draw} />
-  );
+  if (id === "nabemba") return <NabembaSketch className={className} style={style} draw={draw} />;
+  if (id === "pont") return <CornicheSketch className={className} style={style} draw={draw} />;
+  return <TwinTowersSketch className={className} style={style} draw={draw} />;
 }
 
-/** Où et à quelle taille, selon le croquis (l'un est en hauteur, l'autre en largeur). */
+/** Où et à quelle taille, selon le croquis (la tour est en hauteur, les deux autres en largeur). */
 const CAMEO_CLASS: Record<SketchId, string> = {
   nabemba: "absolute bottom-[-3vh] right-[2vw] h-[min(62vh,640px)] w-auto max-w-none",
   jumelles: "absolute bottom-[-2vh] right-[-4vw] h-auto w-[min(96vw,780px)] max-w-none",
+  pont: "absolute bottom-[-1vh] right-[-3vw] h-auto w-[min(100vw,900px)] max-w-none",
 };
 
 /**
