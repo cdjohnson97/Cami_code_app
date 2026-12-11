@@ -812,7 +812,10 @@ plus disponible, donc **conçus de zéro**, pas portés.
   **pas** dans l'appli (décision de l'utilisateur). Le « crayon » commun est `components/sketch/pencil.tsx`
   (`pencil(graine)` → `line`, `arc`, `rand` ; `PencilSketch` affiche) : traits tremblés à graine fixe
   (identiques serveur / navigateur), seulement des traits, `currentColor`, tracé à l'affichage (CSS
-  `stroke-dashoffset`, dans l'ordre des `order`), affiché d'un coup en mouvement réduit. Sans aplat, un
+  `stroke-dashoffset`, dans l'ordre des `order`), affiché d'un coup en mouvement réduit. Ensuite (2026-12-11), la « main
+  invisible » (`sketch/InvisibleHand.tsx`, posée dans `PencilSketch` quand `draw`) repasse sans fin sur un
+  petit groupe de traits voisins pris au hasard (effacé à rebours puis retracé, Web Animations API, toutes
+  les 1 à 2 s) : partout où un croquis se trace. En pause onglet caché, rien en mouvement réduit. Sans aplat, un
   trait « derrière » doit être coupé : `seen(points, caché)` dans `TwinTowersSketch` (les nuages derrière
   les tours, le pied des tours derrière le bâtiment de verre et les palmiers). Changer la graine ou
   l'ordre des appels à `rand` change tout le dessin.
