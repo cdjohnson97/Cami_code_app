@@ -21,6 +21,7 @@ import { SettingsPage } from "./SettingsPage";
 import { KyaStoryPage, StoryPlayer } from "./kyaStory/KyaStoryPage";
 import { PSEUDO_SCENES } from "./grandO/scenesPseudo";
 import { PYTHON_SCENES } from "./grandO/scenesPython";
+import { markVoyageSeen } from "@/lib/grandO/seen";
 import { NotificationCenter } from "./NotificationCenter";
 import { ChapterTravelOverlay } from "./ChapterTravelOverlay";
 import { detectWebgl, Mascot } from "./Mascot";
@@ -155,9 +156,9 @@ export function AppShell() {
         {story ? (
           !splash &&
           (route.view === "complexite" ? (
-            <StoryPlayer scenes={PSEUDO_SCENES} exitTo="a-complexite" />
+            <StoryPlayer scenes={PSEUDO_SCENES} exitTo="a-complexite" onOpen={() => markVoyageSeen("a-complexite")} />
           ) : route.view === "complexite-python" ? (
-            <StoryPlayer scenes={PYTHON_SCENES} exitTo="p-complexite" />
+            <StoryPlayer scenes={PYTHON_SCENES} exitTo="p-complexite" onOpen={() => markVoyageSeen("p-complexite")} />
           ) : (
             <KyaStoryPage />
           ))

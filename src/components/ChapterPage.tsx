@@ -9,6 +9,7 @@ import { ExerciseCard } from "./ExerciseCard";
 import { Mascot } from "./Mascot";
 import { AppLink } from "./AppLink";
 import { GRAND_O_VOYAGES } from "@/lib/routes";
+import { markVoyageSeen, voyageSeen } from "@/lib/grandO/seen";
 import { LoginWall } from "./LoginWall";
 import { useLoginGate } from "@/lib/loginGate";
 
@@ -32,6 +33,15 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   useEffect(() => {
     // Only once the chapter is really shown — not behind the sign-in wall.
     if (blocked) return;
+    // Chapitre « complexité » ouvert pour la première fois : le voyage du grand O d'abord, le cours
+    // écrit ensuite (✕ dans le voyage ramène ici). Son histoire est alors considérée comme lue.
+    const voyage = GRAND_O_VOYAGES[chapterId];
+    if (voyage && unlocked && !voyageSeen(chapterId)) {
+      markVoyageSeen(chapterId);
+      if (entry?.chapter.story && !storySeen[chapterId]) markStorySeen(chapterId);
+      goTo(voyage);
+      return;
+    }
     if (entry?.chapter.story && !storySeen[entry.chapter.id]) {
       markStorySeen(entry.chapter.id);
       // Show-once event, tied to the store write just above: it can't be derived from state

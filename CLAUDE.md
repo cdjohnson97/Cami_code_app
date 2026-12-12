@@ -962,7 +962,7 @@ concrets, formules, courbes animées et code à écrire. Design : `docs/superpow
   et `/complexite-python` (5 scènes : `in` liste/dictionnaire, « déjà vu », deux articles pour un budget, recherche
   binaire, réflexes). Vues `complexite` / `complexite-python` dans `routes.ts` ; `STORY_VIEWS` = pages plein écran,
   sans Mishka. Accès : bouton « 🚀 Vivre le voyage du grand O » en haut des chapitres `a-complexite` / `p-complexite`
-  (`GRAND_O_VOYAGES`) ; ✕/Échap ramènent au chapitre. Le cours écrit reste dans le chapitre. Ces pages ne passent
+  (`GRAND_O_VOYAGES`) ; ✕/Échap ramènent au chapitre. **La première ouverture du chapitre lance le voyage tout seul**, avant le cours écrit (`lib/grandO/seen.ts`, clé locale `cami_grand_o_seen`, marquée aussi quand on ouvre le voyage par son adresse). Le cours écrit reste dans le chapitre. Ces pages ne passent
   pas par le mur de connexion (comme `/kya`).
 - **Lecteur d'histoire réutilisable** : `StoryPlayer({ scenes, sleeping, exitTo, onOpen })` dans `KyaStoryPage.tsx`
   (`/kya` = `sleeping` + `markKyaStorySeen`). `WithChallenges` est exporté ; sans défi, pas d'onglets.
