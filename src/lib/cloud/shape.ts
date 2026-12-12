@@ -22,6 +22,7 @@ export const PROGRESS_KEYS = [
   "completionDate",
   "pasteTimes",
   "completedAt",
+  "lastPlace",
 ] as const satisfies readonly (keyof AppState)[];
 
 /** How the app looks and talks to the learner → collection `preferences`. */
@@ -92,6 +93,8 @@ export function mergeProgress(local: ProgressData, remote: Partial<ProgressData>
     pasteTimes: [...new Set([...(local.pasteTimes ?? []), ...(remote.pasteTimes ?? [])])].sort((a, b) => a - b).slice(-50),
     // the first time each exercise was passed, on either side
     completedAt: earliest(local.completedAt, remote.completedAt),
+    // the most recent place, on either side
+    lastPlace: (remote.lastPlace?.at ?? -1) > (local.lastPlace?.at ?? -1) ? remote.lastPlace ?? null : local.lastPlace ?? null,
   };
 }
 
@@ -134,6 +137,14 @@ const PROGRESS_SCHEMA: Record<keyof ProgressData, Check> = {
   sandboxCode: recordOf(isString(MAX_CODE_LENGTH)),
   completionDate: nullable(isString(40)),
   completedAt: recordOf((v) => typeof v === "number" && Number.isFinite(v) && v >= 0),
+  lastPlace: nullable(
+    (v) =>
+      isPlainObject(v) &&
+      Object.keys(v).length === 3 &&
+      typeof v.chapterId === "string" && isSafeKey(v.chapterId) &&
+      (v.exerciseId === null || (typeof v.exerciseId === "string" && isSafeKey(v.exerciseId))) &&
+      typeof v.at === "number" && Number.isFinite(v.at) && v.at >= 0,
+  ),
 };
 
 const PREFERENCES_SCHEMA: Record<keyof PreferencesData, Check> = {

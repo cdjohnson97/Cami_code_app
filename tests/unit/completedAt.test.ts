@@ -4,7 +4,7 @@ import { mergeProgress, PROGRESS_KEYS, validateProgress, type ProgressData } fro
 const base = (completedAt: Record<string, number>): ProgressData => ({
   completed: {}, code: {}, passAttempts: {}, failedAttempts: {}, usedSolution: {}, usedPaste: {},
   earnedBadges: {}, streak: 0, bestStreak: 0, lastVisitDay: null, storySeen: {}, sandboxCode: {},
-  completionDate: null, pasteTimes: [], completedAt,
+  completionDate: null, pasteTimes: [], completedAt, lastPlace: null,
 });
 
 describe("la date de réussite de chaque exercice suit le compte", () => {
