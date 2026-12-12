@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { APP_RELEASE } from "@/lib/changelog";
+import { openWhatsNew } from "./WhatsNew";
 import {
   APP_VERSION,
   applyUpdate,
@@ -69,7 +71,6 @@ function UpdateRow() {
   const { status, version } = useUpdateState();
   // (no service worker on the server, nor in `next dev`)
   const [supported] = useState(() => typeof window !== "undefined" && updatesSupported());
-  if (!supported) return null;
   const message: Record<string, { text: string; color: string } | null> = {
     idle: null,
     checking: { text: "Recherche d’une nouvelle version…", color: "var(--ink-soft)" },
@@ -82,10 +83,14 @@ function UpdateRow() {
   return (
     <div className="mt-4 border-t pt-4" style={{ borderColor: "var(--line)" }}>
       <p className="m-0 text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
-        Version du {formatVersion(APP_VERSION) || "jour"}
+        Version {APP_RELEASE}
+        {APP_VERSION ? ` · build du ${formatVersion(APP_VERSION)}` : ""}
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-2.5">
-        {status === "available" ? (
+        <button type="button" className="btn-ghost btn-sm" onClick={openWhatsNew}>
+          🗞️ Voir les nouveautés
+        </button>
+        {!supported ? null : status === "available" ? (
           <button type="button" className="btn-primary btn-sm" onClick={applyUpdate}>
             🔄 Mettre à jour maintenant
           </button>
@@ -99,7 +104,7 @@ function UpdateRow() {
             🔍 Rechercher une mise à jour
           </button>
         )}
-        {shown && (
+        {supported && shown && (
           <span role="status" className="text-[13px]" style={{ color: shown.color }}>
             {shown.text}
           </span>

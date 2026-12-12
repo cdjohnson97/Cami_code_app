@@ -883,6 +883,23 @@ plus disponible, donc **conçus de zéro**, pas portés.
   mise à jour ». Production seulement (pas de worker en `next dev`). Pour tester : deux builds avec des
   `CAMI_BUILD_TIME` différents servis tour à tour sur le même port, avec un profil Chromium persistant.
 
+## Nouvelles versions : Mishka les annonce, carte « Quoi de neuf » (2026-12-13)
+
+- **`lib/changelog.ts` (`RELEASES`)** : les notes de version, la plus récente EN HAUT, numéro `x.y.z`.
+  **À chaque mise en production qui change quelque chose pour l'élève, ajoute une entrée** (titre + 2 ou 3 points
+  écrits pour l'élève). `tests/unit/changelog.test.ts` vérifie l'ordre et le format. `APP_RELEASE` = la première.
+- **Annonce** (`UpdatePrompt.tsx`) : quand un nouveau service worker attend, c'est **Mishka** (3D, `MishkaFigure`,
+  image fixe en mouvement réduit ou sans WebGL) qui vient dire « Psst ! J’ai amélioré KyaCode », avec le numéro et le
+  titre de la nouvelle version lus sur **`/api/version`** (servi par le nouveau déploiement, jamais mis en cache ;
+  hors-ligne : la date du build), et « Mettre à jour » / « Plus tard ». Mécanique de mise à jour inchangée (`lib/pwa.ts`).
+  En dev (pas de worker) : `__camiPreviewUpdate()` dans la console fait venir l'annonce.
+- **Carte « Quoi de neuf »** (`WhatsNew.tsx`) : au lancement, si la version n'a pas encore été vue sur l'appareil
+  (clé locale `cami_seen_release`), Mishka présente la version (numéro, titre, date) et ses nouveautés, et celles
+  manquées depuis (3 au plus, `releasesToShow`). Tout nouveau visiteur : rien (version notée en silence) ; appareil
+  déjà utilisé sans trace : la dernière version. Rouvrable dans Réglages → Application (« 🗞️ Voir les nouveautés »,
+  qui affiche aussi « Version x.y.z »). Pas sur les pages plein écran. Pendant la carte, la Mishka des visites est
+  retirée (`useWhatsNewOpen`) : une seule Mishka à l'écran.
+
 ## Mishka, la créatrice de Kya (2026-12-11/12)
 
 Personnage humain en 3D (jeune développeuse de Brazzaville, lunettes rondes, créoles) qui a créé Kya et
