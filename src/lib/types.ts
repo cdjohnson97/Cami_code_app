@@ -110,6 +110,8 @@ export type AppState = {
   code: Record<string, string>;
   passAttempts: Record<string, number>;
   failedAttempts: Record<string, number>;
+  /** When each exercise was first passed (ms). Recorded since 2026-12-13: older ones have none. */
+  completedAt: Record<string, number>;
   usedSolution: Record<string, boolean>;
   usedPaste: Record<string, boolean>;
   /** When code was pasted into an exercise (lib/pasteQuota.ts: 5 per 24 h), synced with the account. */

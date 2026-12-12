@@ -21,6 +21,7 @@ export const PROGRESS_KEYS = [
   "sandboxCode",
   "completionDate",
   "pasteTimes",
+  "completedAt",
 ] as const satisfies readonly (keyof AppState)[];
 
 /** How the app looks and talks to the learner → collection `preferences`. */
@@ -64,6 +65,12 @@ const trueKeys = (...maps: (Record<string, boolean> | undefined)[]) => {
  * account's saved code wins per exercise; streak comes from the most recent visit; best streak
  * is the max; completion date is the earliest.
  */
+function earliest(a: Record<string, number> = {}, b: Record<string, number> = {}): Record<string, number> {
+  const out = { ...a };
+  for (const [k, t] of Object.entries(b)) out[k] = k in out ? Math.min(out[k], t) : t;
+  return out;
+}
+
 export function mergeProgress(local: ProgressData, remote: Partial<ProgressData>): ProgressData {
   const localIsNewer = (local.lastVisitDay ?? "") > (remote.lastVisitDay ?? "");
   const dates = [local.completionDate, remote.completionDate].filter((d): d is string => !!d).sort();
@@ -83,6 +90,8 @@ export function mergeProgress(local: ProgressData, remote: Partial<ProgressData>
     completionDate: dates[0] ?? null,
     // pastes from both sides (the 24 h limit counts them all), the 50 latest
     pasteTimes: [...new Set([...(local.pasteTimes ?? []), ...(remote.pasteTimes ?? [])])].sort((a, b) => a - b).slice(-50),
+    // the first time each exercise was passed, on either side
+    completedAt: earliest(local.completedAt, remote.completedAt),
   };
 }
 
@@ -124,6 +133,7 @@ const PROGRESS_SCHEMA: Record<keyof ProgressData, Check> = {
   storySeen: recordOf(isBool),
   sandboxCode: recordOf(isString(MAX_CODE_LENGTH)),
   completionDate: nullable(isString(40)),
+  completedAt: recordOf((v) => typeof v === "number" && Number.isFinite(v) && v >= 0),
 };
 
 const PREFERENCES_SCHEMA: Record<keyof PreferencesData, Check> = {

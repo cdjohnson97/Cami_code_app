@@ -72,6 +72,7 @@ const initialAppState: AppState = {
   code: {},
   passAttempts: {},
   failedAttempts: {},
+  completedAt: {},
   usedSolution: {},
   usedPaste: {},
   pasteTimes: [],
@@ -187,6 +188,8 @@ export const useAppStore = create<Store>()(
           delete nextPassAttempts[exerciseId];
           const nextFailedAttempts = { ...s.failedAttempts };
           delete nextFailedAttempts[exerciseId];
+          const nextCompletedAt = { ...s.completedAt };
+          delete nextCompletedAt[exerciseId];
           delete attemptsThisSession[exerciseId];
 
           return {
@@ -195,6 +198,7 @@ export const useAppStore = create<Store>()(
             usedPaste: nextUsedPaste,
             passAttempts: nextPassAttempts,
             failedAttempts: nextFailedAttempts,
+            completedAt: nextCompletedAt,
             code: { ...s.code, [exerciseId]: starterCode },
           };
         }),
@@ -206,6 +210,7 @@ export const useAppStore = create<Store>()(
         set((s) => ({
           completed: { ...s.completed, [exerciseId]: true },
           passAttempts: already ? s.passAttempts : { ...s.passAttempts, [exerciseId]: failuresBeforePass },
+          completedAt: already ? s.completedAt : { ...s.completedAt, [exerciseId]: Date.now() },
         }));
         if (already) return;
         const s = get();

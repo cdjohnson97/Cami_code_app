@@ -859,6 +859,19 @@ plus disponible, donc **conçus de zéro**, pas portés.
   travailler » (premier coup, essais ratés, solutions) et badges. L'ancienne courbe « dans le temps »
   était **inventée** (l'app ne garde aucune date par exercice) : ne la remets pas sans vraies données.
   Recharts n'y est plus utilisé.
+- **« Est-ce que tu progresses par toi-même ? » (2026-12-13)** : demandé par l'utilisateur, le but est de voir si
+  l'élève devient autonome (sans indice ni solution). Calculs purs et testés dans `lib/autonomy.ts`, **par chapitre
+  dans l'ordre du parcours** (pas dans le temps, faute de dates) : aire empilée (du premier coup / après des essais
+  ratés / avec la solution ou un collage) et courbe d'autonomie sur 100 (100 du premier coup, −15 par essai raté,
+  40 au moins, 0 avec aide) avec sa droite de tendance (`slope`). Verdict à partir de 3 chapitres : pente > 3 →
+  « progresse », < −3 ou derniers chapitres < 50 → « plus d'efforts », sinon « régulier ». Graphiques en SVG maison
+  (`components/stats/AutonomyCharts.tsx`, Framer Motion, pas de bibliothèque). **Mishka** vient donner son avis
+  (`mishkaReview`, événement `mishka-review` de `lib/mishkaSay.ts`) : 3 ou 4 bulles, **au moins 25 s**
+  (`reviewTimings`), bouton ✕ pour la renvoyer, elle part si on quitte la page, et la visite « travail » au hasard
+  n'a pas lieu sur cette page. Elle respecte l'interrupteur « Mishka passe me voir ».
+- **`completedAt`** (date de première réussite de chaque exercice, en ms) est enregistrée depuis le 2026-12-13 et
+  synchronisée (`PROGRESS_KEYS`, la fusion garde la plus ancienne). Les exercices réussis avant n'en ont pas : une
+  future vue « par semaine » ne doit pas les inventer.
 - **Mises à jour de l'app** (`lib/pwa.ts`, `UpdatePrompt.tsx`, `app/sw.js`) : la version d'un build est
   sa date, `CAMI_BUILD_TIME` (`next.config.ts`, inlinée dans les pages **et** le service worker). Un
   nouveau worker s'installe en arrière-plan puis **attend** (plus de `skipWaiting` automatique, sauf à la
