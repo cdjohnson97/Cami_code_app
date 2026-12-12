@@ -453,7 +453,7 @@ export function StoryPlayer({
       setAiName(n);
       setAiHue(h);
     },
-    restart: () => void goScene(1),
+    restart: () => void goScene(sleeping ? 1 : 0),
     crew,
     addFriend,
     together,

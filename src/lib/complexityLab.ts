@@ -19,15 +19,36 @@ export function executer(code: string, lang: Lang, prelude = ""): RunResult & { 
   return { ...r, decalage: prelude ? prelude.split("\n").length : 0 };
 }
 
+const lancer = (source: string, lang: Lang, maxSteps: number) => (lang === "python" ? runPython(source, { maxSteps }) : runPseudo(source, { maxSteps }));
+const tropLong = (r: RunResult) => !r.success && /trop de temps/i.test(r.error?.message ?? "");
+
+/**
+ * Le nombre d'étapes (les « tics » du moteur : instructions, tours de boucle, appels). Le moteur ne
+ * le renvoie pas et sa trace recopie toutes les variables à chaque pas (trop lourd avec de grandes
+ * listes) : on cherche donc par dichotomie la plus petite limite d'étapes qui laisse le programme
+ * finir. Sans copie, sans toucher au moteur.
+ */
 export function compterEtapes(code: string, lang: Lang, prelude = ""): { etapes: number; sortie: string[] } | { erreur: string; ligne: number | null } {
-  const r = executer(code, lang, prelude);
+  const source = prelude ? `${prelude}\n${code}` : code;
+  const decalage = prelude ? prelude.split("\n").length : 0;
+  const r = lancer(source, lang, MAX_ETAPES);
   if (!r.success || r.error) {
-    const msg = r.error?.message ?? "Erreur";
-    if (/trop de temps/i.test(msg)) return { erreur: "Trop d’étapes : ton programme tourne trop longtemps (ou sans fin).", ligne: null };
-    const ligne = r.error?.line != null ? r.error.line - r.decalage : null;
-    return { erreur: msg, ligne: ligne !== null && ligne > 0 ? ligne : null };
+    if (tropLong(r)) return { erreur: "Trop d’étapes : ton programme tourne trop longtemps (ou sans fin).", ligne: null };
+    const ligne = r.error?.line != null ? r.error.line - decalage : null;
+    return { erreur: r.error?.message ?? "Erreur", ligne: ligne !== null && ligne > 0 ? ligne : null };
   }
-  return { etapes: (r.trace ?? []).length, sortie: r.output };
+  // galop (64, 128, 256…) puis dichotomie : le coût total reste de l'ordre de quelques exécutions
+  let lo = 0, hi = 64;
+  while (hi < MAX_ETAPES && tropLong(lancer(source, lang, hi))) {
+    lo = hi;
+    hi = Math.min(MAX_ETAPES, hi * 2);
+  }
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (tropLong(lancer(source, lang, mid))) lo = mid;
+    else hi = mid;
+  }
+  return { etapes: hi, sortie: r.output };
 }
 
 /** Le nombre d'étapes pour chaque taille n (les tailles en erreur sont sautées). */

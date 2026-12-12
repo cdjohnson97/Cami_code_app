@@ -6,7 +6,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { isNewcomer, STORY_PATH } from "@/lib/landing";
-import { HOME, routeFromPath, titleFor } from "@/lib/routes";
+import { HOME, routeFromPath, titleFor, STORY_VIEWS, type View } from "@/lib/routes";
 import { Sidebar } from "./Sidebar";
 import { HomePage } from "./HomePage";
 import { ChapterPage } from "./ChapterPage";
@@ -18,7 +18,9 @@ import { CertificatePage } from "./CertificatePage";
 import { BadgesPage } from "./BadgesPage";
 import { AtelierPage } from "./AtelierPage";
 import { SettingsPage } from "./SettingsPage";
-import { KyaStoryPage } from "./kyaStory/KyaStoryPage";
+import { KyaStoryPage, StoryPlayer } from "./kyaStory/KyaStoryPage";
+import { PSEUDO_SCENES } from "./grandO/scenesPseudo";
+import { PYTHON_SCENES } from "./grandO/scenesPython";
 import { NotificationCenter } from "./NotificationCenter";
 import { ChapterTravelOverlay } from "./ChapterTravelOverlay";
 import { detectWebgl, Mascot } from "./Mascot";
@@ -138,7 +140,7 @@ export function AppShell() {
 
   const key = route.view === "chapter" ? `chapter:${route.chapterId}` : route.view;
   // « L'histoire de Kya » is full screen: no sidebar, no menu, nothing but Kya and her story.
-  const story = route.view === "kya";
+  const story = STORY_VIEWS.includes(route.view as View);
 
   return (
     <>
@@ -151,7 +153,14 @@ export function AppShell() {
         {/* now and then, Mishka (Kya's creator) comes by */}
         {MISHKA_READY && !story && !splash && <MishkaCameo reduced={reducedMotion} />}
         {story ? (
-          !splash && <KyaStoryPage />
+          !splash &&
+          (route.view === "complexite" ? (
+            <StoryPlayer scenes={PSEUDO_SCENES} exitTo="a-complexite" />
+          ) : route.view === "complexite-python" ? (
+            <StoryPlayer scenes={PYTHON_SCENES} exitTo="p-complexite" />
+          ) : (
+            <KyaStoryPage />
+          ))
         ) : (
         <>
         <Sidebar />

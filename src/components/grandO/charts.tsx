@@ -94,7 +94,7 @@ export function BigOCurves({ only, highlight }: { only?: Classe[]; highlight?: C
 const fmt = (x: number) => {
   if (!Number.isFinite(x) || x >= 1e15) {
     const e = Number.isFinite(x) ? Math.floor(Math.log10(x)) : Infinity;
-    return Number.isFinite(e) ? `≈ 10^${e}` : "astronomique";
+    return Number.isFinite(e) ? `≈ 10${String(e).replace(/\d/g, (d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d])}` : "astronomique";
   }
   return Math.round(x).toLocaleString("fr-FR");
 };
@@ -144,7 +144,7 @@ export function SizeSlider({ only, start = 1000 }: { only?: Classe[]; start?: nu
                   transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 160, damping: 22 }}
                 />
                 <span className="relative flex h-full items-center justify-between gap-2 px-2 font-semibold" style={{ color: "var(--ink)", mixBlendMode: "normal" }}>
-                  <span className="rounded px-1" style={{ background: "color-mix(in srgb, var(--paper) 75%, transparent)" }}>{fmt(r.etapes)} étapes</span>
+                  <span className="rounded px-1" style={{ background: "color-mix(in srgb, var(--paper) 75%, transparent)" }}>{fmt(r.etapes)} étape{r.etapes > 1 ? "s" : ""}</span>
                   <span className="rounded px-1" style={{ background: "color-mix(in srgb, var(--paper) 75%, transparent)" }}>
                     {Number.isFinite(r.etapes) ? dureeLisible(r.etapes) : "plus que l’âge de l’Univers"}
                   </span>

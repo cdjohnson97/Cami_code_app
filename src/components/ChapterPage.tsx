@@ -8,6 +8,7 @@ import { highlightCode } from "@/lib/highlight";
 import { ExerciseCard } from "./ExerciseCard";
 import { Mascot } from "./Mascot";
 import { AppLink } from "./AppLink";
+import { GRAND_O_VOYAGES } from "@/lib/routes";
 import { LoginWall } from "./LoginWall";
 import { useLoginGate } from "@/lib/loginGate";
 
@@ -124,6 +125,24 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
 
       {chapter.important && (
         <div className="lesson-important max-w-[66ch] text-[15.5px] leading-relaxed mb-6" dangerouslySetInnerHTML={{ __html: chapter.important }} />
+      )}
+
+      {GRAND_O_VOYAGES[chapter.id] && (
+        <motion.button
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => goTo(GRAND_O_VOYAGES[chapter.id])}
+          className="mb-6 flex w-full max-w-[66ch] items-center gap-4 rounded-(--radius) border px-5 py-4 text-left"
+          style={{ background: "color-mix(in srgb, var(--accent) 8%, var(--paper))", borderColor: "var(--accent)", boxShadow: "var(--shadow)" }}
+        >
+          <Mascot mood="wave" size={52} interactive={false} className="flex-none" />
+          <span className="flex-1">
+            <b className="block text-[16.5px]" style={{ color: "var(--accent)" }}>🚀 Vivre le voyage du grand O</b>
+            <span className="block text-[14px]" style={{ color: "var(--ink-soft)" }}>
+              Kya t’explique tout comme une histoire : courbes animées, formules, étapes comptées en direct et défis de code. Le cours écrit reste juste en dessous.
+            </span>
+          </span>
+        </motion.button>
       )}
 
       <div className="max-w-[66ch] text-[16.5px] leading-relaxed mt-5" style={{ color: "var(--ink-soft)" }}>
