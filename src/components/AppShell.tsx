@@ -21,12 +21,14 @@ import { SettingsPage } from "./SettingsPage";
 import { KyaStoryPage } from "./kyaStory/KyaStoryPage";
 import { NotificationCenter } from "./NotificationCenter";
 import { ChapterTravelOverlay } from "./ChapterTravelOverlay";
-import { Mascot } from "./Mascot";
+import { detectWebgl, Mascot } from "./Mascot";
 import { CloudSync } from "./CloudSync";
 import { InstallBanner } from "./InstallBanner";
 import { UpdatePrompt } from "./UpdatePrompt";
 import { WelcomeKya } from "./WelcomeKya";
 import { SketchCameo } from "./sketch/CitySketch";
+import { MishkaCameo } from "./mishka/MishkaCameo";
+import { MISHKA_READY } from "@/lib/mishkaAssets";
 import { SplashScreen, shouldShowSplash } from "./SplashScreen";
 import { registerServiceWorker } from "@/lib/pwa";
 
@@ -42,6 +44,15 @@ export function AppShell() {
   const reducedMotion = !!useReducedMotion();
   const landedOnStory = useRef(false);
   const endSplash = useCallback(() => setSplash(false), []);
+
+  // Mishka's 3D files, loaded once the app is idle: her visits and the chapter journey then start smoothly
+  useEffect(() => {
+    if (!MISHKA_READY || !hydrated || reducedMotion || !detectWebgl()) return;
+    const t = window.setTimeout(() => {
+      void import("./mishka/Mishka3D").then((m) => m.preloadMishka(useAppStore.getState().mishkaLook));
+    }, 4000);
+    return () => window.clearTimeout(t);
+  }, [hydrated, reducedMotion]);
 
   useEffect(() => {
     // Wait for the persisted state to actually land before flipping `hydrated` — otherwise the
@@ -137,6 +148,8 @@ export function AppShell() {
       <div className="isolate flex flex-col md:flex-row min-h-screen">
         {/* now and then, a pencil sketch of Brazzaville draws itself behind the page (one page in two) */}
         {!story && !splash && <SketchCameo key={key} reduced={reducedMotion} className="fixed inset-0 -z-10" />}
+        {/* now and then, Mishka (Kya's creator) comes by */}
+        {MISHKA_READY && !story && !splash && <MishkaCameo reduced={reducedMotion} />}
         {story ? (
           !splash && <KyaStoryPage />
         ) : (

@@ -186,3 +186,18 @@ URL de callback Google, publication de l'écran de consentement, accès réseau 
 Pour une version **sans comptes** (tout reste dans le navigateur de chaque élève), construis avec
 `docker build --build-arg CAMI_CLOUD_ENABLED=false -t cami .` : aucune variable n'est alors
 nécessaire.
+
+## Branches et préproduction
+
+- `main` = production (ce que voient les élèves). On n'y fusionne que depuis `dev`, par une PR.
+- `dev` = préproduction : les nouveautés expérimentales y arrivent par PR depuis une branche `feat/…`.
+- Pour l'instant, `dev` se teste **en local** (`npm run dev`, http://localhost:3000).
+
+**À faire plus tard** (pas encore en place) :
+1. Un 2ᵉ service Cloud Run pour `dev` (par ex. `kyacode-dev`, même région `africa-south1`), déployé depuis
+   la branche `dev` comme la production l'est depuis `main`.
+2. Une base séparée pour ce service : `MONGODB_DB=cami_dev` (même cluster Atlas), pour que les comptes et
+   progressions de test ne touchent jamais ceux des élèves.
+3. Ajouter l'URL du service de dev comme URL de redirection autorisée du client OAuth Google
+   (`https://<url-dev>/api/auth/callback/google`), et éventuellement un client OAuth à part.
+4. Protéger `main` sur GitHub (fusion par PR seulement).

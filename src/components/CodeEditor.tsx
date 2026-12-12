@@ -12,6 +12,7 @@ import {
   type CompletionResult,
 } from "@/lib/completions";
 import { diagnose, type Diagnostic } from "@/lib/diagnostics";
+import { autoPair, caretPosition, indentSelection, smartBackspace, smartEnter, toggleComment, type Edit } from "@/lib/editorKeys";
 
 // Must match the textarea/pre padding classes below (px-4 / py-3.5).
 const PAD_X = 16;
@@ -99,7 +100,8 @@ export function CodeEditor({
   value: string;
   onChange: (v: string) => void;
   lang: string;
-  onPasteCode?: (pastedText: string) => void;
+  /** A block of code was pasted; return false to refuse the paste. */
+  onPasteCode?: (pastedText: string) => boolean | void;
   /** Hidden code the program runs after (live errors take it into account). */
   prelude?: string;
   /** A bigger editor (the workshop): more room, a larger font. */
@@ -112,6 +114,9 @@ export function CodeEditor({
   const lineCount = value.split("\n").length;
 
   const [popup, setPopup] = useState<Popup | null>(null);
+  // Caret, for the current-line highlight and the "Ligne · Col" readout.
+  const [caret, setCaret] = useState(0);
+  const caretPos = caretPosition(value, Math.min(caret, value.length));
   // Errors only show up once the learner has typed something — a pristine starter that doesn't
   // run yet (blanks to fill in) shouldn't greet them in red.
   const [touched, setTouched] = useState(false);
@@ -264,27 +269,47 @@ export function CodeEditor({
       return;
     }
 
-    if (e.key === "Tab") {
+    const { selectionStart: start, selectionEnd: end } = ta;
+    const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
+    let edit: Edit | null = null;
+    if (e.key === "Tab" && !e.ctrlKey && !e.metaKey) edit = indentSelection(value, start, end, e.shiftKey);
+    else if (e.key === "Enter" && plain && !e.shiftKey) edit = smartEnter(value, start, end, lang);
+    else if (e.key === "Backspace" && plain) edit = smartBackspace(value, start, end);
+    else if (e.key === "/" && (e.ctrlKey || e.metaKey)) edit = toggleComment(value, start, end);
+    else if (plain && e.key.length === 1 && "([{\"')]}".includes(e.key)) edit = autoPair(value, start, end, e.key);
+    if (edit) {
       e.preventDefault();
-      const start = ta.selectionStart, end = ta.selectionEnd;
-      const next = value.slice(0, start) + "    " + value.slice(end);
-      onChange(next);
-      requestAnimationFrame(() => { ta.selectionStart = ta.selectionEnd = start + 4; });
-    } else if (e.key === "Enter") {
-      const start = ta.selectionStart;
-      const lineStart = value.lastIndexOf("\n", start - 1) + 1;
-      const currentLine = value.slice(lineStart, start);
-      const indentMatch = currentLine.match(/^[ \t]*/);
-      let indent = indentMatch ? indentMatch[0] : "";
-      if (/:\s*$/.test(currentLine)) indent += "    ";
-      if (indent) {
-        e.preventDefault();
-        const next = value.slice(0, start) + "\n" + indent + value.slice(ta.selectionEnd);
+      applyEdit(ta, edit);
+    }
+  }
+
+  /**
+   * Applies an edit through the browser's own text insertion (only the part that changed), so it
+   * lands in the native undo history (Ctrl+Z) and fires the usual input event.
+   */
+  function applyEdit(ta: HTMLTextAreaElement, edit: Edit) {
+    const old = value;
+    const next = edit.value;
+    if (next !== old) {
+      let a = 0;
+      while (a < old.length && a < next.length && old[a] === next[a]) a++;
+      let b = 0;
+      while (b < old.length - a && b < next.length - a && old[old.length - 1 - b] === next[next.length - 1 - b]) b++;
+      const replacement = next.slice(a, next.length - b);
+      ta.setSelectionRange(a, old.length - b);
+      const ok = replacement
+        ? document.execCommand?.("insertText", false, replacement)
+        : document.execCommand?.("delete", false);
+      if (!ok) {
         onChange(next);
-        const pos = start + 1 + indent.length;
-        requestAnimationFrame(() => { ta.selectionStart = ta.selectionEnd = pos; });
+        setTouched(true);
+        requestAnimationFrame(() => ta.setSelectionRange(edit.start, edit.end));
+        setCaret(edit.start);
+        return;
       }
     }
+    ta.setSelectionRange(edit.start, edit.end);
+    setCaret(edit.start);
   }
 
   /**
@@ -333,7 +358,7 @@ export function CodeEditor({
   return (
     // No font ligatures: JetBrains Mono would draw "!=" as "≠" and "==" as one long bar — a
     // beginner must see exactly the characters to type.
-    <div className="rounded-[11px] overflow-hidden border [font-variant-ligatures:none]" style={{ borderColor: "var(--editor-line)", background: "var(--editor-bg)" }}>
+    <div data-code-editor="" className="rounded-[11px] overflow-hidden border [font-variant-ligatures:none]" style={{ borderColor: "var(--editor-line)", background: "var(--editor-bg)" }}>
       {/*
         Line numbers, the highlighted overlay and the (invisible-text) textarea all sit at their
         natural content height here — none of them scrolls on its own. Only THIS wrapper scrolls,
@@ -351,12 +376,30 @@ export function CodeEditor({
           style={{ color: "var(--editor-ink-soft)" }}
         >
           {Array.from({ length: lineCount }, (_, i) => (
-            <div key={i} style={i + 1 === errorLine ? { color: "var(--editor-err)", fontWeight: 700 } : undefined}>
+            <div
+              key={i}
+              style={
+                i + 1 === errorLine
+                  ? { color: "var(--editor-err)", fontWeight: 700 }
+                  : i + 1 === caretPos.line
+                    ? { color: "var(--editor-ink)", fontWeight: 600 }
+                    : undefined
+              }
+            >
               {i + 1}
             </div>
           ))}
         </div>
         <div className="relative flex-1 min-w-0">
+          <div
+            aria-hidden="true"
+            className="absolute left-0 right-0 pointer-events-none"
+            style={{
+              top: PAD_Y + (caretPos.line - 1) * (tall ? 14.5 : 13.5) * 1.65,
+              height: (tall ? 14.5 : 13.5) * 1.65,
+              background: "rgba(236, 232, 245, 0.055)",
+            }}
+          />
           <pre
             ref={preRef}
             aria-hidden="true"
@@ -372,11 +415,12 @@ export function CodeEditor({
             onKeyDown={handleKeyDown}
             onPaste={(e) => {
               const pasted = e.clipboardData.getData("text");
-              if (pasted.includes("\n") || pasted.trim().length > 25) {
-                onPasteCode?.(pasted);
+              if ((pasted.includes("\n") || pasted.trim().length > 25) && onPasteCode?.(pasted) === false) {
+                e.preventDefault();
               }
             }}
             onClick={() => setPopup(null)}
+            onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
             onBlur={() => setPopup(null)}
             spellCheck={false}
             autoComplete="off"
@@ -400,9 +444,10 @@ export function CodeEditor({
         aria-label="Symboles"
         // preventDefault keeps the focus (and the phone keyboard) in the editor.
         onMouseDown={(e) => e.preventDefault()}
-        className="flex gap-1 overflow-x-auto px-2 py-1.5 border-t [scrollbar-width:none]"
+        className="flex items-center border-t"
         style={{ borderColor: "var(--editor-line)" }}
       >
+        <div className="flex flex-1 min-w-0 gap-1 overflow-x-auto px-2 py-1.5 [scrollbar-width:none]">
         {(SYMBOLS[lang] ?? SYMBOLS.python).map((key) => (
           <button
             key={key.insert}
@@ -417,6 +462,14 @@ export function CodeEditor({
             {key.label ?? key.insert}
           </button>
         ))}
+        </div>
+        <span
+          className="hidden sm:inline flex-none border-l px-2.5 font-mono text-[11.5px] whitespace-nowrap"
+          style={{ color: "var(--editor-ink-soft)", borderColor: "var(--editor-line)" }}
+          title="Raccourcis : Tab / Maj+Tab pour indenter, Ctrl+/ pour commenter, Ctrl+Espace pour les suggestions, Ctrl+Z pour annuler"
+        >
+          Ligne {caretPos.line} · Col {caretPos.col}
+        </span>
       </div>
 
       <div aria-live="polite">

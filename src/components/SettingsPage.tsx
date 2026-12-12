@@ -13,6 +13,7 @@ import { AppLink } from "./AppLink";
 import { accord } from "@/lib/genre";
 import { setSoundEnabled, sfx } from "@/lib/sfx";
 import type { MascotMood } from "@/lib/types";
+import { MISHKA_READY, MISHKA_TOOL } from "@/lib/mishkaAssets";
 
 type MyClass = { id: string; code: string; name: string } | null;
 
@@ -43,6 +44,8 @@ export function SettingsPage() {
   const setTheme = useAppStore((s) => s.setTheme);
   const soundOn = useAppStore((s) => s.soundOn);
   const setSoundOn = useAppStore((s) => s.setSoundOn);
+  const mishkaOn = useAppStore((s) => s.mishkaOn);
+  const setMishkaOn = useAppStore((s) => s.setMishkaOn);
   const resetProgress = useAppStore((s) => s.resetProgress);
   const reduced = !!useReducedMotion();
 
@@ -546,6 +549,42 @@ export function SettingsPage() {
               </motion.span>
             </button>
           </div>
+
+          {MISHKA_READY && (
+            <div className="mt-4 flex items-center gap-4 border-t pt-4" style={{ borderColor: "var(--line)" }}>
+              <div className="min-w-0 flex-1">
+                <div id="r-mishka" className="text-[14.5px] font-semibold">
+                  Mishka passe me voir
+                </div>
+                <div className="text-[13px]" style={{ color: "var(--ink-soft)" }}>
+                  La créatrice de Kya vient parfois coder, te féliciter ou discuter avec Kya.
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={mishkaOn}
+                aria-labelledby="r-mishka"
+                onClick={() => {
+                  setMishkaOn(!mishkaOn);
+                  react(mishkaOn ? "sleep" : "wave", 1200);
+                }}
+                className="relative h-8 w-14 shrink-0 rounded-full p-1"
+                style={{ background: mishkaOn ? "var(--accent)" : "var(--line-strong)", transition: "background .2s" }}
+              >
+                <motion.span
+                  className="flex h-6 w-6 items-center justify-center rounded-full text-[12px]"
+                  style={{ background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,.25)" }}
+                  initial={false}
+                  animate={{ x: mishkaOn ? 24 : 0 }}
+                  transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 600, damping: 30 }}
+                  aria-hidden="true"
+                >
+                  {mishkaOn ? "👩🏾‍💻" : "💤"}
+                </motion.span>
+              </button>
+            </div>
+          )}
         </div>
       </Section>
 
@@ -554,6 +593,11 @@ export function SettingsPage() {
         <div className="[&>div]:mb-0 [&>div]:max-w-none [&>div>h3:first-child]:hidden">
           <InstallCard />
         </div>
+        {MISHKA_READY && MISHKA_TOOL && (
+          <p className="mb-0 mt-3 text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
+            Modèle 3D de Mishka créé avec {MISHKA_TOOL} (licence CC BY 4.0).
+          </p>
+        )}
       </Section>
 
       {/* ── Recommencer ───────────────────────────────────────────────────────── */}

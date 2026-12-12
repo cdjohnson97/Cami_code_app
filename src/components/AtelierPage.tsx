@@ -14,20 +14,27 @@ import { achievements, isUnlocked, unlockHint, unlockProgress } from "@/lib/kyaU
 import { ATELIER_PRELUDE, ATELIER_RECIPES, ATELIER_STARTER, GESTURE_MOOD, KYA_METHODS, runAtelier } from "@/lib/kyaAtelier";
 import { sfx } from "@/lib/sfx";
 import type { MascotMood } from "@/lib/types";
+import { MISHKA_ACCESSORIES, MISHKA_OUTFITS, type MishkaAccessoryId, type MishkaOutfitId } from "@/lib/mishka";
+import { MISHKA_AVAILABLE, MISHKA_READY } from "@/lib/mishkaAssets";
+import type { MishkaMood } from "./mishka/Mishka3D";
 
 // L'atelier de Kya (/atelier): her colour, her outfit (« avatars », some won along the course),
 // and a code workshop where a Python program — the learner's own class — styles her. What is
 // chosen is saved in `kyaLook` (synced preference) and shows on every Kya of the app.
 
-// Kya « en vrai », a girl in 3D (three.js: loaded only when asked for)
-const HumanKya3D = lazy(() => import("./mascot3d/HumanKya3D"));
+// Mishka, Kya's creator, in 3D (three.js: loaded only when asked for)
+const Mishka3D = lazy(() => import("./mishka/Mishka3D"));
 const noSubscribe = () => () => {};
 
-type Tab = "couleurs" | "avatars" | "code";
+type Tab = "couleurs" | "avatars" | "code" | "tenues" | "accessoires";
 const TABS: { id: Tab; label: string }[] = [
   { id: "couleurs", label: "🎨 Couleurs" },
   { id: "avatars", label: "🧢 Avatars" },
   { id: "code", label: "💻 Par le code" },
+];
+const MISHKA_TABS: { id: Tab; label: string }[] = [
+  { id: "tenues", label: "🧥 Tenues" },
+  { id: "accessoires", label: "🧢 Accessoires" },
 ];
 const STEP_MS = 950;
 const sameLook = (a: KyaLook, b: KyaLook) => a.color === b.color && a.outfit === b.outfit;
@@ -46,10 +53,19 @@ export function AtelierPage() {
   const unlockedCount = OUTFITS.filter((o) => isUnlocked(o, ach)).length;
 
   const [tab, setTab] = useState<Tab>("couleurs");
-  // the robot, or the girl she was named after
-  const [form, setForm] = useState<"robot" | "humaine">("robot");
+  // Kya, or Mishka who created her
+  const [form, setForm] = useState<"robot" | "mishka">("robot");
+  const mishkaLook = useAppStore((s) => s.mishkaLook);
+  const setMishkaLook = useAppStore((s) => s.setMishkaLook);
+  const [mishkaMood, setMishkaMood] = useState<MishkaMood>("idle");
+  const moodTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(moodTimer.current), []);
+  const gesture = (m: MishkaMood, ms = 2600) => {
+    setMishkaMood(m);
+    window.clearTimeout(moodTimer.current);
+    moodTimer.current = window.setTimeout(() => setMishkaMood("idle"), ms);
+  };
   const webgl = useSyncExternalStore(noSubscribe, detectWebgl, () => false);
-  const [poke, setPoke] = useState(0);
   // what the code workshop shows, before it is kept
   const [preview, setPreview] = useState<KyaLook | null>(null);
   const shown = preview ?? saved;
@@ -84,6 +100,21 @@ export function AtelierPage() {
     setHop((h) => h + 1);
     const name = colorName(id);
     say(id === "bleu" ? "Mon bleu de toujours, celui du fleuve Congo. 💙" : `${name} ? J'adore ! Ça me va bien, non ?`, "celebrate");
+  }
+
+  function pickMishka(kind: "outfit" | "accessory", id: string) {
+    const item = kind === "outfit" ? MISHKA_OUTFITS.find((o) => o.id === id)! : MISHKA_ACCESSORIES.find((o) => o.id === id)!;
+    if (!isUnlocked(item, ach)) {
+      sfx.oops();
+      setShake(id);
+      window.setTimeout(() => setShake(null), 500);
+      say(`${item.name} : pas encore ! ${unlockHint(item, ach)} pour l'avoir. 🔒`, "think");
+      return;
+    }
+    sfx.tap();
+    setMishkaLook(kind === "outfit" ? { ...mishkaLook, outfit: id as MishkaOutfitId } : { ...mishkaLook, accessory: id as MishkaAccessoryId });
+    gesture(id === "dore" ? "cheer" : "wave");
+    say(item.line, "wave");
   }
 
   function pickOutfit(o: Outfit) {
@@ -203,22 +234,26 @@ export function AtelierPage() {
             style={{ background: "radial-gradient(ellipse at 50% 85%, var(--accent-soft) 0%, var(--paper) 70%)", borderColor: "var(--line)" }}
           >
             {/* robot or girl: the same Kya, the same colours, outfits and gestures */}
-            {webgl && (
-              <div role="radiogroup" aria-label="Forme de Kya" className="mb-3 inline-flex self-center rounded-full p-1 text-[12.5px] font-semibold" style={{ background: "var(--sidebar)" }}>
-                {(["robot", "humaine"] as const).map((f) => (
+            {webgl && MISHKA_READY && (
+              <div role="radiogroup" aria-label="Qui habiller" className="mb-3 inline-flex self-center rounded-full p-1 text-[12.5px] font-semibold" style={{ background: "var(--sidebar)" }}>
+                {(["robot", "mishka"] as const).map((f) => (
                   <button
                     key={f}
                     role="radio"
                     aria-checked={form === f}
                     onClick={() => {
+                      if (f === form) return;
                       setForm(f);
-                      say(f === "humaine" ? "Et voilà Kya en vrai ! Mêmes couleurs, mêmes tenues, mêmes gestes. 😊" : "Bip ! Me revoilà en robot. 🤖", "wave");
+                      setPreview(null);
+                      setTab(f === "mishka" ? "tenues" : "couleurs");
+                      if (f === "mishka") gesture("wave");
+                      say(f === "mishka" ? "Mbote ! Moi, c'est Mishka : c'est moi qui ai créé Kya. Tu m'habilles aussi ? 😊" : "Bip ! Me revoilà. 🤖", "wave");
                     }}
                     className="relative rounded-full px-3 py-1"
                     style={{ color: form === f ? "var(--accent-ink)" : "var(--ink-soft)" }}
                   >
                     {form === f && <motion.span layoutId="atelier-form" className="absolute inset-0 rounded-full" style={{ background: "var(--accent)" }} />}
-                    <span className="relative whitespace-nowrap">{f === "robot" ? "🤖 Robot" : "👧🏾 En vrai"}</span>
+                    <span className="relative whitespace-nowrap">{f === "robot" ? "🤖 Kya" : "👩🏾‍💻 Mishka"}</span>
                   </button>
                 ))}
               </div>
@@ -248,10 +283,10 @@ export function AtelierPage() {
               transition={{ duration: 0.7, ease: "easeOut" }}
               className="relative mt-2"
             >
-              {form === "humaine" && webgl ? (
-                <button type="button" onClick={() => setPoke((p) => p + 1)} aria-label="Kya en vrai (la toucher la fait sauter)" className="block cursor-pointer">
-                  <Suspense fallback={<div style={{ width: 200, height: 230 }} />}>
-                    <HumanKya3D look={shown} mood={talk.mood} size={200} reduced={reduced} talking={typed !== talk.key} pokeKey={poke} />
+              {form === "mishka" && webgl ? (
+                <button type="button" onClick={() => gesture("wave")} aria-label="Mishka (la toucher la fait saluer)" className="block cursor-pointer">
+                  <Suspense fallback={<div style={{ width: 196, height: 280 }} />}>
+                    <Mishka3D look={mishkaLook} mood={mishkaMood} size={280} reduced={reduced} dark={dark} onError={() => setForm("robot")} />
                   </Suspense>
                 </button>
               ) : (
@@ -261,7 +296,9 @@ export function AtelierPage() {
             {/* the podium */}
             <div className="-mt-5 h-6 w-48 rounded-[50%]" style={{ background: "color-mix(in srgb, var(--accent) 22%, transparent)" }} aria-hidden="true" />
             <p className="mt-3 mb-0 text-[13px] text-center" style={{ color: "var(--ink-soft)" }}>
-              {colorName(shown.color)} · {OUTFITS.find((o) => o.id === shown.outfit)!.name}
+              {form === "mishka"
+                ? `${MISHKA_OUTFITS.find((o) => o.id === mishkaLook.outfit)!.name} · ${MISHKA_ACCESSORIES.find((o) => o.id === mishkaLook.accessory)!.name}`
+                : `${colorName(shown.color)} · ${OUTFITS.find((o) => o.id === shown.outfit)!.name}`}
               {preview && <strong style={{ color: "var(--accent)" }}> · aperçu</strong>}
             </p>
             <AnimatePresence>
@@ -282,8 +319,8 @@ export function AtelierPage() {
 
         {/* the workshop */}
         <div className="min-w-0">
-          <div role="tablist" aria-label="Personnaliser Kya" className="relative mb-5 inline-flex rounded-full p-1" style={{ background: "var(--sidebar)" }}>
-            {TABS.map((t) => (
+          <div role="tablist" aria-label={form === "mishka" ? "Habiller Mishka" : "Personnaliser Kya"} className="relative mb-5 inline-flex rounded-full p-1" style={{ background: "var(--sidebar)" }}>
+            {(form === "mishka" ? MISHKA_TABS : TABS).map((t) => (
               <button
                 key={t.id}
                 role="tab"
@@ -416,6 +453,43 @@ export function AtelierPage() {
                       );
                     })}
                   </div>
+                </div>
+              )}
+
+              {(tab === "tenues" || tab === "accessoires") && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {(tab === "tenues" ? MISHKA_OUTFITS.filter((o) => MISHKA_AVAILABLE.includes(o.id)) : MISHKA_ACCESSORIES).map((o) => {
+                    const open = isUnlocked(o, ach);
+                    const on = tab === "tenues" ? mishkaLook.outfit === o.id : mishkaLook.accessory === o.id;
+                    return (
+                      <motion.button
+                        key={o.id}
+                        onClick={() => pickMishka(tab === "tenues" ? "outfit" : "accessory", o.id)}
+                        whileHover={reduced || !open ? undefined : { y: -3 }}
+                        whileTap={{ scale: 0.96 }}
+                        animate={shake === o.id ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
+                        transition={{ duration: 0.4 }}
+                        aria-pressed={on}
+                        aria-label={open ? o.name : `${o.name} (à débloquer : ${unlockHint(o, ach)})`}
+                        className="relative flex flex-col items-center gap-1 rounded-2xl border px-2 pt-4 pb-2.5 text-center"
+                        style={{ borderColor: on ? "var(--accent)" : "var(--line)", background: on ? "var(--accent-soft)" : "var(--paper)" }}
+                      >
+                        <span className="text-[34px] leading-none" style={{ filter: open ? undefined : "grayscale(1) opacity(0.45)" }} aria-hidden="true">{o.emoji}</span>
+                        <span className="text-[13px] font-semibold">
+                          {open ? "" : "🔒 "}
+                          {o.name}
+                        </span>
+                        {!open && (
+                          <>
+                            <span className="text-[11.5px] leading-tight" style={{ color: "var(--ink-faint)" }}>{unlockHint(o, ach)}</span>
+                            <span className="mt-1 h-1.5 w-4/5 overflow-hidden rounded-full" style={{ background: "var(--line)" }}>
+                              <span className="block h-full rounded-full" style={{ width: `${Math.round(unlockProgress(o, ach) * 100)}%`, background: "var(--accent)" }} />
+                            </span>
+                          </>
+                        )}
+                      </motion.button>
+                    );
+                  })}
                 </div>
               )}
 
