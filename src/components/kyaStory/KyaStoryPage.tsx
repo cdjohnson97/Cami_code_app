@@ -12,7 +12,7 @@ import { SCENES } from "./scenes";
 import { MiniBot } from "./MiniBot";
 import { Typewriter } from "./Typewriter";
 import { DOCK_LEFT, DOCK_SCALE, DOCK_SPACE, dockBottom, FOOTER_SPACE, KyaDock, useKeyboardInset } from "./KyaDock";
-import type { Friend, Line, StoryApi, StoryCtx } from "./types";
+import type { Friend, Line, Scene, StoryApi, StoryCtx } from "./types";
 import type { Act, Step } from "@/lib/storyScripts";
 import type { Beat } from "@/lib/storyChallenges";
 import { setSoundEnabled, sfx } from "@/lib/sfx";
@@ -37,17 +37,38 @@ const subscribeWide = (cb: () => void) => {
 const useWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => true);
 
 export function KyaStoryPage() {
+  const markKyaStorySeen = useAppStore((s) => s.markKyaStorySeen);
+  return <StoryPlayer scenes={SCENES} sleeping exitTo="home" onOpen={markKyaStorySeen} />;
+}
+
+/**
+ * The story player, shared by Kya's story (/kya) and the « grand O » journeys: one 3D Kya, scenes
+ * walked one after the other. `sleeping`: scene 0 is Kya asleep (tap to wake her up).
+ */
+export function StoryPlayer({
+  scenes,
+  sleeping = false,
+  exitTo,
+  onOpen,
+}: {
+  scenes: Scene[];
+  sleeping?: boolean;
+  /** goTo() target of ✕ Quitter and Échap */
+  exitTo: string;
+  onOpen?: () => void;
+}) {
+  const SCENES = scenes;
   const reduced = !!useReducedMotion();
   const name = useAppStore((s) => s.name);
   const gender = useAppStore((s) => s.gender);
   const goTo = useAppStore((s) => s.goTo);
   const soundOn = useAppStore((s) => s.soundOn);
   const setSoundOn = useAppStore((s) => s.setSoundOn);
-  const markKyaStorySeen = useAppStore((s) => s.markKyaStorySeen);
-  // opened = seen, even if left half-way: next time the app opens on the home page (lib/landing.ts)
+  // Kya's story: opened = seen, even if left half-way (lib/landing.ts)
+  const onOpenRef = useRef(onOpen);
   useEffect(() => {
-    markKyaStorySeen();
-  }, [markKyaStorySeen]);
+    onOpenRef.current?.();
+  }, []);
   const wide = useWide();
   useEffect(() => setSoundEnabled(soundOn), [soundOn]);
 
@@ -67,7 +88,7 @@ export function KyaStoryPage() {
   const [instant, setInstant] = useState(reduced);
   const [lineDone, setLineDone] = useState(false);
   const [widgetOn, setWidgetOn] = useState(false);
-  const [mood, setMood] = useState<MascotMood>("sleep");
+  const [mood, setMood] = useState<MascotMood>(() => (sleeping ? "sleep" : (SCENES[0].intro(ctx)[0]?.mood ?? "happy")));
   const [confetti, setConfetti] = useState(0);
   const [waking, setWaking] = useState(false);
   const [kyaScope, animateKya] = useAnimate<HTMLDivElement>();
@@ -396,10 +417,11 @@ export function KyaStoryPage() {
   const locked = speaking || leaving || dancing || performing || waking;
   const next = () => {
     if (locked) return;
-    if (sceneIdx === 0) wake();
+    if ((sleeping && sceneIdx === 0)) wake();
     else if (sceneIdx < last) void goScene(sceneIdx + 1);
   };
-  const prev = () => sceneIdx > 1 && void goScene(sceneIdx - 1);
+  const first = sleeping ? 1 : 0;
+  const prev = () => sceneIdx > first && void goScene(sceneIdx - 1);
 
   // Keyboard: → next, ← back, Échap leaves. Not while typing in a field.
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
@@ -409,7 +431,7 @@ export function KyaStoryPage() {
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) return;
       if (e.key === "ArrowRight") next();
       else if (e.key === "ArrowLeft") prev();
-      else if (e.key === "Escape") goTo("home");
+      else if (e.key === "Escape") goTo(exitTo);
     };
   });
   useEffect(() => {
@@ -448,7 +470,7 @@ export function KyaStoryPage() {
   const secretIdx = SCENES.findIndex((s) => s.id === "secret");
   const podium = scene.id === "classes";
   const talking = !!line && !line.narrator && !lineDone && !leaving;
-  const docked = !wide && sceneIdx > 0 && !leaving && captionOut && !!line;
+  const docked = !wide && !(sleeping && sceneIdx === 0) && !leaving && captionOut && !!line;
 
   // Kya's trip between her place at the top and the bottom of the screen (FLIP): she is taken out
   // of the page (fixed, at the bottom, smaller; her place keeps its height so nothing jumps), then
@@ -615,7 +637,7 @@ export function KyaStoryPage() {
       {/* top bar: leave, progress, skip to the end */}
       <header className="relative z-10 flex items-center justify-between gap-3 px-4 md:px-8 pt-4">
         <div className="flex items-center gap-1">
-          <AppLink to="home" className="text-[14px] font-semibold no-underline rounded-lg px-2.5 py-1.5" style={{ color: ink, opacity: 0.8 }}>
+          <AppLink to={exitTo} className="text-[14px] font-semibold no-underline rounded-lg px-2.5 py-1.5" style={{ color: ink, opacity: 0.8 }}>
             ✕ Quitter
           </AppLink>
           <button
@@ -635,7 +657,7 @@ export function KyaStoryPage() {
               key={s.id}
               aria-label={`Scène ${i + 1} sur ${SCENES.length}`}
               aria-current={i === sceneIdx ? "step" : undefined}
-              disabled={i === 0 || sceneIdx === 0 || (i > sceneIdx && locked) || leaving}
+              disabled={(sleeping && (i === 0 || sceneIdx === 0)) || (i > sceneIdx && locked) || leaving}
               onClick={() => void goScene(i)}
               className="h-2 rounded-full transition-all"
               style={{
@@ -645,7 +667,7 @@ export function KyaStoryPage() {
             />
           ))}
         </nav>
-        {sceneIdx > 0 && sceneIdx < last ? (
+        {sceneIdx >= first && sceneIdx > 0 && sceneIdx < last ? (
           // skipping never skips the moment you create your own AI
           <button className="text-[13px] font-semibold rounded-lg px-2.5 py-1.5" style={{ color: ink, opacity: locked ? 0.3 : 0.7 }} disabled={locked} onClick={() => void goScene(sceneIdx < secretIdx ? secretIdx : last)}>
             Passer ⏭
@@ -683,7 +705,7 @@ export function KyaStoryPage() {
               />
             )}
             {/* Z z z while she sleeps */}
-            {sceneIdx === 0 && !waking && !reduced && (
+            {(sleeping && sceneIdx === 0) && !waking && !reduced && (
               <div className="absolute -top-2 right-2 pointer-events-none" aria-hidden="true">
                 {[0, 1, 2].map((k) => (
                   <motion.span
@@ -704,10 +726,10 @@ export function KyaStoryPage() {
             <div ref={dockEl}>
             <div ref={kyaScope} className="relative">
               <div
-                onClick={sceneIdx === 0 ? wake : undefined}
-                className={sceneIdx === 0 ? "cursor-pointer" : ""}
-                role={sceneIdx === 0 ? "button" : undefined}
-                aria-label={sceneIdx === 0 ? "Réveiller Kya" : undefined}
+                onClick={(sleeping && sceneIdx === 0) ? wake : undefined}
+                className={(sleeping && sceneIdx === 0) ? "cursor-pointer" : ""}
+                role={(sleeping && sceneIdx === 0) ? "button" : undefined}
+                aria-label={(sleeping && sceneIdx === 0) ? "Réveiller Kya" : undefined}
               >
                 <Mascot
                   mood={mood}
@@ -828,7 +850,7 @@ export function KyaStoryPage() {
         className="sticky bottom-0 z-10 flex items-center justify-center gap-3 px-4 pt-6 pb-4 md:[background:none]!"
         style={{ background: dark ? "linear-gradient(to top, rgba(5,20,36,0.92) 55%, transparent)" : "linear-gradient(to top, var(--bg) 55%, transparent)" }}
       >
-        {sceneIdx === 0 ? (
+        {(sleeping && sceneIdx === 0) ? (
           <motion.button
             className="btn-primary"
             onClick={wake}
@@ -840,7 +862,7 @@ export function KyaStoryPage() {
           </motion.button>
         ) : (
           <>
-            {sceneIdx > 1 && (
+            {sceneIdx > first && (
               <button className="btn-ghost" onClick={prev} style={{ background: "var(--paper)" }} aria-label="Scène précédente">
                 ←
               </button>
