@@ -22,7 +22,7 @@ import { mishkaSayReview } from "@/lib/mishkaSay";
  */
 
 /** Un nombre qui défile de 0 jusqu'à sa valeur (ou s'affiche tout de suite en mouvement réduit). */
-function CountUp({ to, delay = 0, suffix = "" }: { to: number; delay?: number; suffix?: string }) {
+export function CountUp({ to, delay = 0, suffix = "" }: { to: number; delay?: number; suffix?: string }) {
   const reduced = !!useReducedMotion();
   const value = useMotionValue(reduced ? to : 0);
   const shown = useTransform(value, (v) => `${Math.round(v)}${suffix}`);

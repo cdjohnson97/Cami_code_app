@@ -882,6 +882,18 @@ plus disponible, donc **conçus de zéro**, pas portés.
   mise à jour ». Production seulement (pas de worker en `next dev`). Pour tester : deux builds avec des
   `CAMI_BUILD_TIME` différents servis tour à tour sur le même port, avec un profil Chromium persistant.
 
+## Accueil de l'élève qui revient (2026-12-13)
+
+- `HomePage` garde la présentation (KyaStage, parties, fonctionnalités) **seulement pour un nouveau venu**. Dès que
+  `isReturning` (`lib/resume.ts` : connecté·e, ou au moins un exercice réussi, ou une `lastPlace`), c'est
+  `HomeDashboard.tsx` : ciel qui suit l'heure réelle (`Sky` : matin/après-midi/soir/nuit, astre sur un arc, étoiles,
+  nuages), salutation + Kya qui tape où l'élève s'est arrêté·e, carte « Reprendre » (exercice, brouillon coloré ou
+  énoncé), 4 chiffres (`CountUp`), « Ta semaine » (`completedAt`, 7 jours), prochaine tenue de Kya, parcours en perles.
+- **`lastPlace`** (`AppState`, `PROGRESS_KEYS`, schéma validé, la plus récente gagne à la fusion) : posée par
+  `syncRoute` à l'ouverture d'un chapitre et par `saveCode` quand on touche un exercice (`withLastPlace`).
+  `resumePoint` : exercice où l'on était s'il n'est pas réussi, sinon le premier non réussi du chapitre, sinon le
+  chapitre suivant (`moved`). Tests : `tests/unit/resume.test.ts`.
+
 ## Flèche retour et barres de défilement (2026-12-13)
 
 - **`BackButton`** (monté par `AppShell` en haut de `main`, sauf à l'accueil et dans les histoires plein écran) :
