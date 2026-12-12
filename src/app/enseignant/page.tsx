@@ -1,67 +1,72 @@
 "use client";
 
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
-import { Mascot } from "@/components/Mascot";
-import { useEffect, useState } from "react";
-import SweetAlert from "sweetalert2";
-import { Card, Message, Shell } from "@/app/admin/ui";
-import { copyToClipboard } from "@/lib/clipboard";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { alertError, toast } from "@/lib/swal";
+import {
+  Button,
+  Card,
+  CodeChip,
+  EmptyState,
+  Field,
+  Loading,
+  Message,
+  PageHeader,
+  Panel,
+  Shell,
+  StatCard,
+  StatGrid,
+  ease,
+  fieldCls,
+  fieldStyle,
+} from "@/components/staff/kit";
+import { Icon, type IconName } from "@/components/staff/icons";
 
+type MyClass = { id: string; code: string; name: string; memberCount: number };
 
-type MyClass = {
-  id: string;
-  code: string;
-  name: string;
-  memberCount: number;
-};
-
-type Capability = {
-  icon: string;
-  title: string;
-  desc: string;
-  href?: string;
-  onClick?: () => void;
-};
+const STEPS: { icon: IconName; title: string; text: string }[] = [
+  { icon: "plus", title: "Crée une classe", text: "Un code d'invitation à 6 caractères et un QR code sont générés." },
+  { icon: "qr", title: "Partage le code", text: "Les élèves le saisissent dans Réglages, ou scannent le QR code." },
+  { icon: "calendar", title: "Donne des devoirs", text: "Choisis un exercice du parcours et une date limite." },
+  { icon: "chart", title: "Suis la classe", text: "Progression, devoirs rendus, annonces, badges et export CSV." },
+];
 
 export default function EnseignantDashboard() {
   const [myClasses, setMyClasses] = useState<MyClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/classes")
-      .then((r) => {
-        if (!r.ok) throw new Error("Non autorisé");
-        return r.json();
-      })
-      .then((data) => {
-        if (!cancelled) {
-          setMyClasses(data.classes ?? []);
-          setError(null);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setError("Impossible de charger vos classes.");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => { cancelled = true; };
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch("/api/classes");
+      if (r.status === 401) throw new Error("Connecte-toi d'abord pour ouvrir ton espace enseignant.");
+      if (!r.ok) throw new Error("Impossible de charger tes classes.");
+      const data = await r.json();
+      setMyClasses(data.classes ?? []);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Impossible de charger tes classes.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  async function handleCreateClass(e: React.FormEvent) {
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- first load from the API
+    void load();
+  }, [load]);
+
+  async function handleCreateClass(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget as HTMLFormElement;
-    const formData = new FormData(form);
-    const name = (formData.get("name") as string).trim();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const name = String(fd.get("name") ?? "").trim();
     if (!name) return;
-
-    const codeExpiresAt = (formData.get("codeExpiresAt") as string) || undefined;
-    const maxStudents = (formData.get("maxStudents") as string) || undefined;
-
+    const codeExpiresAt = String(fd.get("codeExpiresAt") ?? "") || undefined;
+    const maxStudents = String(fd.get("maxStudents") ?? "");
     setCreating(true);
     const r = await fetch("/api/classes", {
       method: "POST",
@@ -69,269 +74,161 @@ export default function EnseignantDashboard() {
       body: JSON.stringify({ action: "create", name, codeExpiresAt, maxStudents: maxStudents ? Number(maxStudents) : undefined }),
     });
     setCreating(false);
-    if (r.ok) {
-      form.reset();
-      window.location.reload();
-    } else {
+    if (!r.ok) {
       const d = await r.json().catch(() => ({}));
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: d.error ?? "Impossible de créer la classe" });
+      return void alertError((d as { error?: string }).error ?? "Impossible de créer la classe.");
     }
+    form.reset();
+    void toast(`Classe « ${name} » créée`);
+    void load();
   }
 
-  async function handleCopyCode(code: string) {
-    const ok = await copyToClipboard(code);
-    if (ok) {
-      SweetAlert.fire({ icon: "success", title: "Code copié !", timer: 1500, showConfirmButton: false, toast: true, position: "top-end" });
-    }
-  }
+  const scrollToForm = () => formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
 
-  const capabilities: Capability[] = [
-    {
-      icon: "➕",
-      title: "Créer une classe",
-      desc: "Générez un code d'invitation à partager avec vos élèves.",
-      onClick: () => {
-        const el = document.getElementById("form-create-class");
-        el?.scrollIntoView({ behavior: "smooth" });
-      },
-    },
-    {
-      icon: "📝",
-      title: "Créer un devoir",
-      desc: "Assignez un exercice à une classe avec une date limite.",
-      href: "#devoirs",
-    },
-    {
-      icon: "📢",
-      title: "Publier une annonce",
-      desc: "Diffusez un message à tous les élèves d'une classe.",
-      href: "#annonces",
-    },
-    {
-      icon: "👥",
-      title: "Gérer les élèves",
-      desc: "Ajoutez ou retirez des membres de vos classes.",
-      href: "#eleves",
-    },
-    {
-      icon: "🏆",
-      title: "Créer des badges",
-      desc: "Récompensez vos élèves avec des badges de classe.",
-      href: "#badges",
-    },
-  ];
-
-  if (loading) {
+  if (loading)
     return (
       <Shell>
-        <div className="flex flex-col items-center justify-center py-20">
-          <Mascot mood="think" size={96} />
-          <p className="mt-4 text-[14px]" style={{ color: "var(--ink-soft)" }}>Chargement…</p>
-        </div>
+        <Loading label="Chargement de tes classes…" />
       </Shell>
     );
-  }
-  if (error) return <Shell><Message text={error} /></Shell>;
+  if (error)
+    return (
+      <Shell>
+        <Message text={error}>
+          <Link href="/login?callbackUrl=/enseignant" className="btn-primary btn-sm no-underline">
+            Se connecter
+          </Link>
+        </Message>
+      </Shell>
+    );
+
+  const members = myClasses.reduce((n, c) => n + c.memberCount, 0);
 
   return (
     <Shell>
-      <AnimatePresence>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-baseline gap-2 mb-8"
-        >
-          <h1 className="text-2xl font-semibold">Mon espace enseignant</h1>
-          <p className="text-[13.5px]" style={{ color: "var(--ink-soft)" }}>
-            Gérez vos classes, créez des devoirs et suivez la progression de vos élèves.
-          </p>
-        </motion.div>
-      </AnimatePresence>
+      <PageHeader
+        eyebrow="Espace enseignant"
+        title="Mes classes"
+        subtitle="Crée tes classes, donne des devoirs et suis la progression de tes élèves."
+        mood="wave"
+        actions={
+          <Button icon="plus" onClick={scrollToForm}>
+            Nouvelle classe
+          </Button>
+        }
+      />
 
-      {/* Barre d'actions rapides */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="mb-8 flex flex-wrap gap-3"
-      >
-        <Link
-          href="#form-create-class"
-          onClick={() => {
-            const el = document.getElementById("form-create-class");
-            el?.scrollIntoView({ behavior: "smooth" });
-          }}
-          className="btn-primary btn-sm text-[13px] px-4 py-2.5"
-        >
-          ➕ Nouvelle classe
-        </Link>
-        <button
-          className="btn-ghost btn-sm text-[13px] px-4 py-2.5"
-          onClick={() => {
-            const el = document.getElementById("form-create-class");
-            el?.scrollIntoView({ behavior: "smooth" });
-          }}
-        >
-          📋 Voir le formulaire
-        </button>
-      </motion.div>
+      <StatGrid>
+        <StatCard index={0} icon="school" label="Classes" value={myClasses.length} />
+        <StatCard index={1} icon="users" tone="success" label="Membres" value={members} hint="toutes classes confondues" />
+      </StatGrid>
 
-      {/* Présentation des capacités (toujours visible pour guider l'enseignant) */}
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="mb-10"
-      >
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: "var(--ink)" }}>
-          <span style={{ color: "var(--accent)" }}>🎯</span> Ce que vous pouvez faire
-        </h2>
-        <div className="grid md:grid-cols-3 gap-4">
-          {capabilities.map((cap, i) => (
-            <div
-              key={cap.title}
-              className="p-5 cursor-pointer hover:border-accent/50 transition-colors rounded-xl border"
-              style={{ background: "var(--paper)", borderColor: "var(--line)" }}
-              onClick={cap.onClick}
-            >
-              <Card>
-                <div className="text-2xl mb-3">{cap.icon}</div>
-                <h3 className="font-semibold mb-1" style={{ color: "var(--ink)" }}>
-                  {cap.title}
-                </h3>
-                <p className="text-[13px] leading-relaxed" style={{ color: "var(--ink-soft)" }}>
-                  {cap.desc}
-                </p>
-              </Card>
-            </div>
-          ))}
-        </div>
-      </motion.div>
-
-      {/* Formulaire de création de classe */}
-      <motion.div
-        id="form-create-class"
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-        className="mb-10"
-      >
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: "var(--ink)" }}>
-          <span style={{ color: "var(--accent)" }}>➕</span> Créer une nouvelle classe
-        </h2>
-        <Card>
-          <form onSubmit={handleCreateClass} className="grid md:grid-cols-3 gap-4">
-            <div className="col-span-4 md:col-span-2">
-              <input
-                name="name"
-                placeholder="Nom de la classe (ex: 3ème A)"
-                className="rounded-[9px] border px-4 py-3 text-[14.5px] outline-none w-full"
-                style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-                required
-              />
-            </div>
-            <div>
-              <input
-                name="codeExpiresAt"
-                type="date"
-                className="rounded-[9px] border px-4 py-3 text-[14.5px] outline-none w-full"
-                style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-              />
-            </div>
-            <div>
-              <input
-                name="maxStudents"
-                type="number"
-                placeholder="Max élèves"
-                min="1"
-                className="rounded-[9px] border px-4 py-3 text-[14.5px] outline-none w-full"
-                style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-              />
-            </div>
-            <button
-              className="btn-primary btn-sm col-span-4 md:col-span-1 self-end md:self-start"
-              disabled={creating}
-            >
-              {creating ? "Création…" : "Créer la classe"}
-            </button>
-          </form>
-          <p className="mt-3 text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
-            Le code d&apos;invitation à 6 caractères sera généré automatiquement. Partagez-le avec vos élèves pour qu&apos;ils rejoignent la classe.
-          </p>
-        </Card>
-      </motion.div>
-
-      {/* Mes classes */}
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-        className="mb-10"
-      >
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: "var(--ink)" }}>
-          <span aria-hidden="true" style={{ fontSize: 17 }}>🏫</span>
-          Mes classes ({myClasses.length})
-        </h2>
-
+      <Panel icon="school" title="Tes classes">
         {myClasses.length === 0 ? (
           <Card>
-            <div className="px-6 py-12 text-center" style={{ color: "var(--ink-soft)" }}>
-              <div className="text-4xl mb-4">📭</div>
-              <p className="mb-4">Vous n&apos;avez aucune classe pour l&apos;instant.</p>
-              <p className="text-[13px] mb-6">
-                Créez votre première classe ci-dessus, puis partagez le code d&apos;invitation avec vos élèves.
-              </p>
-              <button
-                onClick={() => {
-                  const el = document.getElementById("form-create-class");
-                  el?.scrollIntoView({ behavior: "smooth" });
-                }}
-                className="btn-primary btn-sm"
-              >
-                Créer ma première classe
-              </button>
-            </div>
+            <EmptyState
+              mood="idea"
+              title="Tu n'as aucune classe pour l'instant"
+              text="Crée ta première classe ci-dessous, puis partage son code avec tes élèves."
+              action={
+                <Button icon="plus" onClick={scrollToForm}>
+                  Créer ma première classe
+                </Button>
+              }
+            />
           </Card>
         ) : (
-          <div className="space-y-3">
-            {myClasses.map((c) => (
-              <Link
-                key={c.id}
-                href={`/enseignant/classes/${c.id}`}
-                className="rounded-2xl border overflow-hidden group transition-all hover:shadow-lg hover:border-accent/50"
-                style={{ background: "var(--paper)", borderColor: "var(--line)" }}
-              >
-                <div className="px-6 py-5 border-b" style={{ borderColor: "var(--line)" }}>
-                  <div className="flex items-baseline gap-3 mb-3">
-                    <span className="text-xl font-bold" style={{ color: "var(--ink)" }}>{c.name}</span>
-                    <div className="flex items-center gap-2 rounded-xl border px-3 py-2 bg-accent-soft" style={{ borderColor: "var(--accent)" }}>
-                      <span className="font-mono text-lg font-bold" style={{ color: "var(--accent)" }}>{c.code}</span>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void handleCopyCode(c.code);
-                        }}
-                        className="p-1.5 rounded-lg hover:bg-accent transition-colors"
-                        style={{ color: "var(--accent-foreground)" }}
-                      >
-                        📋
-                      </button>
-                    </div>
-                  </div>
-                  <p className="text-[13px]" style={{ color: "var(--ink-soft)" }}>
-                    {c.memberCount} membre{c.memberCount > 1 ? "s" : ""}
-                  </p>
-                </div>
-                <div className="px-6 py-4">
-                  <p className="text-[12px] font-medium" style={{ color: "var(--ink-faint)" }}>
-                    Ouvrir les détails → Devoirs, annonces, élèves, badges, export
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
+          <motion.div layout className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <AnimatePresence initial={false}>
+              {myClasses.map((c, i) => (
+                <motion.div
+                  key={c.id}
+                  layout
+                  initial={{ opacity: 0, y: 16, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.94 }}
+                  transition={{ duration: 0.35, delay: Math.min(i, 8) * 0.05, ease }}
+                >
+                  <Link href={`/enseignant/classes/${c.id}`} className="block h-full no-underline" style={{ color: "var(--ink)" }}>
+                    <Card hover className="group flex h-full flex-col p-5">
+                      <div className="mb-4 flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <span className="block truncate font-display text-[20px] font-semibold">{c.name}</span>
+                          <span className="text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
+                            {c.memberCount} membre{c.memberCount > 1 ? "s" : ""}
+                          </span>
+                        </div>
+                        <span
+                          className="flex h-9 w-9 flex-none items-center justify-center rounded-full transition-transform group-hover:translate-x-1"
+                          style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
+                        >
+                          <Icon name="arrowRight" size={17} />
+                        </span>
+                      </div>
+                      <div className="mt-auto">
+                        <CodeChip code={c.code} size="sm" />
+                      </div>
+                    </Card>
+                  </Link>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </motion.div>
         )}
-      </motion.div>
+      </Panel>
+
+      <div ref={formRef}>
+        <Panel icon="plus" title="Créer une nouvelle classe" description="Le code d'invitation est généré tout seul. La date d'expiration et le nombre maximal d'élèves sont facultatifs (modifiables dans Paramètres).">
+          <Card className="p-4 md:p-5">
+            <form onSubmit={handleCreateClass} className="grid gap-3 md:grid-cols-[1.6fr_1fr_0.8fr_auto] md:items-end">
+              <Field label="Nom de la classe">
+                <input name="name" required maxLength={60} placeholder="Ex. : 3e A" className={fieldCls} style={fieldStyle} />
+              </Field>
+              <Field label="Le code expire le">
+                <input name="codeExpiresAt" type="date" className={fieldCls} style={fieldStyle} />
+              </Field>
+              <Field label="Élèves max.">
+                <input name="maxStudents" type="number" min={1} max={1000} placeholder="—" className={fieldCls} style={fieldStyle} />
+              </Field>
+              <Button type="submit" icon="plus" disabled={creating}>
+                {creating ? "Création…" : "Créer"}
+              </Button>
+            </form>
+          </Card>
+        </Panel>
+      </div>
+
+      <Panel icon="sparkle" title="Comment ça marche">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((s, i) => (
+            <motion.div
+              key={s.title}
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: i * 0.07, ease }}
+            >
+              <Card className="h-full p-4">
+                <div className="mb-2 flex items-center gap-2">
+                  <span
+                    className="flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold"
+                    style={{ background: "var(--accent)", color: "var(--accent-ink)" }}
+                  >
+                    {i + 1}
+                  </span>
+                  <span style={{ color: "var(--accent)" }}>
+                    <Icon name={s.icon} size={17} />
+                  </span>
+                </div>
+                <p className="font-semibold">{s.title}</p>
+                <p className="mt-1 text-[13px]" style={{ color: "var(--ink-soft)" }}>
+                  {s.text}
+                </p>
+              </Card>
+            </motion.div>
+          ))}
+        </div>
+      </Panel>
     </Shell>
   );
 }

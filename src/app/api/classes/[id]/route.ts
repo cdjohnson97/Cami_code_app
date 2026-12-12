@@ -91,15 +91,17 @@ export async function DELETE(
   return Response.json({ ok: true });
 }
 
-// PATCH /api/classes/[id] — mettre à jour les réglages d'une classe (codeExpiration, maxStudents)
+// PATCH /api/classes/[id] — réglages d'une classe : nom, expiration du code, nombre max d'élèves,
+// nouveau code d'invitation. Admin, ou l'enseignant·e propriétaire (rôle relu en base).
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   if (!cloudEnabled) return error(403, "Backend non configuré");
 
-  const access = await checkAdminAccess();
-  if (!access.ok) return error(403, access.message);
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId || !ObjectId.isValid(userId)) return error(401, "Non connecté");
 
   const { id } = await context.params;
   if (!ObjectId.isValid(id)) return error(400, "ID de classe invalide");
@@ -112,31 +114,77 @@ export async function PATCH(
   }
   if (typeof body !== "object" || body === null || Array.isArray(body)) return error(400, "Format invalide");
 
-  const { classes } = collections();
+  const { classes, users } = collections();
   const cls = await classes.findOne({ _id: new ObjectId(id) });
   if (!cls) return error(404, "Classe introuvable");
 
-  const updates: Record<string, unknown> = {};
+  const me = await users.findOne({ _id: new ObjectId(userId) }, { projection: { role: 1 } });
+  const role = me?.role ?? "student";
+  const isOwner = role === "teacher" && cls.teacherId.toHexString() === userId;
+  if (role !== "admin" && !isOwner) return error(403, "Seul·e l'enseignant·e de la classe ou un admin peut la modifier");
+
+  const set: Record<string, unknown> = {};
+  const unset: Record<string, ""> = {};
   const b = body as Record<string, unknown>;
 
-  if (b.codeExpiresAt !== undefined && b.codeExpiresAt !== null) {
+  if (b.name !== undefined) {
+    const name = typeof b.name === "string" ? b.name.trim() : "";
+    if (!name || name.length > 60) return error(400, "Nom de classe invalide (1-60 caractères)");
+    set.name = name;
+  }
+
+  if (b.codeExpiresAt === null || b.codeExpiresAt === "") {
+    unset.codeExpiresAt = "";
+  } else if (b.codeExpiresAt !== undefined) {
     const d = new Date(b.codeExpiresAt as string);
     if (isNaN(d.getTime())) return error(400, "Date d'expiration invalide");
-    updates.codeExpiresAt = d;
-  } else if (b.codeExpiresAt === null) {
-    updates.codeExpiresAt = null;
+    set.codeExpiresAt = d;
   }
 
-  if (b.maxStudents !== undefined && b.maxStudents !== null) {
+  if (b.maxStudents === null || b.maxStudents === "") {
+    unset.maxStudents = "";
+  } else if (b.maxStudents !== undefined) {
     const n = Number(b.maxStudents);
-    if (!Number.isInteger(n) || n < 1) return error(400, "maxStudents doit être un entier positif");
-    updates.maxStudents = n;
-  } else if (b.maxStudents === null) {
-    updates.maxStudents = null;
+    if (!Number.isInteger(n) || n < 1 || n > 1000) return error(400, "Le nombre maximal d'élèves doit être un entier entre 1 et 1000");
+    set.maxStudents = n;
   }
 
-  if (Object.keys(updates).length === 0) return error(400, "Aucun champ à modifier");
+  if (b.regenerateCode === true) {
+    let code = "";
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const candidate = makeCode();
+      if (!(await classes.findOne({ code: candidate }, { projection: { _id: 1 } }))) {
+        code = candidate;
+        break;
+      }
+    }
+    if (!code) return error(500, "Impossible de générer un code unique");
+    set.code = code;
+  }
 
-  await classes.updateOne({ _id: new ObjectId(id) }, { $set: updates });
-  return Response.json({ ok: true });
+  if (Object.keys(set).length === 0 && Object.keys(unset).length === 0) return error(400, "Aucun champ à modifier");
+
+  await classes.updateOne(
+    { _id: cls._id },
+    { ...(Object.keys(set).length ? { $set: set } : {}), ...(Object.keys(unset).length ? { $unset: unset } : {}) }
+  );
+  const updated = await classes.findOne({ _id: cls._id });
+  return Response.json({
+    ok: true,
+    class: {
+      id: id,
+      name: updated?.name ?? cls.name,
+      code: updated?.code ?? cls.code,
+      codeExpiresAt: updated?.codeExpiresAt ? new Date(updated.codeExpiresAt).toISOString() : null,
+      maxStudents: updated?.maxStudents ?? null,
+    },
+  });
+}
+
+// Codes d'invitation : 6 majuscules/chiffres sans caractères ambigus (même alphabet que la création).
+function makeCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
 }

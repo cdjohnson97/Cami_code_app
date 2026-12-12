@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import SweetAlert from "sweetalert2";
+import { alertError, toast } from "@/lib/swal";
 import { useAppStore } from "@/store/useAppStore";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { AccountCard } from "./AccountCard";
@@ -409,10 +409,10 @@ export function SettingsPage() {
                         body: JSON.stringify(body),
                       }).then(async (r) => {
                         if (r.ok) {
-                          SweetAlert.fire({ icon: "success", title: "Réglages mis à jour", timer: 1500, showConfirmButton: false, toast: true, position: "top-end" });
+                          void toast("Réglages mis à jour");
                         } else {
                           const d = await r.json().catch(() => ({}));
-                          SweetAlert.fire({ icon: "error", title: "Erreur", text: d.error ?? "Impossible de mettre à jour" });
+                          void alertError(d.error ?? "Impossible de mettre à jour");
                         }
                       });
                     }}
