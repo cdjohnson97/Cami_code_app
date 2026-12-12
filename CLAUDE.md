@@ -861,8 +861,7 @@ plus disponible, donc **conçus de zéro**, pas portés.
   Recharts n'y est plus utilisé.
 - **« Est-ce que tu progresses par toi-même ? » (2026-12-13)** : demandé par l'utilisateur, le but est de voir si
   l'élève devient autonome (sans indice ni solution). Calculs purs et testés dans `lib/autonomy.ts`, **par chapitre
-  dans l'ordre du parcours** (pas dans le temps, faute de dates) : aire empilée (du premier coup / après des essais
-  ratés / avec la solution ou un collage) et courbe d'autonomie sur 100 (100 du premier coup, −15 par essai raté,
+  dans l'ordre du parcours** (pas dans le temps, faute de dates) : courbe d'autonomie sur 100 (100 du premier coup, −15 par essai raté,
   40 au moins, 0 avec aide) avec sa droite de tendance (`slope`). Verdict à partir de 3 chapitres : pente > 3 →
   « progresse », < −3 ou derniers chapitres < 50 → « plus d'efforts », sinon « régulier ». Graphiques en SVG maison
   (`components/stats/AutonomyCharts.tsx`, Framer Motion, pas de bibliothèque). **Mishka** vient donner son avis
@@ -882,6 +881,17 @@ plus disponible, donc **conçus de zéro**, pas portés.
   seule à la prochaine ouverture complète). Réglages → Application : version affichée et « Rechercher une
   mise à jour ». Production seulement (pas de worker en `next dev`). Pour tester : deux builds avec des
   `CAMI_BUILD_TIME` différents servis tour à tour sur le même port, avec un profil Chromium persistant.
+
+## Flèche retour et barres de défilement (2026-12-13)
+
+- **`BackButton`** (monté par `AppShell` en haut de `main`, sauf à l'accueil et dans les histoires plein écran) :
+  revient à la page d'avant **dans l'app** (`history.back()`), ou à l'accueil si on est arrivé directement sur la page
+  (la pile des pages traversées est tenue dans le composant : jamais de retour vers un autre site).
+- **Barres de défilement masquées partout** (`globals.css` : `scrollbar-width: none` + `::-webkit-scrollbar`), le
+  défilement marche toujours. Exception voulue : l'éditeur de code garde ses barres fines (`[scrollbar-width:thin]` sur
+  ses propres éléments), une longue ligne doit rester visiblement défilable.
+- Statistiques : le graphique empilé « Comment tu réussis, chapitre après chapitre » a été **retiré** (demande de
+  l'utilisateur) ; reste la courbe d'autonomie et le verdict.
 
 ## Nouvelles versions : Mishka les annonce, carte « Quoi de neuf » (2026-12-13)
 

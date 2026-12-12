@@ -29,6 +29,7 @@ import { CloudSync } from "./CloudSync";
 import { InstallBanner } from "./InstallBanner";
 import { UpdatePrompt } from "./UpdatePrompt";
 import { WhatsNew, useWhatsNewOpen } from "./WhatsNew";
+import { BackButton } from "./BackButton";
 import { WelcomeKya } from "./WelcomeKya";
 import { SketchCameo } from "./sketch/CitySketch";
 import { MishkaCameo } from "./mishka/MishkaCameo";
@@ -170,6 +171,7 @@ export function AppShell() {
         <main className="flex-1 min-w-0 px-5 md:px-10 pt-10 md:pt-14 pb-24 max-w-[860px] mx-auto w-full">
           {/* The page itself waits for the launch animation, so its own entrance animation (the
               home page's waving mascot…) plays in view rather than behind the splash. */}
+          {!splash && <BackButton />}
           {!splash && (
             <AnimatePresence mode="wait">
               <motion.div
