@@ -168,18 +168,14 @@ html[data-theme="dark"] {
 
 * { box-sizing: border-box; }
 
-/* Thin, theme-aware scrollbars everywhere instead of the default OS ones (which on Windows
-   render as a thick gray track with arrow buttons and, combined with nested scroll containers
-   like the sidebar's chapter list, made the layout look cluttered/overlapping). */
+/* No visible scrollbars on the pages (2026-12-13, at the user's request): scrolling still works
+   (wheel, touch, keyboard), only the bar is hidden. The code editor keeps its thin bars
+   (`[scrollbar-width:thin]` on its own elements wins over this rule): a long line must stay
+   visibly scrollable. */
 * {
-  scrollbar-width: thin;
-  scrollbar-color: var(--ink-faint) transparent;
+  scrollbar-width: none;
 }
-*::-webkit-scrollbar { width: 9px; height: 9px; }
-*::-webkit-scrollbar-track { background: transparent; }
-*::-webkit-scrollbar-thumb { background: var(--ink-faint); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
-*::-webkit-scrollbar-thumb:hover { background: var(--ink-soft); background-clip: padding-box; }
-*::-webkit-scrollbar-corner { background: transparent; }
+*::-webkit-scrollbar { display: none; }
 
 html, body {
   background: var(--bg);

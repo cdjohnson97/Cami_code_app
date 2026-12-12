@@ -15,11 +15,6 @@ type Row = ChapterWork & { num: number };
 
 const W = 640, H = 220, PAD = { l: 34, r: 14, t: 14, b: 26 };
 const IW = W - PAD.l - PAD.r, IH = H - PAD.t - PAD.b;
-const BANDS = [
-  { key: "firstTry", label: "Du premier coup", color: "var(--success)" },
-  { key: "withMisses", label: "Après des essais ratés", color: "var(--warn)" },
-  { key: "withHelp", label: "Avec la solution ou un collage", color: "var(--error)" },
-] as const;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 const xs = (n: number) => (n === 1 ? [0, IW] : Array.from({ length: n }, (_, i) => (i / (n - 1)) * IW));
@@ -31,23 +26,6 @@ const smooth = (pts: [number, number][]) =>
     const cx = (qx + px) / 2;
     return `${d} C${cx},${qy} ${cx},${py} ${px},${py}`;
   }, "");
-
-/** Les trois bandes empilées (en % des exercices réussis du chapitre). */
-function stackedAreas(rows: Row[]) {
-  const n = rows.length;
-  const x = xs(n);
-  const pts = (n === 1 ? [rows[0], rows[0]] : rows).map((r) => {
-    const t = r.firstTry + r.withMisses + r.withHelp || 1;
-    return [r.firstTry / t, r.withMisses / t, r.withHelp / t].map((v) => v * 100);
-  });
-  const tops = BANDS.map((_, k) => pts.map((p) => p.slice(0, k + 1).reduce((a, b) => a + b, 0)));
-  return BANDS.map((b, k) => {
-    const under = k ? tops[k - 1] : pts.map(() => 0);
-    const upper = tops[k].map((v, i) => [x[i], y(v)] as [number, number]);
-    const lower = under.map((v, i) => [x[i], y(v)] as [number, number]).reverse();
-    return { ...b, d: `${smooth(upper)} ${smooth(lower).replace(/^M/, "L")} Z` };
-  });
-}
 
 function Grid() {
   return (
@@ -105,8 +83,6 @@ export function AutonomyCharts({ rows, verdict }: { rows: Row[]; verdict: Verdic
   const [pick, setPick] = useState<number | null>(null);
   const n = rows.length;
 
-  const areas = useMemo(() => stackedAreas(rows), [rows]);
-
   const line = useMemo(() => {
     const x = xs(n);
     const pts = (n === 1 ? [rows[0], rows[0]] : rows).map((r, i) => [x[i], y(r.score)] as [number, number]);
@@ -147,51 +123,7 @@ export function AutonomyCharts({ rows, verdict }: { rows: Row[]; verdict: Verdic
 
   return (
     <div className="flex flex-col gap-6">
-      {/* 1. comment l'élève réussit, chapitre par chapitre */}
-      <div>
-        <h3 className="mb-1 text-[15px] font-semibold">Comment tu réussis, chapitre après chapitre</h3>
-        <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px]" style={{ color: "var(--ink-soft)" }}>
-          {BANDS.map((b) => (
-            <span key={b.key} className="flex items-center gap-1.5">
-              <i className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: b.color }} />
-              {b.label}
-            </span>
-          ))}
-        </div>
-        <div className="relative">
-          {tooltip}
-          <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Part des exercices réussis du premier coup, après des essais ratés, ou avec de l’aide, par chapitre">
-            <defs>
-              <clipPath id="autonomy-reveal">
-                <motion.rect x={0} y={-10} height={IH + 20} initial={{ width: reduced ? IW : 0 }} animate={{ width: IW }} transition={draw} />
-              </clipPath>
-            </defs>
-            <g transform={`translate(${PAD.l} ${PAD.t})`}>
-              <Grid />
-              <g clipPath="url(#autonomy-reveal)">
-                {areas.map((a, k) => (
-                  <motion.path
-                    key={a.key}
-                    d={a.d}
-                    fill={a.color}
-                    fillOpacity={0.78}
-                    stroke="var(--paper)"
-                    strokeWidth={1}
-                    initial={reduced ? false : { opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: reduced ? 0 : k * 0.12, duration: 0.5 }}
-                  />
-                ))}
-              </g>
-              {guide}
-              <Labels rows={rows} />
-              <HoverZones n={n} onPick={setPick} />
-            </g>
-          </svg>
-        </div>
-      </div>
-
-      {/* 2. la courbe d'autonomie */}
+      {/* la courbe d'autonomie (le graphique empilé par chapitre a été retiré à la demande de l'utilisateur) */}
       <div>
         <h3 className="mb-1 text-[15px] font-semibold">Ton autonomie (sur 100)</h3>
         <p className="mb-2 text-[12.5px]" style={{ color: "var(--ink-soft)" }}>
