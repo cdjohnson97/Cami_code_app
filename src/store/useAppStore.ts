@@ -1,5 +1,6 @@
 "use client";
 
+import { withPaste } from "@/lib/pasteQuota";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { AppState, Badge } from "@/lib/types";
@@ -24,6 +25,8 @@ type Store = AppState & {
    *  sidebarCollapsed, and cleared on sign-out so the next learner on a shared computer gets it. */
   kyaStorySeen: boolean;
   markKyaStorySeen: () => void;
+  /** A paste into an exercise (pasteTimes, in AppState, follows the account: 5 per 24 h). */
+  recordPasteTime: (now: number) => void;
 
   /** Navigate: pushes the page's URL, then shows it. `target` = "home", a view name, or a chapter id. */
   goTo: (target: string) => void;
@@ -71,6 +74,7 @@ const initialAppState: AppState = {
   failedAttempts: {},
   usedSolution: {},
   usedPaste: {},
+  pasteTimes: [],
   earnedBadges: {},
   streak: 0,
   bestStreak: 0,
@@ -105,6 +109,7 @@ export const useAppStore = create<Store>()(
       setHydrated: () => set({ hydrated: true }),
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       markKyaStorySeen: () => set((s) => (s.kyaStorySeen ? {} : { kyaStorySeen: true })),
+      recordPasteTime: (now) => set((s) => ({ pasteTimes: withPaste(s.pasteTimes ?? [], now) })),
 
       goTo: (target) => {
         const route = routeForTarget(target);

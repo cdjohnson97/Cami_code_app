@@ -13,6 +13,7 @@ import { achievements } from "@/lib/kyaUnlocks";
 import { nextVisit, type VisitKind } from "@/lib/mishkaVisits";
 import { kyaDialogue, mishkaLine, type LineContext } from "@/lib/mishkaLines";
 import { MISHKA_STILL } from "@/lib/mishkaAssets";
+import { MISHKA_SAY, type MishkaSay } from "@/lib/mishkaSay";
 import { completedCount, findChapterEntry, firstUnfinishedChapterId } from "@/lib/progress";
 import { CURRICULUM, PHASE_ORDER } from "@/lib/curriculum";
 import { detectWebgl } from "../Mascot";
@@ -50,6 +51,12 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
   const busy = useRef(false);
   const run = useRef(0); // bumped to cancel a visit
   const lastVisit = useRef<number | null>(null);
+  const shownNow = useRef(false);
+  const sticky = useRef(false); // a message she was called for: typing does not send her away
+  const show = useCallback((v: boolean) => {
+    shownNow.current = v;
+    setShown(v);
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -69,7 +76,8 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
   const cancel = useCallback(() => {
     run.current++;
     busy.current = false;
-    setShown(false);
+    sticky.current = false;
+    show(false);
     setBubble(null);
     setKyaAt(null);
   }, []);
@@ -89,7 +97,7 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
       };
       setMood("walk");
       setFacing(-1);
-      setShown(true);
+      show(true);
       await sleep(still ? 300 : WALK_MS);
       if (!alive()) return;
       if (kind === "work") {
@@ -116,16 +124,57 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
       setKyaAt(null);
       setMood("walk");
       setFacing(1);
-      setShown(false);
+      show(false);
       await sleep(still ? 300 : WALK_MS);
       if (alive()) busy.current = false;
     },
-    [context, still],
+    [context, still, show],
   );
+
+  // called for (the paste rule…): she comes at once, even over another visit or while typing
+  const speak = useCallback(
+    async ({ text, stern }: MishkaSay) => {
+      const id = ++run.current;
+      const alive = () => run.current === id;
+      busy.current = true;
+      sticky.current = true;
+      lastVisit.current = Date.now();
+      setKyaAt(null);
+      setBubble(null);
+      setFacing(-1);
+      if (!shownNow.current) {
+        setMood("walk");
+        show(true);
+        await sleep(still ? 300 : WALK_MS);
+        if (!alive()) return;
+      }
+      setMood(stern ? "idle" : "talk");
+      setBubble({ who: "mishka", text });
+      await sleep(3000 + text.length * 45);
+      if (!alive()) return;
+      setBubble(null);
+      setMood("walk");
+      setFacing(1);
+      show(false);
+      await sleep(still ? 300 : WALK_MS);
+      if (alive()) {
+        busy.current = false;
+        sticky.current = false;
+      }
+    },
+    [still, show],
+  );
+  useEffect(() => {
+    const onSay = (e: Event) => void speak((e as CustomEvent<MishkaSay>).detail);
+    window.addEventListener(MISHKA_SAY, onSay);
+    return () => window.removeEventListener(MISHKA_SAY, onSay);
+  }, [speak]);
 
   const consider = useCallback(
     (event: "page" | "exerciseDone" | "chapterDone" | "homeIdle", burst = 0) => {
       if (busy.current) return;
+      // the sandbox has her already, at work beside Kya (KyaDesk)
+      if (event === "page" && useAppStore.getState().route.view === "sandbox") return;
       const kind = nextVisit(
         {
           event,
@@ -203,7 +252,7 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
   }, [on, cancel]);
   useEffect(() => {
     const leave = () => {
-      if (busy.current && editing()) cancel();
+      if (busy.current && !sticky.current && editing()) cancel();
     };
     document.addEventListener("focusin", leave);
     return () => document.removeEventListener("focusin", leave);
@@ -216,7 +265,7 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
     setBubble({ who: "mishka", text: mishkaLine("poke", context(), Math.random) });
   };
 
-  const size = narrow ? 130 : 215;
+  const size = narrow ? 160 : 260;
   const width = Math.round(size * 0.7);
   const kyaBubble = bubble?.who === "kya" && kyaAt;
 
@@ -254,7 +303,7 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
                   initial={{ opacity: 0, y: 6, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0 }}
-                  className="absolute bottom-[78%] right-[70%] m-0 w-[min(250px,64vw)] rounded-2xl rounded-br-sm px-3.5 py-2.5 text-[14px] leading-snug"
+                  className="absolute bottom-[78%] right-[70%] m-0 w-[min(290px,66vw)] rounded-2xl rounded-br-sm px-3.5 py-2.5 text-[14px] leading-snug"
                   style={{ background: "var(--paper)", border: "1px solid var(--line)", boxShadow: "var(--shadow)", color: "var(--ink)" }}
                 >
                   {bubble.text}

@@ -31,6 +31,10 @@ export type Chapter = {
   story?: string;
   teaser?: string;
   intro: string[];
+  /** A highlighted "why this matters" banner, also shown in the story window when the chapter starts. */
+  important?: string;
+  /** A full lesson, in order, shown after the intro (HTML: lists, tables, .formula and .real boxes). */
+  lesson?: { title: string; html: string }[];
   callout?: string;
   example: { code: string };
   exercises: Exercise[];
@@ -108,6 +112,8 @@ export type AppState = {
   failedAttempts: Record<string, number>;
   usedSolution: Record<string, boolean>;
   usedPaste: Record<string, boolean>;
+  /** When code was pasted into an exercise (lib/pasteQuota.ts: 5 per 24 h), synced with the account. */
+  pasteTimes: number[];
   earnedBadges: Record<string, boolean>;
   streak: number;
   bestStreak: number;

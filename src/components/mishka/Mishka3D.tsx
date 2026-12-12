@@ -117,6 +117,7 @@ function Figure({ url, look, mood, reduced, lookAt, facing = 1, dark, onReady }:
   const mixer = useMemo(() => new THREE.AnimationMixer(rig.root), [rig.root]);
   const current = useRef<THREE.AnimationAction | null>(null);
   const laptop = useRef<THREE.Group>(null);
+  const desk = useRef<THREE.Group>(null);
   const hat = useRef<THREE.Group>(null);
   const neck = useRef<THREE.Group>(null);
   const gaze = useRef({ yaw: 0, pitch: 0 });
@@ -153,26 +154,36 @@ function Figure({ url, look, mood, reduced, lookAt, facing = 1, dark, onReady }:
     const b = rig.bones;
     const t = clock.elapsedTime;
 
-    // typing: standing, facing her laptop held in front of her waist (screen towards her), the left
-    // hand under it, the right hand on the keyboard
+    // typing: standing at a high desk, facing her laptop (screen towards her), both hands on the
+    // keyboard. The desk carries the laptop: nothing to hold, the arms only reach the keys.
     if (laptop.current) laptop.current.visible = mood === "typing";
-    if (mood === "typing" && laptop.current && b.Hips && b.Spine2 && b.LeftArm && b.LeftForeArm && b.LeftHand && b.RightArm && b.RightForeArm && b.RightHand) {
+    if (desk.current) desk.current.visible = mood === "typing";
+    if (mood === "typing" && laptop.current && desk.current && b.Hips && b.Spine2 && b.LeftArm && b.LeftForeArm && b.LeftHand && b.RightArm && b.RightForeArm && b.RightHand) {
       const yaw = rig.root.rotation.y;
       const body = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
       const hips = b.Hips.getWorldPosition(new THREE.Vector3());
       const chest = b.Spine2.getWorldPosition(new THREE.Vector3());
-      const waist = hips.y + (chest.y - hips.y) * 0.75;
-      // the hinge (laptop origin) is away from her, the keyboard comes back towards her belly
-      const base = new THREE.Vector3(hips.x, waist, hips.z);
+      const top = hips.y + (chest.y - hips.y) * 0.55; // desk top, a little below the elbows
+      const base = new THREE.Vector3(hips.x, top, hips.z);
+      // the hinge (laptop origin) is away from her, the keyboard comes back towards her
       laptop.current.position.copy(base).add(body(0, 0, 0.5));
-      laptop.current.rotation.set(-0.12, yaw + Math.PI, 0);
-      const tap = reduced ? 0 : Math.sin(t * Math.PI * 12) * 0.018;
-      const reach = (arm: THREE.Object3D, fore: THREE.Object3D, hand: THREE.Object3D, side: number, target: THREE.Vector3) => {
-        aim(arm, fore, body(side * 0.18, -1, 0.32));
-        aim(fore, hand, target.clone().sub(fore.getWorldPosition(new THREE.Vector3())));
+      laptop.current.rotation.set(0, yaw + Math.PI, 0);
+      const feet = b.LeftFoot ? b.LeftFoot.getWorldPosition(new THREE.Vector3()).y - 0.08 : top - 1;
+      desk.current.position.copy(base).add(body(0, 0, 0.39));
+      desk.current.rotation.set(0, yaw, 0);
+      desk.current.children[1]?.scale.set(1, Math.max(0.2, top - feet), 1); // the stem reaches the floor
+      const tapL = reduced ? 0 : Math.max(0, Math.sin(t * Math.PI * 9)) * 0.014;
+      const tapR = reduced ? 0 : Math.max(0, Math.sin(t * Math.PI * 9 + 2.1)) * 0.014;
+      const reach = (arm: THREE.Object3D, fore: THREE.Object3D, hand: THREE.Object3D, side: number, key: THREE.Vector3) => {
+        aim(arm, fore, body(side * 0.12, -1, 0.42)); // elbows close to the body
+        aim(fore, hand, key.clone().sub(fore.getWorldPosition(new THREE.Vector3())));
+        const finger = hand.children.find((c) => /Middle1$/.test(c.name));
+        if (finger) aim(hand, finger, body(-side * 0.08, -0.12, 1)); // fingers forward, resting on the keys
       };
-      reach(b.LeftArm, b.LeftForeArm, b.LeftHand, 1, base.clone().add(body(0.14, -0.03, 0.36)));
-      reach(b.RightArm, b.RightForeArm, b.RightHand, -1, base.clone().add(body(-0.06, 0.04 + tap, 0.34)));
+      // the wrists stop at the front edge of the laptop, above the desk: the fingers reach forward onto the
+      // keys and never go under the desk top
+      reach(b.LeftArm, b.LeftForeArm, b.LeftHand, 1, base.clone().add(body(0.07, 0.06 + tapL, 0.25)));
+      reach(b.RightArm, b.RightForeArm, b.RightHand, -1, base.clone().add(body(-0.07, 0.06 + tapR, 0.25)));
     }
 
     // the head: towards Kya, the mouse, or the laptop
@@ -218,6 +229,23 @@ function Figure({ url, look, mood, reduced, lookAt, facing = 1, dark, onReady }:
   return (
     <>
       <primitive object={rig.root} />
+      {/* the high desk: a top, and a stem whose height (scale y) is fitted to her each frame */}
+      <group ref={desk} visible={false}>
+        <mesh position={[0, -0.018, 0]}>
+          <boxGeometry args={[0.46, 0.03, 0.34]} />
+          <meshStandardMaterial color={dark ? "#5B4636" : "#8A6A4F"} roughness={0.7} />
+        </mesh>
+        <group>
+          <mesh position={[0, -0.5, 0]}>
+            <cylinderGeometry args={[0.022, 0.022, 1, 12]} />
+            <meshStandardMaterial color="#3A4048" metalness={0.5} roughness={0.4} />
+          </mesh>
+          <mesh position={[0, -1, 0]}>
+            <cylinderGeometry args={[0.13, 0.15, 0.02, 24]} />
+            <meshStandardMaterial color="#3A4048" metalness={0.5} roughness={0.4} />
+          </mesh>
+        </group>
+      </group>
       <group ref={laptop} visible={false} scale={0.92}>
         <Laptop3D typing={mood === "typing" && !reduced} dark={!!dark} />
       </group>
@@ -242,6 +270,13 @@ class Boundary extends Component<{ onError?: () => void; children: ReactNode }, 
   render() {
     return this.state.failed ? null : this.props.children;
   }
+}
+
+/** Loads her files ahead of time (AppShell, once the app is idle), so she shows up without a hitch. */
+export function preloadMishka(look: MishkaLook) {
+  const url = MISHKA_FILES[resolveOutfit(look, MISHKA_AVAILABLE)];
+  if (url) useGLTF.preload(url, false);
+  useGLTF.preload(MISHKA_ANIMS, false);
 }
 
 export default function Mishka3D(props: Props) {

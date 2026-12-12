@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { totalExerciseCount } from "@/lib/progress";
 
 type Feature = {
   icon: string;
@@ -15,7 +16,7 @@ export function FeaturesSection() {
     {
       icon: "🎓",
       title: "Parcours d'apprentissage",
-      desc: "4 parties (Algorithme, Python, Avancé, IA) et 109 exercices corrigés automatiquement, pas à pas.",
+      desc: `4 parties (Algorithme, Python, Avancé, IA) et ${totalExerciseCount()} exercices corrigés automatiquement, pas à pas.`,
       href: "/carte",
     },
     {

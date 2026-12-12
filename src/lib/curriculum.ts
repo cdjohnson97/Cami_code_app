@@ -103,13 +103,22 @@ const GLOSSARY = [
     def:"Le modèle le plus simple d'unité d'apprentissage : il multiplie chaque entrée par un poids, additionne le tout avec un biais, puis décide d'une sortie. Il « apprend » en ajustant peu à peu ses poids selon ses erreurs." },
   { id:"regression", term:"Régression linéaire", tag:"IA",
     def:"Une méthode qui cherche la droite (ou la formule) qui approche au mieux un ensemble de points, pour ensuite prédire une valeur numérique à partir de nouvelles entrées." },
+  { id:"complexite", term:"Complexité (grand O)", tag:"général",
+    def:"La façon dont le nombre d'étapes d'un algorithme grandit avec la taille n des données. On l'écrit avec le grand O : O(1) constant, O(log n) logarithmique, O(n) linéaire, O(n log n), O(n²) quadratique.",
+    example:{pseudo:`FONCTION etapes(n)\n    compteur = 0\n    POUR i DE 1 A n\n        compteur = compteur + 1\n    FINPOUR\n    RETOURNER compteur\nFINFONCTION`, python:`def etapes(n):\n    compteur = 0\n    for i in range(n):  # O(n)\n        compteur = compteur + 1\n    return compteur`} },
+  { id:"logarithme", term:"Logarithme (log₂)", tag:"général",
+    def:"Le nombre de fois qu'on peut couper un nombre en deux avant d'arriver à 1 : log₂(8) = 3 (8 → 4 → 2 → 1). Un algorithme en O(log n) reste rapide même sur des millions d'éléments." },
+  { id:"recherche-binaire", term:"Recherche binaire (dichotomie)", tag:"python avancé",
+    def:"Chercher dans une liste triée en regardant le milieu, puis en gardant seulement la moitié où la cible peut se trouver, et ainsi de suite : O(log n)." },
+  { id:"tri", term:"Algorithme de tri", tag:"python avancé",
+    def:"Une méthode pour ranger une liste dans l'ordre : tri par sélection et tri à bulles (O(n²)), tri fusion (O(n log n), il coupe la liste en deux, trie chaque moitié puis les fusionne)." },
 ];
 
 const MAP_ICONS = {
-  "a-variables":"🧳", "a-conditions":"🍽️", "a-boucles":"💰", "a-fonctions":"🧰", "a-projet":"🧮",
+  "a-variables":"🧳", "a-conditions":"🍽️", "a-boucles":"💰", "a-fonctions":"🧰", "a-projet":"🧮", "a-complexite":"⏱️",
   "p-variables":"✈️", "p-conditions":"🌦️", "p-boucles":"🍲", "p-fonctions":"🗂️",
-  "p-listes":"📍", "p-chaines":"📝", "p-dictionnaires":"🗺️", "p-erreurs":"🛠️", "p-projet":"📔",
-  "pa-boucles":"🔁", "pa-fonctions":"🎒", "pa-comprehensions":"⚡", "pa-recursivite":"🪆",
+  "p-listes":"📍", "p-chaines":"📝", "p-dictionnaires":"🗺️", "p-complexite":"⚡", "p-erreurs":"🛠️", "p-projet":"📔",
+  "pa-boucles":"🔁", "pa-fonctions":"🎒", "pa-comprehensions":"⚡", "pa-recursivite":"🪆", "pa-algos":"🔍",
   "pa-poo":"🧩", "pa-fichiers":"🗄️", "pa-organiser":"🧱", "pa-projet":"🧭",
   "ia-intro":"🤖", "ia-chatbot":"💬", "ia-classification":"🔎", "ia-neurone":"🧠",
   "ia-regression":"📈", "ia-projet":"🚀",
@@ -416,7 +425,7 @@ FINSI
       {
         id:"a-projet", title:"Projet : le budget du voyage",
         story:"Dernier arrêt avant l'aéroport : Kya veut boucler le budget du voyage une bonne fois pour toutes. Un vrai petit projet t'attend, pour rassembler variables, conditions, boucles et fonctions dans un seul programme.",
-        teaser:"Prochaine étape : les valises sont prêtes, direction l'aéroport — et un vrai langage de programmation.",
+        teaser:"Prochaine étape : avant de partir, Mishka lance un défi à Kya — prévoir la vitesse d'un programme.",
         intro:[
           "Ce chapitre n'introduit aucune nouvelle notion : c'est l'occasion de combiner tout ce que tu as appris jusqu'ici — <strong>variables</strong>, <strong>conditions</strong>, <strong>boucles</strong> et <strong>fonctions</strong> — dans un seul petit projet, comme dans un vrai programme.",
           "Chaque étape s'appuie sur les précédentes. Si tu bloques, c'est normal : relis le chapitre correspondant à la notion utilisée, rien de nouveau n'est demandé ici."
@@ -533,6 +542,345 @@ FINFONCTION
               const tail=res.output.slice(res.output.length-3);
               if(JSON.stringify(tail)===JSON.stringify(expected)) return {pass:true, message:"Bravo, le budget du voyage est bouclé — direction l'aéroport !"};
               return {pass:false, message:`Testée sur reduction(100, 10), reduction(200, 25), reduction(50, 0), la fonction devait renvoyer ${expected.join(", ")}.`};
+            }
+          }
+        ]
+      },
+      {
+        id:"a-complexite", title:"La complexité : le grand O",
+        story:"Le budget est bouclé, mais Mishka pose une question à Kya : « Ton programme marche… et s'il y avait un million de voyageurs, il irait aussi vite ? » Avant de changer de langage, Kya apprend à prévoir la vitesse d'un algorithme : la <b>complexité</b>.",
+        teaser:"Prochaine étape : les valises sont prêtes, direction l'aéroport — et un vrai langage de programmation.",
+        intro:[
+          "La <strong>complexité</strong> d'un algorithme, c'est la façon dont son nombre d'étapes grandit quand la taille des données (notée <code>n</code>) grandit. On ne compte pas des secondes (elles dépendent de l'ordinateur), on compte des <strong>étapes</strong>.",
+          "On l'écrit avec la notation <strong>grand O</strong>. <code>O(1)</code> : temps <em>constant</em>, le même nombre d'étapes quelle que soit la taille (un calcul direct). <code>O(n)</code> : temps <em>linéaire</em>, une étape par élément (une boucle <code>POUR</code> de 1 à n). <code>O(n²)</code> : temps <em>quadratique</em>, une boucle dans une boucle.",
+          "<code>O(log n)</code> : temps <em>logarithmique</em>. Le <strong>logarithme</strong> (en base 2) de n, c'est le nombre de fois qu'on peut couper n en deux avant d'arriver à 1 : log₂(8) = 3, car 8 → 4 → 2 → 1. Pour un million, log₂ ne vaut qu'environ 20 : c'est extrêmement rapide.",
+          "Du plus rapide au plus lent : <code>O(1)</code> &lt; <code>O(log n)</code> &lt; <code>O(n)</code> &lt; <code>O(n log n)</code> &lt; <code>O(n²)</code>. Avec n = 1000 : 1 étape, ~10 étapes, 1 000 étapes, ~10 000 étapes, 1 000 000 d'étapes."
+        ],
+        important:`<strong>⭐ Le chapitre le plus important du parcours.</strong> La complexité, c'est ce qui sépare quelqu'un qui « fait marcher » un programme d'un·e vrai·e ingénieur·e logiciel. C'est grâce à elle que Google répond en une fraction de seconde, que WhatsApp livre des milliards de messages et qu'une appli de Mobile Money reste fluide le jour de la paie. Les grandes entreprises la testent dans <strong>presque tous leurs entretiens d'embauche</strong>. Comprendre ce chapitre, c'est rejoindre le <strong>top des programmeurs</strong> : prends ton temps, lis chaque partie du cours, refais les calculs à la main.`,
+        lesson:[
+          { title:"Pourquoi c'est la notion la plus importante", html:`
+<p>Un programme peut être <strong>juste</strong> (il donne la bonne réponse) et pourtant <strong>inutilisable</strong> (il met des heures à la donner). Sur ton ordinateur, avec 10 éléments, tout paraît instantané. Mais un vrai logiciel travaille avec des milliers, des millions, parfois des milliards de données.</p>
+<div class="real"><strong>Dans la vraie vie :</strong> une appli de Mobile Money au Congo peut avoir plusieurs millions de clients. Si, pour retrouver ton compte, elle regardait les clients un par un, chaque paiement prendrait des minutes. Avec le bon algorithme, il faut à peine une vingtaine d'étapes.</div>
+<p>La complexité te permet de <strong>prévoir</strong>, avant même d'écrire ou de lancer le code, si ton programme restera rapide quand les données grandiront. C'est la base de tout logiciel fluide : moteurs de recherche, réseaux sociaux, jeux vidéo, GPS, intelligence artificielle.</p>
+<ul>
+  <li>Un logiciel <strong>rapide</strong> : les utilisateurs restent ; un logiciel lent : ils partent.</li>
+  <li>Un logiciel <strong>économe</strong> : moins de serveurs, moins d'électricité, moins d'argent dépensé.</li>
+  <li>Un·e développeur·se qui maîtrise la complexité <strong>choisit le bon outil</strong> au lieu de deviner.</li>
+</ul>` },
+          { title:"On compte des étapes, pas des secondes", html:`
+<p>Le même programme met 1 seconde sur un ordinateur puissant et 5 secondes sur un vieux téléphone. Les secondes dépendent de la machine ; on ne peut donc pas s'en servir pour comparer deux algorithmes. À la place, on compte le <strong>nombre d'étapes élémentaires</strong> : une addition, une comparaison, une affectation, un accès à une case…</p>
+<p>On appelle <strong>n</strong> la <strong>taille des données</strong> (le nombre de clients, de noms, de nombres…) et <strong>T(n)</strong> le nombre d'étapes pour une taille n.</p>
+<div class="real"><strong>Exemple :</strong> tu cherches « Grâce » dans le répertoire de ton téléphone en faisant défiler les contacts un par un. Avec n = 300 contacts, au pire tu regardes 300 noms : T(n) = n.</div>
+<pre>FONCTION compter(n)
+    total = 0              # 1 étape
+    POUR i DE 1 A n        # n tours
+        total = total + 1  # 1 étape par tour
+    FINPOUR
+    RETOURNER total        # 1 étape
+FINFONCTION</pre>
+<div class="formula">T(n) = 1 + n + 1 = n + 2</div>` },
+          { title:"La notation grand O : garder l'essentiel", html:`
+<p>Quand n devient très grand, seuls comptent les termes qui grandissent le plus vite. La notation <strong>grand O</strong> garde ce terme dominant et oublie le reste. On lit « O de n ».</p>
+<p><strong>Règle 1 — on oublie les constantes multiplicatives :</strong></p>
+<div class="formula">T(n) = 3n + 5  →  O(n)</div>
+<p><strong>Règle 2 — on garde seulement le terme le plus grand :</strong></p>
+<div class="formula">T(n) = n² + 100n + 7  →  O(n²)</div>
+<p>Pourquoi ? Avec n = 1 000 000 : n² = 1 000 000 000 000 alors que 100n = 100 000 000. Le terme 100n représente moins de 0,01 % du total : il ne change rien à l'allure.</p>
+<p><strong>Règle 3 — des blocs qui se suivent s'additionnent :</strong> une boucle de n tours, puis une autre de n tours, font n + n = 2n, donc <code>O(n)</code>.</p>
+<p><strong>Règle 4 — des boucles imbriquées se multiplient :</strong> une boucle de n tours <em>dans</em> une boucle de n tours fait n × n = n², donc <code>O(n²)</code>.</p>
+<div class="trap"><strong>Piège classique :</strong> deux boucles l'une <em>après</em> l'autre, ce n'est PAS O(n²). C'est O(n). Le carré n'apparaît que quand une boucle est <em>à l'intérieur</em> d'une autre.</div>` },
+          { title:"O(1) — le temps constant", html:`
+<p>Le nombre d'étapes <strong>ne dépend pas de n</strong>. Que la liste ait 10 ou 10 millions d'éléments, c'est toujours le même travail.</p>
+<div class="real"><strong>Dans la vraie vie :</strong> au marché Total, tu prends la mangue posée tout en haut du panier : une seule action, quelle que soit la taille du panier. À la consigne de la gare, tu ouvres directement le casier n° 42 grâce à son numéro, sans ouvrir les 41 autres.</div>
+<p><strong>Exemple célèbre — la formule de Gauss.</strong> Pour additionner 1 + 2 + … + n, une boucle fait n étapes. Mais si on écrit la somme à l'endroit puis à l'envers et qu'on additionne :</p>
+<pre>  1   +   2   + ... +   n
+  n   + (n-1) + ... +   1
+------------------------------
+(n+1) + (n+1) + ... + (n+1)    →  n fois (n+1)</pre>
+<p>Ce total compte chaque nombre deux fois, donc on divise par 2 :</p>
+<div class="formula">1 + 2 + … + n = n × (n + 1) / 2</div>
+<p>Avec n = 100 : 100 × 101 / 2 = 5050. Une seule multiplication et une division : <code>O(1)</code>, au lieu de 100 additions en <code>O(n)</code>.</p>` },
+          { title:"O(n) — le temps linéaire", html:`
+<p>Le nombre d'étapes grandit <strong>comme n</strong> : deux fois plus de données, deux fois plus de travail. C'est le cas de toute boucle qui passe <strong>une fois</strong> sur chaque élément.</p>
+<div class="real"><strong>Dans la vraie vie :</strong> le receveur du bus compte les passagers un par un : 20 passagers, 20 comptages ; 60 passagers, 60 comptages. Chercher un ami dans une file d'attente en regardant chaque visage, c'est aussi O(n).</div>
+<pre>FONCTION plus_grand_prix(n)
+    max = 0
+    POUR i DE 1 A n           # on regarde chaque article une fois
+        prix = i * 7 % 100
+        SI prix > max ALORS
+            max = prix
+        FINSI
+    FINPOUR
+    RETOURNER max
+FINFONCTION</pre>
+<p>O(n), c'est souvent <strong>le mieux qu'on puisse faire</strong> quand il faut regarder toutes les données (calculer une somme, trouver un maximum…).</p>` },
+          { title:"O(n²) — le temps quadratique", html:`
+<p>Le nombre d'étapes grandit comme <strong>n × n</strong>. Deux fois plus de données, <strong>quatre fois</strong> plus de travail ; dix fois plus de données, <strong>cent fois</strong> plus de travail. C'est la marque d'une boucle dans une boucle.</p>
+<div class="real"><strong>Dans la vraie vie :</strong> à la fête du 15 août, chaque invité serre la main de tous les autres. Pour vérifier qu'aucun élève n'est inscrit deux fois, on compare chaque nom à tous les autres noms : O(n²).</div>
+<p><strong>Calcul des poignées de main.</strong> Le 1er invité serre n − 1 mains, le 2e en serre n − 2 nouvelles, …, le dernier 0 :</p>
+<div class="formula">(n−1) + (n−2) + … + 1 + 0 = n × (n − 1) / 2</div>
+<p>C'est la formule de Gauss appliquée à n − 1. Avec 10 invités : 45 poignées ; avec 1 000 invités : 499 500. On développe : n²/2 − n/2, et on garde le terme dominant : <code>O(n²)</code>.</p>
+<div class="trap"><strong>Attention :</strong> O(n²) est acceptable pour quelques centaines d'éléments, mais devient catastrophique pour des millions. C'est très souvent l'algorithme qu'un·e débutant·e écrit sans s'en rendre compte.</div>` },
+          { title:"O(log n) — couper le problème en deux", html:`
+<p>Le <strong>logarithme en base 2</strong> d'un nombre n, noté <strong>log₂(n)</strong>, répond à la question : <em>combien de fois faut-il couper n en deux pour arriver à 1 ?</em></p>
+<div class="formula">2ᵏ = n   ⇔   k = log₂(n)</div>
+<div class="table-wrap"><table>
+<tr><th>n</th><th>2</th><th>8</th><th>1 024</th><th>1 048 576 (≈ 1 million)</th><th>≈ 1 milliard</th></tr>
+<tr><th>log₂(n)</th><td>1</td><td>3</td><td>10</td><td>20</td><td>30</td></tr>
+</table></div>
+<p>Quand n est multiplié par 1 000, log₂(n) n'augmente que d'environ 10. C'est pour ça que les algorithmes en <code>O(log n)</code> restent rapides même sur des milliards de données.</p>
+<div class="real"><strong>Jeu « devine le nombre » :</strong> je pense à un nombre entre 1 et 100. Si tu proposes à chaque fois le milieu (« 50 ? plus grand ; 75 ? plus petit… »), tu élimines la moitié des possibilités à chaque question. Il te faut au plus <strong>7 questions</strong>, car 2⁷ = 128 ≥ 100. Entre 1 et 1 million : au plus 20 questions !</div>
+<p>Même idée pour chercher un mot dans un dictionnaire papier : on l'ouvre au milieu, on garde la bonne moitié, et on recommence. C'est la <strong>recherche binaire</strong> (dichotomie), que tu programmeras en Python plus tard.</p>
+<div class="trap"><strong>Condition :</strong> couper en deux ne marche que si les données sont <strong>triées</strong> (le dictionnaire est rangé par ordre alphabétique).</div>` },
+          { title:"O(n log n) et O(2ⁿ) : les deux extrêmes à connaître", html:`
+<p><strong>O(n log n)</strong> : on fait log n « étages », et à chaque étage on travaille sur les n éléments. C'est la complexité des <strong>meilleurs algorithmes de tri</strong> (comme le tri fusion, ou <code>sorted()</code> en Python).</p>
+<div class="real"><strong>Dans la vraie vie :</strong> pour trier un gros paquet de copies d'examen par ordre alphabétique, on le coupe en deux, on donne chaque moitié à un ami qui fait pareil, puis on fusionne les petits tas déjà triés. Bien plus rapide que de chercher à chaque fois la plus petite copie dans tout le paquet (O(n²)).</div>
+<p><strong>O(2ⁿ)</strong> : le temps exponentiel. Chaque élément en plus <strong>double</strong> le travail. C'est le cas quand on essaie toutes les combinaisons possibles.</p>
+<div class="real"><strong>Dans la vraie vie :</strong> un cadenas à 4 chiffres a 10⁴ = 10 000 combinaisons ; un mot de passe de 12 caractères en a des milliards de milliards. Essayer toutes les combinaisons est hors de portée : c'est justement ce qui <strong>protège</strong> tes comptes. Ici, une complexité énorme est une bonne nouvelle !</div>` },
+          { title:"Le tableau à connaître par cœur", html:`
+<p>Imaginons un ordinateur qui fait <strong>une étape par microseconde</strong> (un millionième de seconde) :</p>
+<div class="table-wrap"><table>
+<tr><th>Complexité</th><th>Nom</th><th>n = 10</th><th>n = 1 000</th><th>n = 1 000 000</th></tr>
+<tr><td>O(1)</td><td>constant</td><td>1 µs</td><td>1 µs</td><td>1 µs</td></tr>
+<tr><td>O(log n)</td><td>logarithmique</td><td>3 µs</td><td>10 µs</td><td>20 µs</td></tr>
+<tr><td>O(n)</td><td>linéaire</td><td>10 µs</td><td>1 ms</td><td>1 seconde</td></tr>
+<tr><td>O(n log n)</td><td>quasi linéaire</td><td>33 µs</td><td>10 ms</td><td>20 secondes</td></tr>
+<tr><td>O(n²)</td><td>quadratique</td><td>100 µs</td><td>1 seconde</td><td><strong>11,6 jours</strong></td></tr>
+<tr><td>O(2ⁿ)</td><td>exponentiel</td><td>1 ms</td><td colspan="2"><strong>plus long que l'âge de l'Univers</strong></td></tr>
+</table></div>
+<p>Regarde la dernière colonne : pour un million de données, le bon algorithme répond en 20 microsecondes, le mauvais en 11 jours. <strong>Même un ordinateur 1 000 fois plus rapide ne sauve pas un mauvais algorithme</strong> : il passerait de 11 jours à 17 minutes, toujours bien plus lent que le bon algorithme sur un vieux téléphone.</p>
+<div class="formula">O(1) &lt; O(log n) &lt; O(n) &lt; O(n log n) &lt; O(n²) &lt; O(2ⁿ)</div>` },
+          { title:"Méthode : lire la complexité d'un programme", html:`
+<ol>
+  <li><strong>Repère n</strong> : quelle donnée grandit ? (nombre d'élèves, de clients, valeur du paramètre…)</li>
+  <li><strong>Les instructions simples</strong> (calcul, affectation, AFFICHER, accès à une case) coûtent O(1).</li>
+  <li><strong>Une boucle</strong> coûte : (nombre de tours) × (coût de l'intérieur).</li>
+  <li><strong>Des blocs à la suite</strong> s'additionnent ; garde le plus gros.</li>
+  <li><strong>Une boucle qui divise n par 2</strong> à chaque tour fait log₂(n) tours.</li>
+</ol>
+<pre>FONCTION exemple(n)
+    s = 0                       # O(1)
+    POUR i DE 1 A n             # n tours
+        s = s + i               #   O(1)    → boucle : O(n)
+    FINPOUR
+    POUR i DE 1 A n             # n tours
+        POUR j DE 1 A n         #   n tours
+            s = s + 1           #     O(1)  → boucles : O(n²)
+        FINPOUR
+    FINPOUR
+    RETOURNER s                 # O(1)
+FINFONCTION</pre>
+<div class="formula">O(1) + O(n) + O(n²) + O(1) = O(n²)</div>` },
+          { title:"Pire cas, meilleur cas et mémoire", html:`
+<p>Quand tu cherches un contact en défilant la liste, tu peux le trouver tout de suite (<strong>meilleur cas</strong> : 1 étape) ou tout à la fin (<strong>pire cas</strong> : n étapes). En général, on donne la complexité du <strong>pire cas</strong> : c'est une garantie, le programme ne sera jamais plus lent que ça.</p>
+<p>On mesure aussi la <strong>complexité en espace</strong> : la mémoire utilisée. Un programme qui garde une copie de toutes les données utilise O(n) de mémoire ; un programme qui garde juste un compteur utilise O(1).</p>
+<div class="real"><strong>Le compromis temps / mémoire :</strong> un carnet d'adresses rangé (qui prend de la place) te fait gagner du temps pour retrouver un numéro. En informatique, on « paie » souvent un peu de mémoire pour gagner beaucoup de vitesse : tu le verras avec les dictionnaires Python, qui trouvent une valeur en O(1).</div>
+<p><strong>À retenir pour la suite :</strong> avant d'écrire un programme, demande-toi toujours « que se passe-t-il si n est multiplié par 1 000 ? ». C'est le réflexe des meilleurs développeurs.</p>` }
+        ],
+        callout:"Le grand O garde seulement ce qui compte quand n devient énorme : on oublie les constantes et les petits termes. 3n + 5 étapes, c'est O(n) ; n² + n, c'est O(n²). Et <code>//</code> est la division entière : 7 // 2 vaut 3.",
+        example:{code:
+`FONCTION etapes(n)
+    compteur = 0
+    POUR i DE 1 A n
+        compteur = compteur + 1
+    FINPOUR
+    RETOURNER compteur
+FINFONCTION
+
+AFFICHER(etapes(10))
+AFFICHER(etapes(1000))`},
+        exercises:[
+          {
+            id:"acx-1", title:"O(1) : l'astuce du petit Gauss",
+            instr:`Pour additionner tous les nombres de 1 à n, une boucle ferait n étapes. Mais il existe une formule : <code>n * (n + 1) // 2</code>. Écris <code>FONCTION somme_rapide(n)</code> qui la <strong>retourne</strong>, sans aucune boucle : une seule étape, quel que soit n. C'est <code>O(1)</code>.`,
+            starter:
+`FONCTION somme_rapide(n)
+    # retourne n * (n + 1) // 2, sans boucle
+
+FINFONCTION
+`,
+            hints:[
+              "Une seule ligne dans la fonction : RETOURNER suivi de la formule.",
+              `FONCTION somme_rapide(n)
+    RETOURNER n * (n + 1) // 2
+FINFONCTION`
+            ],
+            solution:`FONCTION somme_rapide(n)
+    RETOURNER n * (n + 1) // 2
+FINFONCTION`,
+            checker:(r,studentCode)=>{
+              if(/\bPOUR\b|\bTANT\s*QUE\b/.test(studentCode)) return {pass:false, message:"Pas de boucle ici : on veut un temps constant, O(1). Utilise la formule n * (n + 1) // 2."};
+              const res = AlgoEngine.runPseudo(studentCode + `
+AFFICHER(somme_rapide(4))
+AFFICHER(somme_rapide(100))
+AFFICHER(somme_rapide(1000000))
+`);
+              if(!res.success) return {pass:false, message:"Il y a une erreur dans le code : "+res.error.message};
+              const expected=["10","5050","500000500000"];
+              if(JSON.stringify(res.output.slice(-3))===JSON.stringify(expected)) return {pass:true, message:"Bravo ! Un million de nombres additionnés en une seule étape : c'est O(1)."};
+              return {pass:false, message:`Pour 4, 100 et 1 000 000, il fallait ${expected.join(", ")}. Vérifie la formule et le RETOURNER.`};
+            }
+          },
+          {
+            id:"acx-2", title:"O(n) : compter les tours",
+            instr:`Écris <code>FONCTION etapes_lineaire(n)</code> : avec une boucle <code>POUR i DE 1 A n</code>, ajoute 1 à un <code>compteur</code> à chaque tour, puis retourne-le. Le nombre d'étapes vaut exactement <code>n</code> : c'est un temps <strong>linéaire</strong>.`,
+            starter:
+`FONCTION etapes_lineaire(n)
+    compteur = 0
+    # une boucle de 1 à n qui ajoute 1 au compteur
+
+    RETOURNER compteur
+FINFONCTION
+`,
+            hints:[
+              "Dans la boucle POUR i DE 1 A n : compteur = compteur + 1, puis FINPOUR.",
+              `FONCTION etapes_lineaire(n)
+    compteur = 0
+    POUR i DE 1 A n
+        compteur = compteur + 1
+    FINPOUR
+    RETOURNER compteur
+FINFONCTION`
+            ],
+            solution:`FONCTION etapes_lineaire(n)
+    compteur = 0
+    POUR i DE 1 A n
+        compteur = compteur + 1
+    FINPOUR
+    RETOURNER compteur
+FINFONCTION`,
+            checker:(r,studentCode)=>{
+              const res = AlgoEngine.runPseudo(studentCode + `
+AFFICHER(etapes_lineaire(5))
+AFFICHER(etapes_lineaire(100))
+`);
+              if(!res.success) return {pass:false, message:"Il y a une erreur dans le code : "+res.error.message};
+              const expected=["5","100"];
+              if(JSON.stringify(res.output.slice(-2))===JSON.stringify(expected)) return {pass:true, message:"Bravo ! 100 éléments, 100 étapes : le temps grandit comme n, c'est O(n)."};
+              return {pass:false, message:`Pour n = 5 et 100, il fallait ${expected.join(" et ")} étapes.`};
+            }
+          },
+          {
+            id:"acx-3", title:"O(n²) : les poignées de main",
+            instr:`À la fête du 15 août, <code>n</code> amis se serrent tous la main, une fois par paire. Écris <code>FONCTION poignees(n)</code> avec <strong>deux boucles imbriquées</strong> : <code>POUR i DE 1 A n</code>, puis dedans <code>POUR j DE i + 1 A n</code>, et compte une poignée de main à chaque tour. Une boucle dans une boucle : c'est <code>O(n²)</code>.`,
+            starter:
+`FONCTION poignees(n)
+    total = 0
+    # deux boucles imbriquées : i de 1 à n, puis j de i + 1 à n
+
+    RETOURNER total
+FINFONCTION
+`,
+            hints:[
+              "POUR i DE 1 A n, puis à l'intérieur POUR j DE i + 1 A n, et dedans total = total + 1. Deux FINPOUR.",
+              `FONCTION poignees(n)
+    total = 0
+    POUR i DE 1 A n
+        POUR j DE i + 1 A n
+            total = total + 1
+        FINPOUR
+    FINPOUR
+    RETOURNER total
+FINFONCTION`
+            ],
+            solution:`FONCTION poignees(n)
+    total = 0
+    POUR i DE 1 A n
+        POUR j DE i + 1 A n
+            total = total + 1
+        FINPOUR
+    FINPOUR
+    RETOURNER total
+FINFONCTION`,
+            checker:(r,studentCode)=>{
+              const res = AlgoEngine.runPseudo(studentCode + `
+AFFICHER(poignees(2))
+AFFICHER(poignees(4))
+AFFICHER(poignees(10))
+`);
+              if(!res.success) return {pass:false, message:"Il y a une erreur dans le code : "+res.error.message};
+              const expected=["1","6","45"];
+              if(JSON.stringify(res.output.slice(-3))===JSON.stringify(expected)) return {pass:true, message:"Bravo ! 10 amis, 45 poignées de main ; 1000 amis, près de 500 000 : voilà pourquoi O(n²) devient vite lent."};
+              return {pass:false, message:`Pour 2, 4 et 10 amis, il fallait ${expected.join(", ")} poignées de main. Vérifie que j commence à i + 1.`};
+            }
+          },
+          {
+            id:"acx-4", title:"O(log n) : couper en deux",
+            instr:`Écris <code>FONCTION nb_divisions(n)</code> : <code>TANT QUE n &gt; 1</code>, divise n par 2 avec la division entière <code>//</code> et compte les divisions. Retourne ce nombre : c'est (à peu près) <strong>log₂(n)</strong>. Pour n = 1000, seulement 9 !`,
+            starter:
+`FONCTION nb_divisions(n)
+    compteur = 0
+    # tant que n > 1 : n devient n // 2, et on compte
+
+    RETOURNER compteur
+FINFONCTION
+`,
+            hints:[
+              "TANT QUE n > 1, puis n = n // 2 et compteur = compteur + 1, puis FINTANTQUE.",
+              `FONCTION nb_divisions(n)
+    compteur = 0
+    TANT QUE n > 1
+        n = n // 2
+        compteur = compteur + 1
+    FINTANTQUE
+    RETOURNER compteur
+FINFONCTION`
+            ],
+            solution:`FONCTION nb_divisions(n)
+    compteur = 0
+    TANT QUE n > 1
+        n = n // 2
+        compteur = compteur + 1
+    FINTANTQUE
+    RETOURNER compteur
+FINFONCTION`,
+            checker:(r,studentCode)=>{
+              const res = AlgoEngine.runPseudo(studentCode + `
+AFFICHER(nb_divisions(1))
+AFFICHER(nb_divisions(8))
+AFFICHER(nb_divisions(1000))
+AFFICHER(nb_divisions(1024))
+`);
+              if(!res.success) return {pass:false, message:"Il y a une erreur dans le code : "+res.error.message};
+              const expected=["0","3","9","10"];
+              if(JSON.stringify(res.output.slice(-4))===JSON.stringify(expected)) return {pass:true, message:"Bravo ! 1024 → 10 divisions seulement. Couper le problème en deux à chaque étape, c'est O(log n)."};
+              return {pass:false, message:`Pour 1, 8, 1000 et 1024, il fallait ${expected.join(", ")} divisions. As-tu bien utilisé // (division entière) ?`};
+            }
+          },
+          {
+            id:"acx-5", title:"Qui est le plus rapide ?",
+            instr:`Pour chacun des quatre algorithmes décrits dans le code, range sa complexité dans la variable qui lui correspond : <code>"O(1)"</code>, <code>"O(log n)"</code>, <code>"O(n)"</code> ou <code>"O(n²)"</code> (tu peux écrire <code>"O(n^2)"</code>).`,
+            starter:
+`# a : calculer le prix total avec une formule, sans boucle
+# b : une boucle POUR qui passe une fois sur chaque voyageur
+# c : une boucle POUR dans une boucle POUR, chacune sur tous les voyageurs
+# d : une boucle TANT QUE qui coupe la liste en deux à chaque tour
+
+complexite_a = ""
+complexite_b = ""
+complexite_c = ""
+complexite_d = ""
+`,
+            hints:[
+              "Un calcul direct : constant. Une boucle : linéaire. Deux boucles imbriquées : quadratique. Couper en deux : logarithmique.",
+              `complexite_a = "O(1)"
+complexite_b = "O(n)"
+complexite_c = "O(n²)"
+complexite_d = "O(log n)"`
+            ],
+            solution:`complexite_a = "O(1)"
+complexite_b = "O(n)"
+complexite_c = "O(n²)"
+complexite_d = "O(log n)"`,
+            checker:(r)=>{
+              if(!r.success) return {pass:false, message:"Il y a une erreur dans le code : "+r.error.message};
+              const norm=(v)=>String(v??"").toLowerCase().replace(/\s+/g,"").replace("^2","²").replace("n2","n²").replace("log2n","logn").replace("log(n)","logn");
+              const want={complexite_a:"o(1)", complexite_b:"o(n)", complexite_c:"o(n²)", complexite_d:"o(logn)"};
+              const why={complexite_a:"un calcul direct ne dépend pas de la taille…", complexite_b:"une étape par voyageur…", complexite_c:"une boucle dans une boucle, c'est n × n…", complexite_d:"couper en deux à chaque tour, combien d'étapes ?"};
+              for(const k of Object.keys(want)){
+                if(norm(r.globals[k])!==want[k]) return {pass:false, message:`Revois l'algorithme ${k.slice(-1)} : ${why[k]}`};
+              }
+              return {pass:true, message:"Parfait ! Tu sais lire la complexité d'un algorithme d'un coup d'œil."};
             }
           }
         ]
@@ -928,7 +1276,7 @@ print("VOYAGE" in propre)`},
       {
         id:"p-dictionnaires", title:"Dictionnaires",
         story:"Pour s'y retrouver, Kya associe chaque mot à sa traduction, chaque plat à son prix : direction les <b>dictionnaires</b>, pour ranger des informations par étiquette plutôt que par position.",
-        teaser:"Ensuite : certaines données du voyage sont mal renseignées... il va falloir apprendre à ne pas planter.",
+        teaser:"Ensuite : des milliers de voyageurs dans l'appli — ton code doit devenir rapide.",
         intro:[
           "Un dictionnaire associe des <strong>clés</strong> à des <strong>valeurs</strong> : <code>prix = {\"pizza\": 12, \"salade\": 8}</code>. On accède à une valeur avec sa clé : <code>prix[\"pizza\"]</code> donne 12. On ajoute ou modifie une entrée avec <code>prix[\"dessert\"] = 5</code>.",
           "<code>\"pizza\" in prix</code> vérifie si une clé existe. <code>prix.get(\"dessert\", 0)</code> renvoie la valeur si la clé existe, sinon la valeur par défaut donnée (ici 0) — sans jamais planter, contrairement à <code>prix[\"dessert\"]</code> si la clé n'existe pas.",
@@ -978,6 +1326,351 @@ print(prix.get("boisson", 0))`},
                 note:"for cle in prix: parcourt les clés, puis prix[cle] retrouve chaque valeur — un chemin un peu plus long que .values() pour arriver au même total." }
             ],
             checker:(r)=>oracleCheck(r, ()=>["0","20"], {failMsg:(exp)=>`Il fallait afficher ${exp[0]} puis ${exp[1]}.`})
+          }
+        ]
+      },
+      {
+        id:"p-complexite", title:"La complexité en Python : écrire du code rapide",
+        story:"Mishka montre à Kya le tableau de bord de son appli : des milliers de voyageurs, des listes énormes. « Ton code est juste, mais il doit aussi être <b>rapide</b>. » Retour au grand O, cette fois avec de vrais programmes Python.",
+        teaser:"Ensuite : certaines données du voyage sont mal renseignées... il va falloir apprendre à ne pas planter.",
+        important:`<strong>⭐ Ici, la théorie devient un super-pouvoir.</strong> En Python, deux programmes qui donnent la même réponse peuvent avoir des vitesses très différentes : l'un répond en un clin d'œil, l'autre bloque l'appli. Dans ce chapitre, les tests utilisent de <strong>grandes listes</strong> : une solution en O(n²) sera <strong>trop lente et refusée</strong>, exactement comme dans un vrai logiciel ou un entretien d'embauche.`,
+        intro:[
+          "Tu connais déjà le grand O depuis la partie Algo : <code>O(1)</code>, <code>O(log n)</code>, <code>O(n)</code>, <code>O(n²)</code>. Maintenant, on regarde ce que <strong>coûtent vraiment</strong> les instructions Python que tu utilises tous les jours, et comment choisir la bonne structure (liste ou dictionnaire) pour écrire du code rapide.",
+          "Le correcteur de KyaCode a une limite d'étapes, comme un téléphone a une batterie : si ton programme fait trop d'étapes sur une grande liste, il est arrêté avec le message « le programme met trop de temps ». Dans ce chapitre, ce message veut presque toujours dire : <strong>ton algorithme est en O(n²), trouve une version en O(n)</strong>."
+        ],
+        lesson:[
+          { title:"Ce que coûtent les opérations Python", html:`
+<p>Chaque instruction a un coût. Certaines ont l'air simples mais cachent une boucle !</p>
+<div class="table-wrap"><table>
+<tr><th>Opération</th><th>Exemple</th><th>Coût</th><th>Pourquoi</th></tr>
+<tr><td>Lire une case de liste</td><td><code>notes[3]</code></td><td>O(1)</td><td>on va directement à la case n° 3</td></tr>
+<tr><td>Longueur</td><td><code>len(notes)</code></td><td>O(1)</td><td>Python garde la longueur en mémoire</td></tr>
+<tr><td>Ajouter à la fin</td><td><code>notes.append(12)</code></td><td>O(1)</td><td>on pose l'élément au bout</td></tr>
+<tr><td>Chercher dans une liste</td><td><code>12 in notes</code></td><td><strong>O(n)</strong></td><td>boucle cachée : Python regarde chaque case</td></tr>
+<tr><td>Additionner une liste</td><td><code>sum(notes)</code></td><td>O(n)</td><td>il faut passer sur chaque élément</td></tr>
+<tr><td>Trier</td><td><code>sorted(notes)</code></td><td>O(n log n)</td><td>tri très optimisé</td></tr>
+<tr><td>Lire une valeur de dictionnaire</td><td><code>prix["mangue"]</code></td><td><strong>O(1)</strong></td><td>la clé indique directement où ranger la valeur</td></tr>
+<tr><td>Tester une clé</td><td><code>"mangue" in prix</code></td><td><strong>O(1)</strong></td><td>pareil : pas de parcours</td></tr>
+</table></div>
+<div class="trap"><strong>Le piège n° 1 des débutants :</strong> <code>if x in liste:</code> à l'intérieur d'une boucle <code>for</code>. On croit faire une seule boucle, mais <code>in</code> sur une liste en cache une deuxième : c'est O(n²).</div>` },
+          { title:"Le dictionnaire : la structure qui rend rapide", html:`
+<p>Un dictionnaire range chaque valeur à une place calculée à partir de sa clé (on parle de <strong>table de hachage</strong>). Pour retrouver une valeur, Python recalcule cette place et y va directement : <strong>O(1)</strong>, qu'il y ait 10 ou 10 millions de clés.</p>
+<div class="real"><strong>Dans la vraie vie :</strong> chez l'opérateur de Mobile Money, le numéro de téléphone sert de clé. Quand tu envoies 5 000 FCFA à <code>"06 555 12 34"</code>, le système ne parcourt pas des millions de comptes : il va directement à la bonne place.</div>
+<pre><code>soldes = {"06 555 12 34": 15000, "05 444 98 76": 2500}
+
+# O(1) : accès direct par la clé
+print(soldes["06 555 12 34"])
+print("05 111 00 00" in soldes)   # False, en O(1) aussi</code></pre>
+<p>Le prix à payer : un peu plus de mémoire. C'est le fameux compromis <strong>temps / mémoire</strong>.</p>` },
+          { title:"Passer de O(n²) à O(n) : la technique du « déjà vu »", html:`
+<p>Beaucoup de problèmes ont une solution naïve en O(n²) (« pour chaque élément, je regarde tous les autres ») et une solution rapide en O(n) : on parcourt la liste <strong>une seule fois</strong> en notant dans un dictionnaire ce qu'on a <strong>déjà vu</strong>.</p>
+<div class="real"><strong>Exemple :</strong> vérifier qu'aucun élève n'est inscrit deux fois à la sortie scolaire. Version lente : comparer chaque nom à tous les autres. Version rapide : lire la liste une fois, et pour chaque nom demander au dictionnaire « je l'ai déjà vu ? » en O(1).</div>
+<pre><code># O(n²) : pour chaque nom, on parcourt encore toute la liste
+def doublon_lent(noms):
+    for i in range(len(noms)):
+        for j in range(i + 1, len(noms)):
+            if noms[i] == noms[j]:
+                return True
+    return False
+
+# O(n) : un seul passage + un dictionnaire
+def doublon_rapide(noms):
+    vus = {}
+    for nom in noms:
+        if nom in vus:        # O(1) sur un dictionnaire
+            return True
+        vus[nom] = True
+    return False</code></pre>
+<p>Avec 100 000 noms : environ 5 milliards de comparaisons pour la version lente, 100 000 pour la rapide. C'est <strong>50 000 fois</strong> moins de travail.</p>` },
+          { title:"Diviser pour régner : la recherche en O(log n)", html:`
+<p>Quand une liste est <strong>triée</strong>, on n'a pas besoin de tout regarder : on compare avec l'élément du milieu et on jette la moitié inutile, comme au jeu « devine le nombre ».</p>
+<div class="formula">nombre de questions ≤ log₂(n) + 1</div>
+<div class="real"><strong>Dans la vraie vie :</strong> les horaires des trains Brazzaville – Pointe-Noire triés par heure, les numéros de dossard triés d'un marathon, les mots d'un dictionnaire. Sur 1 million d'éléments, 20 questions suffisent au lieu d'un million.</div>
+<pre><code>def deviner(secret, n):
+    bas = 1
+    haut = n
+    essais = 0
+    while True:
+        milieu = (bas + haut) // 2
+        essais = essais + 1
+        if milieu == secret:
+            return essais
+        elif milieu &lt; secret:
+            bas = milieu + 1      # on jette la moitié gauche
+        else:
+            haut = milieu - 1     # on jette la moitié droite</code></pre>` },
+          { title:"Les bons réflexes d'un·e développeur·se rapide", html:`
+<ul>
+  <li><strong>Une boucle dans une boucle ?</strong> Demande-toi si un dictionnaire peut remplacer la boucle intérieure.</li>
+  <li><strong><code>in</code> sur une liste dans une boucle ?</strong> Transforme la liste en dictionnaire avant la boucle.</li>
+  <li><strong>Tu cherches souvent dans des données triées ?</strong> Pense à la recherche binaire.</li>
+  <li><strong>Tu recalcules la même chose à chaque tour ?</strong> Calcule-la une fois avant la boucle et garde-la dans une variable.</li>
+  <li><strong>Teste avec de grandes données</strong> (10 000, 100 000 éléments), pas seulement avec 5 éléments : c'est là que les mauvais algorithmes se révèlent.</li>
+</ul>
+<div class="real"><strong>Le réflexe du top 1 % :</strong> avant d'écrire, estime la complexité ; après avoir écrit, vérifie-la ligne par ligne. Ça prend 30 secondes et ça évite des heures de lenteur en production.</div>` }
+        ],
+        callout:"Dans les exercices, ton code est testé sur des petites listes (pour vérifier qu'il est juste) puis sur de grandes listes (pour vérifier qu'il est rapide). Les deux doivent passer.",
+        example:{code:
+`soldes = {"06 555 12 34": 15000, "05 444 98 76": 2500}
+
+# Accès direct par la clé : O(1)
+print(soldes["06 555 12 34"])
+print("05 111 00 00" in soldes)
+
+notes = [12, 15, 9, 18]
+print(18 in notes)   # O(n) : Python parcourt la liste`},
+        exercises:[
+          {
+            id:"pcx-1", title:"Le répertoire Mobile Money (O(1))",
+            instr:`<code>contacts</code> est un dictionnaire nom → numéro. Écris <code>numero_de(contacts, nom)</code> qui retourne le numéro de <code>nom</code>, ou <code>"inconnu"</code> s'il n'est pas dans le répertoire. Utilise <code>in</code> sur le dictionnaire : <strong>pas de boucle</strong>, c'est un accès direct en O(1).`,
+            starter:`def numero_de(contacts, nom):
+    # si nom est une clé de contacts, retourne sa valeur, sinon "inconnu"
+    return ""
+`,
+            hints:[
+              "if nom in contacts: return contacts[nom], puis return \"inconnu\" en dehors du if.",
+              `def numero_de(contacts, nom):
+    if nom in contacts:
+        return contacts[nom]
+    return "inconnu"`
+            ],
+            solution:`def numero_de(contacts, nom):
+    if nom in contacts:
+        return contacts[nom]
+    return "inconnu"`,
+            checker:(r,studentCode)=>{
+              if(/\bfor\b|\bwhile\b/.test(studentCode)) return {pass:false, message:"Pas de boucle : un dictionnaire donne la valeur d'une clé directement, en O(1)."};
+              const res = AlgoEngine.runPython(studentCode + `
+rep = {"Grâce": "06 111 22 33", "Exaucé": "05 444 55 66"}
+print(numero_de(rep, "Exaucé"))
+print(numero_de(rep, "Merveille"))
+gros = {}
+for k in range(20000):
+    gros["client" + str(k)] = k
+print(numero_de(gros, "client19999"))
+`);
+              if(!res.success) return {pass:false, message:"Il y a une erreur dans le code : "+res.error.message};
+              const expected=["05 444 55 66","inconnu","19999"];
+              if(JSON.stringify(res.output.slice(-3))===JSON.stringify(expected)) return {pass:true, message:"Bravo ! 20 000 clients, et ta fonction trouve le bon en une seule étape : O(1)."};
+              return {pass:false, message:`Attendu : « 05 444 55 66 » pour Exaucé, « inconnu » pour Merveille.`};
+            }
+          },
+          {
+            id:"pcx-2", title:"La recette du marché (O(n))",
+            instr:`Écris <code>recette(ventes)</code> qui retourne le total des ventes de la journée (une liste de montants en FCFA), <strong>sans</strong> <code>sum()</code> : une boucle qui passe une seule fois sur chaque vente. C'est O(n) : impossible de faire mieux, il faut bien regarder chaque vente.`,
+            starter:`def recette(ventes):
+    total = 0
+    # ajoute chaque vente au total
+
+    return total
+`,
+            hints:[
+              "for v in ventes: total = total + v",
+              `def recette(ventes):
+    total = 0
+    for v in ventes:
+        total = total + v
+    return total`
+            ],
+            solution:`def recette(ventes):
+    total = 0
+    for v in ventes:
+        total = total + v
+    return total`,
+            checker:(r,studentCode)=>{
+              if(/sum\(/.test(studentCode)) return {pass:false, message:"Sans sum() : écris toi-même la boucle (c'est exactement ce que sum() fait en coulisses, en O(n))."};
+              const res = AlgoEngine.runPython(studentCode + `
+print(recette([500, 1000, 250]))
+print(recette([]))
+grosses = []
+for k in range(30000):
+    grosses.append(100)
+print(recette(grosses))
+`);
+              if(!res.success) return {pass:false, message:"Il y a une erreur dans le code : "+res.error.message};
+              const expected=["1750","0","3000000"];
+              if(JSON.stringify(res.output.slice(-3))===JSON.stringify(expected)) return {pass:true, message:"Bravo ! 30 000 ventes, 30 000 additions : un seul passage, O(n)."};
+              return {pass:false, message:`Attendu : 1750 pour [500, 1000, 250], 0 pour une liste vide.`};
+            }
+          },
+          {
+            id:"pcx-3", title:"Inscrit deux fois ? (O(n²) → O(n))",
+            instr:`Pour la sortie scolaire, écris <code>a_un_doublon(noms)</code> qui retourne <code>True</code> si un nom apparaît au moins deux fois, sinon <code>False</code>. Elle sera testée sur <strong>3 000 noms</strong> : la version « chaque nom comparé à tous les autres » (O(n²)) sera trop lente. Utilise la technique du « déjà vu » avec un dictionnaire <code>vus</code> : un seul passage, O(n).`,
+            starter:`def a_un_doublon(noms):
+    vus = {}
+    # pour chaque nom : déjà dans vus ? sinon, on le note
+
+    return False
+`,
+            hints:[
+              "for nom in noms: si nom in vus, retourne True ; sinon vus[nom] = True. Après la boucle : return False.",
+              `def a_un_doublon(noms):
+    vus = {}
+    for nom in noms:
+        if nom in vus:
+            return True
+        vus[nom] = True
+    return False`
+            ],
+            solution:`def a_un_doublon(noms):
+    vus = {}
+    for nom in noms:
+        if nom in vus:
+            return True
+        vus[nom] = True
+    return False`,
+            checker:(r,studentCode)=>{
+              const res = AlgoEngine.runPython(studentCode + `
+print(a_un_doublon(["Bénie", "Junior", "Bénie"]))
+print(a_un_doublon(["Bénie", "Junior", "Destin"]))
+print(a_un_doublon([]))
+classe = []
+for k in range(3000):
+    classe.append("eleve" + str(k))
+print(a_un_doublon(classe))
+classe.append("eleve1500")
+print(a_un_doublon(classe))
+`);
+              if(!res.success){
+                if(/trop de temps/.test(res.error.message)) return {pass:false, message:"Trop lent sur 3 000 noms : ton algorithme compare chaque nom à tous les autres (O(n²)), ou utilise « in » sur une liste dans la boucle. Note plutôt les noms déjà vus dans un dictionnaire : O(n)."};
+                return {pass:false, message:"Il y a une erreur dans le code : "+res.error.message};
+              }
+              const expected=["True","False","False","False","True"];
+              if(JSON.stringify(res.output.slice(-5))===JSON.stringify(expected)) return {pass:true, message:"Bravo ! 3 000 noms vérifiés en un seul passage. La version O(n²) aurait fait environ 4,5 millions de comparaisons."};
+              return {pass:false, message:`Attendu : True, False, False (liste vide), puis False et True sur la grande classe.`};
+            }
+          },
+          {
+            id:"pcx-4", title:"Deux articles pour un budget exact",
+            instr:`Kya a exactement <code>budget</code> FCFA et veut acheter <strong>deux articles différents</strong> de la liste <code>prix</code> qui coûtent ensemble exactement ce budget. Écris <code>deux_articles(prix, budget)</code> qui retourne <code>True</code> si c'est possible. Testée sur 3 000 prix : O(n²) est trop lent. Astuce O(n) : pour chaque prix <code>p</code>, le complément <code>budget - p</code> a-t-il <strong>déjà été vu</strong> ? (un dictionnaire <code>vus</code>).`,
+            starter:`def deux_articles(prix, budget):
+    vus = {}
+    # pour chaque p : budget - p déjà vu ? sinon, on note p
+
+    return False
+`,
+            hints:[
+              "for p in prix: si (budget - p) in vus: return True ; puis vus[p] = True. Noter p APRÈS le test évite d'utiliser deux fois le même article.",
+              `def deux_articles(prix, budget):
+    vus = {}
+    for p in prix:
+        if budget - p in vus:
+            return True
+        vus[p] = True
+    return False`
+            ],
+            solution:`def deux_articles(prix, budget):
+    vus = {}
+    for p in prix:
+        if budget - p in vus:
+            return True
+        vus[p] = True
+    return False`,
+            checker:(r,studentCode)=>{
+              const res = AlgoEngine.runPython(studentCode + `
+print(deux_articles([1500, 3000, 4500, 7000], 10000))
+print(deux_articles([1500, 3000, 4500, 7000], 2000))
+print(deux_articles([5000], 10000))
+print(deux_articles([5000, 5000], 10000))
+beaucoup = []
+for k in range(3000):
+    beaucoup.append(k * 2)
+print(deux_articles(beaucoup, 3))
+print(deux_articles(beaucoup, 11994))
+`);
+              if(!res.success){
+                if(/trop de temps/.test(res.error.message)) return {pass:false, message:"Trop lent sur 3 000 prix : tester chaque paire est en O(n²). Pour chaque prix p, demande à un dictionnaire si budget - p a déjà été vu : O(n)."};
+                return {pass:false, message:"Il y a une erreur dans le code : "+res.error.message};
+              }
+              const expected=["True","False","False","True","False","True"];
+              const out=res.output.slice(-6);
+              if(JSON.stringify(out)===JSON.stringify(expected)) return {pass:true, message:"Bravo ! C'est un grand classique des entretiens d'embauche (« two sum »), et tu l'as résolu en O(n)."};
+              if(out[2]==="True") return {pass:false, message:"Avec un seul article à 5000 FCFA, on ne peut pas l'acheter deux fois : note p dans vus APRÈS avoir testé le complément."};
+              return {pass:false, message:`Attendu : ${expected.join(", ")}.`};
+            }
+          },
+          {
+            id:"pcx-5", title:"Devine le nombre (O(log n))",
+            instr:`Écris <code>deviner(secret, n)</code> : le nombre secret est entre 1 et <code>n</code>. Avec <code>bas = 1</code>, <code>haut = n</code> et un compteur <code>essais</code>, propose à chaque tour <code>milieu = (bas + haut) // 2</code> : si c'est le secret, retourne le nombre d'essais ; s'il est trop petit, <code>bas = milieu + 1</code> ; sinon <code>haut = milieu - 1</code>. Pour n = 1 000 000, jamais plus de 20 essais !`,
+            starter:`def deviner(secret, n):
+    bas = 1
+    haut = n
+    essais = 0
+    # tant que l'on n'a pas trouvé : propose le milieu et garde la bonne moitié
+
+    return essais
+`,
+            hints:[
+              "Une boucle while bas <= haut: avec milieu = (bas + haut) // 2 et essais = essais + 1, puis trois cas.",
+              `def deviner(secret, n):
+    bas = 1
+    haut = n
+    essais = 0
+    while bas <= haut:
+        milieu = (bas + haut) // 2
+        essais = essais + 1
+        if milieu == secret:
+            return essais
+        elif milieu < secret:
+            bas = milieu + 1
+        else:
+            haut = milieu - 1
+    return essais`
+            ],
+            solution:`def deviner(secret, n):
+    bas = 1
+    haut = n
+    essais = 0
+    while bas <= haut:
+        milieu = (bas + haut) // 2
+        essais = essais + 1
+        if milieu == secret:
+            return essais
+        elif milieu < secret:
+            bas = milieu + 1
+        else:
+            haut = milieu - 1
+    return essais`,
+            checker:(r,studentCode)=>{
+              if(/\bfor\b/.test(studentCode)) return {pass:false, message:"Pas de for qui essaie 1, 2, 3… (ce serait O(n)) : coupe l'intervalle en deux avec une boucle while."};
+              const ref=(secret,n)=>{let bas=1,haut=n,e=0;while(bas<=haut){const m=Math.floor((bas+haut)/2);e++;if(m===secret)return e;if(m<secret)bas=m+1;else haut=m-1;}return e;};
+              const tests=[[50,100],[1,100],[100,100],[37,100],[777777,1000000],[1,1000000]];
+              const res = AlgoEngine.runPython(studentCode + "\n" + tests.map(([s,n])=>`print(deviner(${s}, ${n}))`).join("\n") + "\n");
+              if(!res.success) return {pass:false, message:"Il y a une erreur dans le code : "+res.error.message};
+              const expected=tests.map(([s,n])=>String(ref(s,n)));
+              if(JSON.stringify(res.output.slice(-tests.length))===JSON.stringify(expected)) return {pass:true, message:`Bravo ! Le secret 777 777 parmi un million trouvé en ${expected[4]} essais : c'est la puissance de O(log n).`};
+              return {pass:false, message:`Pour (50, 100) il fallait 1 essai, pour (37, 100) ${expected[3]} essais. Vérifie le calcul du milieu et les deux bornes.`};
+            }
+          },
+          {
+            id:"pcx-6", title:"Lire la complexité de vrais programmes",
+            instr:`Pour chacun des cinq programmes décrits dans le code, écris sa complexité dans le dictionnaire <code>reponses</code> : <code>"O(1)"</code>, <code>"O(log n)"</code>, <code>"O(n)"</code>, <code>"O(n log n)"</code> ou <code>"O(n²)"</code> (tu peux écrire <code>"O(n^2)"</code>).`,
+            starter:`# a : print(soldes["06 555 12 34"])            (soldes est un dictionnaire)
+# b : for v in ventes: total = total + v
+# c : for nom in noms:
+#         if nom in autre_liste: ...              (autre_liste est une LISTE de n noms)
+# d : print(sorted(notes))
+# e : while bas <= haut: ... (on garde une moitié à chaque tour)
+
+reponses = {"a": "", "b": "", "c": "", "d": "", "e": ""}
+`,
+            hints:[
+              "a : accès direct dans un dictionnaire. b : une boucle. c : piège ! « in » sur une liste cache une boucle. d : le tri de Python. e : couper en deux.",
+              `reponses = {"a": "O(1)", "b": "O(n)", "c": "O(n²)", "d": "O(n log n)", "e": "O(log n)"}`
+            ],
+            solution:`reponses = {"a": "O(1)", "b": "O(n)", "c": "O(n²)", "d": "O(n log n)", "e": "O(log n)"}`,
+            checker:(r)=>{
+              if(!r.success) return {pass:false, message:"Il y a une erreur dans le code : "+r.error.message};
+              const rep=r.globals.reponses;
+              const get=(k)=>{ if(!rep) return ""; if(rep instanceof Map) return rep.get(k); if(typeof rep.get==="function") return rep.get(k); return rep[k]; };
+              const norm=(v)=>String(v??"").toLowerCase().replace(/\s+/g,"").replace("^2","²").replace("n2","n²").replace(/log\(n\)/g,"logn").replace(/log2n/g,"logn").replace("n*logn","nlogn").replace("n.logn","nlogn");
+              const want={a:"o(1)",b:"o(n)",c:"o(n²)",d:"o(nlogn)",e:"o(logn)"};
+              const why={a:"un dictionnaire va directement à la clé…",b:"une étape par vente…",c:"« in » sur une LISTE parcourt toute la liste, et c'est dans une boucle…",d:"c'est le meilleur tri possible, pas O(n)…",e:"on coupe en deux à chaque tour…"};
+              for(const k of Object.keys(want)){
+                if(norm(get(k))!==want[k]) return {pass:false, message:`Revois le programme ${k} : ${why[k]}`};
+              }
+              return {pass:true, message:"Parfait ! Tu lis la complexité de vrais programmes Python, y compris le piège du « in » sur une liste."};
+            }
           }
         ]
       },
@@ -1529,6 +2222,299 @@ compte_a_rebours(4)
             const expected=["4","3","2","1","Decollage !"];
             if(JSON.stringify(res.output)===JSON.stringify(expected)) return {pass:true, message:"Bravo, c'est exactement ça !"};
             return {pass:false, message:`Attendu : ${expected.join(", ")}.`};
+          }
+        }
+      ]
+    },
+    {
+      id:"pa-algos", title:"Algorithmes classiques : chercher et trier",
+      teaser:"Ensuite : les grands classiques — recherche binaire et algorithmes de tri.",
+      story:"Le carnet de Kya contient maintenant des centaines de lieux. Pour retrouver un endroit ou ranger la liste, il faut les <b>grands classiques</b> que tous les développeurs connaissent : chercher et trier.",
+      intro:[
+        "La <strong>recherche linéaire</strong> regarde les éléments un par un : <code>O(n)</code>. Si la liste est <strong>triée</strong>, la <strong>recherche binaire</strong> (ou dichotomie) fait bien mieux : on regarde l'élément du milieu, puis on garde seulement la moitié où la cible peut se trouver. On recommence : <code>O(log n)</code>.",
+        "<strong>Trier</strong>, c'est ranger dans l'ordre. Le <strong>tri par sélection</strong> cherche le plus petit élément et le met en premier, puis recommence sur le reste ; le <strong>tri à bulles</strong> échange deux voisins mal rangés jusqu'à ce que tout soit en ordre. Les deux sont en <code>O(n²)</code>.",
+        "Le <strong>tri fusion</strong> coupe la liste en deux, trie chaque moitié (récursivement !) puis <em>fusionne</em> les deux moitiés triées. Il est en <code>O(n log n)</code> : c'est l'idée qu'utilise le <code>sorted()</code> de Python."
+      ],
+      callout:"Dans ce chapitre, pas de sorted() ni de .sort() : le but est justement de construire ces algorithmes toi-même.",
+      example:{code:
+`def recherche_lineaire(liste, cible):
+    for i in range(len(liste)):
+        if liste[i] == cible:
+            return i
+    return -1
+
+print(recherche_lineaire([4, 8, 15], 8))
+print(recherche_lineaire([4, 8, 15], 99))`},
+      exercises:[
+        {
+          id:"paal-1", title:"La recherche linéaire",
+          instr:`Écris <code>recherche_lineaire(liste, cible)</code> : parcours la liste avec ses indices et retourne l'indice de la première case égale à <code>cible</code>, ou <code>-1</code> si elle n'y est pas. Sans <code>.index()</code>.`,
+          starter:`def recherche_lineaire(liste, cible):
+    # parcours les indices de 0 à len(liste) - 1
+
+    return -1
+`,
+          hints:[
+            `for i in range(len(liste)): si liste[i] == cible, retourne i.`,
+            `def recherche_lineaire(liste, cible):
+    for i in range(len(liste)):
+        if liste[i] == cible:
+            return i
+    return -1`
+          ],
+          solution:`def recherche_lineaire(liste, cible):
+    for i in range(len(liste)):
+        if liste[i] == cible:
+            return i
+    return -1`,
+          checker:(r,studentCode)=>{
+            if(/\.index\(/.test(studentCode)) return {pass:false, message:"Sans .index() : écris toi-même la boucle qui cherche."};
+            const res = AlgoEngine.runPython(studentCode + `
+print(recherche_lineaire([5, 3, 8, 3], 3))
+print(recherche_lineaire([5, 3, 8], 5))
+print(recherche_lineaire([5, 3, 8], 42))
+print(recherche_lineaire([], 1))
+`);
+            if(!res.success) return {pass:false, message:"Il y a une erreur dans le code : "+res.error.message};
+            const expected=["1","0","-1","-1"];
+            if(JSON.stringify(res.output.slice(-4))===JSON.stringify(expected)) return {pass:true, message:"Bravo ! Dans le pire des cas, on regarde toutes les cases : O(n)."};
+            return {pass:false, message:`Attendu : ${expected.join(", ")} (le premier 3 est à l'indice 1, et -1 quand la cible est absente).`};
+          }
+        },
+        {
+          id:"paal-2", title:"La recherche binaire",
+          instr:`La liste est <strong>triée</strong>. Écris <code>recherche_binaire(liste, cible)</code> avec deux bornes <code>debut = 0</code> et <code>fin = len(liste) - 1</code>. Tant que <code>debut &lt;= fin</code> : <code>milieu = (debut + fin) // 2</code> ; si la case du milieu est la cible, retourne <code>milieu</code> ; si elle est plus petite, cherche à droite (<code>debut = milieu + 1</code>), sinon à gauche (<code>fin = milieu - 1</code>). Retourne <code>-1</code> si on ne trouve pas.`,
+          starter:`def recherche_binaire(liste, cible):
+    debut = 0
+    fin = len(liste) - 1
+    # tant que debut <= fin : regarde le milieu et garde la bonne moitié
+
+    return -1
+`,
+          hints:[
+            `while debut <= fin: milieu = (debut + fin) // 2, puis trois cas : égal, plus petit, plus grand.`,
+            `def recherche_binaire(liste, cible):
+    debut = 0
+    fin = len(liste) - 1
+    while debut <= fin:
+        milieu = (debut + fin) // 2
+        if liste[milieu] == cible:
+            return milieu
+        elif liste[milieu] < cible:
+            debut = milieu + 1
+        else:
+            fin = milieu - 1
+    return -1`
+          ],
+          solution:`def recherche_binaire(liste, cible):
+    debut = 0
+    fin = len(liste) - 1
+    while debut <= fin:
+        milieu = (debut + fin) // 2
+        if liste[milieu] == cible:
+            return milieu
+        elif liste[milieu] < cible:
+            debut = milieu + 1
+        else:
+            fin = milieu - 1
+    return -1`,
+          checker:(r,studentCode)=>{
+            if(/\.index\(|\bin\s+liste\b|\bfor\b/.test(studentCode)) return {pass:false, message:"Ici, pas de parcours case par case (ni for, ni .index(), ni « in liste ») : coupe la liste en deux à chaque tour avec while."};
+            const res = AlgoEngine.runPython(studentCode + `
+grande = []
+for k in range(500):
+    grande.append(k * 2)
+print(recherche_binaire([1, 3, 5, 7, 9, 11], 7))
+print(recherche_binaire([1, 3, 5, 7, 9, 11], 1))
+print(recherche_binaire([1, 3, 5, 7, 9, 11], 11))
+print(recherche_binaire([1, 3, 5, 7, 9, 11], 4))
+print(recherche_binaire(grande, 778))
+print(recherche_binaire([], 3))
+`);
+            if(!res.success) return {pass:false, message:"Il y a une erreur dans le code : "+res.error.message};
+            const expected=["3","0","5","-1","389","-1"];
+            if(JSON.stringify(res.output.slice(-6))===JSON.stringify(expected)) return {pass:true, message:"Bravo ! Sur 500 éléments, à peine 9 tours au lieu de 500 : c'est la puissance de O(log n)."};
+            return {pass:false, message:`Attendu : ${expected.join(", ")}. Vérifie les cas où la cible est au tout début, à la toute fin, ou absente.`};
+          }
+        },
+        {
+          id:"paal-3", title:"Le tri par sélection",
+          instr:`Écris <code>tri_selection(liste)</code> sans <code>sorted()</code> ni <code>.sort()</code> : pour chaque position <code>i</code>, cherche l'indice <code>mini</code> du plus petit élément entre <code>i</code> et la fin, puis échange <code>liste[i]</code> et <code>liste[mini]</code> (avec une variable temporaire). Retourne la liste.`,
+          starter:`def tri_selection(liste):
+    for i in range(len(liste)):
+        mini = i
+        # cherche l'indice du plus petit élément entre i + 1 et la fin
+
+        # échange liste[i] et liste[mini]
+
+    return liste
+`,
+          hints:[
+            `Une 2e boucle for j in range(i + 1, len(liste)) : si liste[j] < liste[mini], alors mini = j. Puis temp = liste[i] ; liste[i] = liste[mini] ; liste[mini] = temp.`,
+            `def tri_selection(liste):
+    for i in range(len(liste)):
+        mini = i
+        for j in range(i + 1, len(liste)):
+            if liste[j] < liste[mini]:
+                mini = j
+        temp = liste[i]
+        liste[i] = liste[mini]
+        liste[mini] = temp
+    return liste`
+          ],
+          solution:`def tri_selection(liste):
+    for i in range(len(liste)):
+        mini = i
+        for j in range(i + 1, len(liste)):
+            if liste[j] < liste[mini]:
+                mini = j
+        temp = liste[i]
+        liste[i] = liste[mini]
+        liste[mini] = temp
+    return liste`,
+          checker:(r,studentCode)=>{
+            if(/sorted\(|\.sort\(/.test(studentCode)) return {pass:false, message:"Sans sorted() ni .sort() : le but est de construire le tri toi-même."};
+            const res = AlgoEngine.runPython(studentCode + `
+print(tri_selection([5, 2, 9, 1, 5, 6]))
+print(tri_selection([3, 2, 1]))
+print(tri_selection([]))
+`);
+            if(!res.success) return {pass:false, message:"Il y a une erreur dans le code : "+res.error.message};
+            const expected=["[1, 2, 5, 5, 6, 9]","[1, 2, 3]","[]"];
+            if(JSON.stringify(res.output.slice(-3))===JSON.stringify(expected)) return {pass:true, message:"Bravo ! Une boucle dans une boucle : le tri par sélection est en O(n²)."};
+            return {pass:false, message:`Attendu : ${expected.join(" puis ")}.`};
+          }
+        },
+        {
+          id:"paal-4", title:"Le tri à bulles",
+          instr:`Écris <code>tri_bulles(liste)</code> sans <code>sorted()</code> ni <code>.sort()</code> : répète <code>len(liste)</code> fois un passage où, pour chaque <code>j</code> de 0 à <code>len(liste) - 2</code>, si <code>liste[j] &gt; liste[j + 1]</code>, on échange les deux voisins. Les grands éléments « remontent » comme des bulles. Retourne la liste.`,
+          starter:`def tri_bulles(liste):
+    n = len(liste)
+    for passage in range(n):
+        # compare chaque voisin j et j + 1, échange-les s'ils sont mal rangés
+
+    return liste
+`,
+          hints:[
+            `for j in range(n - 1): if liste[j] > liste[j + 1]: échange avec une variable temp.`,
+            `def tri_bulles(liste):
+    n = len(liste)
+    for passage in range(n):
+        for j in range(n - 1):
+            if liste[j] > liste[j + 1]:
+                temp = liste[j]
+                liste[j] = liste[j + 1]
+                liste[j + 1] = temp
+    return liste`
+          ],
+          solution:`def tri_bulles(liste):
+    n = len(liste)
+    for passage in range(n):
+        for j in range(n - 1):
+            if liste[j] > liste[j + 1]:
+                temp = liste[j]
+                liste[j] = liste[j + 1]
+                liste[j + 1] = temp
+    return liste`,
+          checker:(r,studentCode)=>{
+            if(/sorted\(|\.sort\(/.test(studentCode)) return {pass:false, message:"Sans sorted() ni .sort() : le but est de construire le tri toi-même."};
+            const res = AlgoEngine.runPython(studentCode + `
+print(tri_bulles([4, 1, 3, 9, 7]))
+print(tri_bulles([10, 9, 8, 7]))
+print(tri_bulles([1]))
+`);
+            if(!res.success) return {pass:false, message:"Il y a une erreur dans le code : "+res.error.message};
+            const expected=["[1, 3, 4, 7, 9]","[7, 8, 9, 10]","[1]"];
+            if(JSON.stringify(res.output.slice(-3))===JSON.stringify(expected)) return {pass:true, message:"Bravo ! Les bulles sont remontées. Lui aussi est en O(n²)."};
+            return {pass:false, message:`Attendu : ${expected.join(" puis ")}.`};
+          }
+        },
+        {
+          id:"paal-5", title:"Le tri fusion",
+          instr:`Deux fonctions. <code>fusion(a, b)</code> reçoit deux listes <strong>déjà triées</strong> et retourne une seule liste triée : avance dans les deux avec deux indices <code>i</code> et <code>j</code>, prends toujours le plus petit des deux, puis ajoute ce qui reste. <code>tri_fusion(liste)</code> est récursive : une liste de 0 ou 1 élément est déjà triée ; sinon coupe-la en deux (<code>liste[:milieu]</code> et <code>liste[milieu:]</code>), trie chaque moitié avec <code>tri_fusion</code>, puis fusionne-les.`,
+          starter:`def fusion(a, b):
+    resultat = []
+    i = 0
+    j = 0
+    # tant qu'il reste des éléments dans a ET dans b, prends le plus petit
+
+    # puis ajoute ce qui reste de a et de b
+    return resultat
+
+def tri_fusion(liste):
+    # cas de base, puis couper en deux, trier, fusionner
+    return liste
+`,
+          hints:[
+            `while i < len(a) and j < len(b): compare a[i] et b[j], ajoute le plus petit (append) et avance son indice. Ensuite deux boucles while pour le reste de a et de b.`,
+            `def fusion(a, b):
+    resultat = []
+    i = 0
+    j = 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:
+            resultat.append(a[i])
+            i = i + 1
+        else:
+            resultat.append(b[j])
+            j = j + 1
+    while i < len(a):
+        resultat.append(a[i])
+        i = i + 1
+    while j < len(b):
+        resultat.append(b[j])
+        j = j + 1
+    return resultat
+
+def tri_fusion(liste):
+    if len(liste) <= 1:
+        return liste
+    milieu = len(liste) // 2
+    gauche = tri_fusion(liste[:milieu])
+    droite = tri_fusion(liste[milieu:])
+    return fusion(gauche, droite)`
+          ],
+          solution:`def fusion(a, b):
+    resultat = []
+    i = 0
+    j = 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:
+            resultat.append(a[i])
+            i = i + 1
+        else:
+            resultat.append(b[j])
+            j = j + 1
+    while i < len(a):
+        resultat.append(a[i])
+        i = i + 1
+    while j < len(b):
+        resultat.append(b[j])
+        j = j + 1
+    return resultat
+
+def tri_fusion(liste):
+    if len(liste) <= 1:
+        return liste
+    milieu = len(liste) // 2
+    gauche = tri_fusion(liste[:milieu])
+    droite = tri_fusion(liste[milieu:])
+    return fusion(gauche, droite)`,
+          checker:(r,studentCode)=>{
+            if(/sorted\(|\.sort\(/.test(studentCode)) return {pass:false, message:"Sans sorted() ni .sort() : le but est de construire le tri toi-même."};
+            const res = AlgoEngine.runPython(studentCode + `
+print(fusion([1, 4, 9], [2, 3, 10]))
+print(fusion([], [5, 6]))
+print(tri_fusion([38, 27, 43, 3, 9, 82, 10]))
+print(tri_fusion([2, 1]))
+print(tri_fusion([]))
+`);
+            if(!res.success) return {pass:false, message:"Il y a une erreur dans le code : "+res.error.message};
+            const expected=["[1, 2, 3, 4, 9, 10]","[5, 6]","[3, 9, 10, 27, 38, 43, 82]","[1, 2]","[]"];
+            const out=res.output.slice(-5);
+            if(JSON.stringify(out)===JSON.stringify(expected)) return {pass:true, message:"Bravo ! Couper en deux (log n niveaux) et fusionner (n étapes par niveau) : le tri fusion est en O(n log n)."};
+            if(JSON.stringify(out.slice(0,2))!==JSON.stringify(expected.slice(0,2))) return {pass:false, message:`fusion() d'abord : fusion([1, 4, 9], [2, 3, 10]) devait donner ${expected[0]}, et fusion([], [5, 6]) donner [5, 6].`};
+            return {pass:false, message:`fusion() marche ; c'est tri_fusion() qui coince : tri_fusion([38, 27, 43, 3, 9, 82, 10]) devait donner ${expected[2]}.`};
           }
         }
       ]

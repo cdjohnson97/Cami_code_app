@@ -887,12 +887,15 @@ passe voir comment elle grandit. Design : `docs/superpowers/specs/2026-12-11-mis
 - **`components/mishka/Mishka3D.tsx`** (lazy, sa propre `Canvas`, `useGLTF(url, false)` : pas de Draco) : un
   `AnimationMixer` à elle, fondu de 0,35 s entre humeurs. `typing` = clip `idle` + bras ré-orientés à chaque
   image (`aim` : on fait pivoter un os pour que le segment os → enfant pointe dans une direction monde ; pas
-  besoin de connaître les axes locaux Mixamo), l’ordinateur (`Laptop3D`) est tenu devant sa taille, écran tourné vers elle, les deux mains vers lui. Tête vers Kya
+  besoin de connaître les axes locaux Mixamo). Elle travaille debout à un **pupitre haut** (plateau + pied
+  dont la hauteur suit ses pieds), l'ordinateur posé dessus, écran vers elle, les poignets au bord avant
+  du portable, **au-dessus du plateau**, doigts tendus vers les touches (os `…Middle1`) : rien ne doit passer
+  sous le pupitre (demande de l'utilisateur). Tête vers Kya
   (`lookAt`) ou la souris, ±35°. Accessoires (`MishkaAccessory3D`) recopiés sur la position/rotation de l'os
   `Head`/`Neck` sans son échelle. **La caméra est cadrée à la 3e image** (le cadre de la pose de liaison est
   faux) et elle reste invisible avant. Les mutations three.js passent par des fonctions hors du composant
   (`place`, `gild`, `frameCamera`) : la règle `react-hooks/immutability` refuse de modifier une valeur de hook.
-- **`MishkaCameo.tsx`** (monté par `AppShell` si `MISHKA_READY`) : en bas à droite, 215 px de haut (130 sur téléphone), au plus une visite toutes les 30 s, entre et sort en marchant ;
+- **`MishkaCameo.tsx`** (monté par `AppShell` si `MISHKA_READY`) : en bas à droite, 260 px de haut (160 sur téléphone), au plus une visite toutes les 30 s, entre et sort en marchant ;
   `work` (ordinateur), `congrats`, `chapterDone` (après la fermeture de la fenêtre de fin de chapitre),
   `withKya` sur l'accueil quand `KyaStage` pose `data-kya-phase="perch"` (bulles alternées, celle de Kya
   au-dessus de la scène). Jamais pendant la frappe (`[data-code-editor]`, posé par `CodeEditor`), avec une
@@ -900,7 +903,53 @@ passe voir comment elle grandit. Design : `docs/superpowers/specs/2026-12-11-mis
 - **Atelier** : interrupteur « 🤖 Kya / 👩🏾‍💻 Mishka » (onglets Tenues / Accessoires, choix gardé aussitôt).
   `HumanKya3D` (« Kya en vrai ») a été supprimée.
 - Service worker : `/mishka/` en cache d'abord (mis en cache à la première visite).
+- **Voyage entre chapitres** : Mishka n'y apparaît **pas** (retirée à la demande de l'utilisateur, ne la
+  remets pas). Ses fichiers sont **préchargés** 4 s après le chargement de l'appli (`preloadMishka`, depuis
+  `AppShell`, sauf mouvement réduit ou sans WebGL), pour que ses visites démarrent sans à-coup.
+- **Bac à sable** (`KyaDesk`, `MishkaAtWork`) : Mishka debout à son ordinateur à côté du bureau de Kya,
+  comme si elle la concevait, avec une petite phrase toutes les 10 s ; pas d'apparition « travail » sur cette page.
+- **Collages limités** (`lib/pasteQuota.ts`, testé) : 5 collages de code par 24 h glissantes dans les
+  exercices. `pasteTimes` est dans `AppState` et **suit le compte** (`PROGRESS_KEYS`, schéma : 50 nombres au
+  plus ; la fusion à la connexion réunit les deux listes) : deux élèves sur un même appareil ont chacun leur
+  compteur (la déconnexion vide l'appareil, la reconnexion ramène les collages du compte). Le 6e est refusé
+  (`onPasteCode` renvoie `false` → `preventDefault`). À chaque collage, `ExerciseCard` appelle `mishkaSay()`
+  (`lib/mishkaSay.ts`, évènement DOM `mishka-say`) : Mishka arrive aussitôt (même pendant la frappe, même si
+  « Mishka passe me voir » est coupé) et rappelle que c'est noté dans le parcours et combien il en reste.
 - Non fait : test e2e des apparitions, vérification hors-ligne en production, essai à 390 px.
+
+## Chapitres « complexité » et « algorithmes classiques » (2026-12-12)
+
+Écrits à la main (pas portés). Pour l'utilisateur, c'est **la notion la plus importante du parcours** : le
+cours doit rester riche (explications, formules, cas réels), ne le raccourcis pas.
+- **`a-complexite`** clôt la partie 1, en **pseudocode**, juste après `a-projet` et avant Python. Bandeau
+  `important` (« le chapitre le plus important… », affiché aussi dans la fenêtre d'histoire à l'entrée du
+  chapitre) + **cours en 11 sections** (`lesson`) : pourquoi, compter des étapes, règles du grand O, O(1)
+  (Gauss), O(n), O(n²) (poignées de main), O(log n) (devine le nombre), O(n log n) et O(2ⁿ), tableau des temps,
+  méthode de lecture, pire cas et mémoire. 5 exercices sans listes (le pseudocode du cours n'en a pas).
+- **`p-complexite`** suit `p-dictionnaires` dans la partie 2 (Python) : coût des opérations Python, le
+  dictionnaire en O(1), la technique du « déjà vu » (O(n²) → O(n)), recherche en O(log n), bons réflexes.
+  6 exercices (répertoire Mobile Money, recette, doublons, deux articles pour un budget, devine le nombre,
+  lire la complexité). Les tests de `pcx-3`/`pcx-4` utilisent 3 000 éléments : une solution en O(n²) dépasse
+  la limite de 200 000 étapes du moteur et reçoit un message « ton algorithme est en O(n²) ».
+- **`pa-algos`** reste dans la partie 3 (après `pa-recursivite`) : recherche linéaire et binaire, tri par
+  sélection, à bulles, fusion.
+- Champs de chapitre ajoutés : `important?` et `lesson?: {title, html}[]` (`types.ts`, rendus par
+  `ChapterPage`, styles `.lesson*` dans `globals.css` : `.formula`, `.real`, `.trap`, tableaux). Le moteur ne lit
+  **pas** un dictionnaire Python écrit sur plusieurs lignes : garde-les sur une ligne dans les exercices.
+- Les correcteurs refusent les raccourcis (`sorted`, `.sort`, `.index`, `sum`, boucles là où il n'en faut pas).
+  `tests/unit/complexite.test.ts` : chaque énoncé échoue, chaque solution et dernier indice réussit, et une
+  solution O(n²) est refusée.
+
+## Exercices : indices et éditeur (2026-12-12)
+
+- **Indices** (`ExerciseCard`) : visibles **20 s** (`HINT_MS`, barre qui se vide), puis repliés pour libérer
+  la place ; « 👀 Revoir les indices » les rouvre 20 s. Un indice sur plusieurs lignes s'affiche en code coloré.
+- **Éditeur** (`CodeEditor` + fonctions pures `lib/editorKeys.ts`, testées) : Entrée garde l'indentation et
+  l'augmente après `:` ou un bloc pseudocode (`SI … ALORS`, `POUR`, `TANT QUE`, `FONCTION`, `SINON`), la
+  diminue après `return`/`break` ; Tab / Maj+Tab sur plusieurs lignes ; Retour arrière enlève un niveau
+  d'indentation ou une paire vide ; `( [ { " '` se ferment seuls (et taper le fermant le saute) ; Ctrl+/
+  commente. Ligne du curseur surlignée, « Ligne · Col » à droite de la barre de symboles (ordinateur). Toutes
+  les modifications passent par `execCommand("insertText")` sur la seule partie changée : Ctrl+Z marche.
 
 ## Branches (2026-12-12)
 
