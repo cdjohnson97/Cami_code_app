@@ -5,6 +5,7 @@
 // or chat with Kya on the home page. When she comes is decided by nextVisit (lib/mishkaVisits.ts);
 // what she says by lib/mishkaLines.ts. She never shows while the learner types code, over an open
 // dialog, or in Kya's story. Reduced motion or no WebGL: a still picture fades in with her bubble.
+import { STORY_VIEWS, type View } from "@/lib/routes";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
@@ -251,7 +252,7 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
   useEffect(() => {
     // her opinion on the stats is about that page: she leaves with it
     if (reviewingNow.current && route.view !== "stats") cancel();
-    const t = window.setTimeout(() => (route.view === "kya" ? cancel() : consider("page")), route.view === "kya" ? 0 : 2500);
+    const t = window.setTimeout(() => (STORY_VIEWS.includes(route.view as View) ? cancel() : consider("page")), STORY_VIEWS.includes(route.view as View) ? 0 : 2500);
     return () => window.clearTimeout(t);
   }, [view, route.view, consider, cancel]);
 

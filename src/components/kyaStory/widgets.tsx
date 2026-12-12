@@ -30,6 +30,8 @@ import { sfx } from "@/lib/sfx";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { useAuthStore } from "@/store/useAuthStore";
 import type { StoryApi } from "./types";
+import { MeasuredCurve } from "../grandO/charts";
+import type { Classe } from "@/lib/complexityLab";
 
 // ---- Shared bits ------------------------------------------------------------------------------
 
@@ -186,6 +188,15 @@ const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 function ChallengeVisual({ ch, v, step, played, chat, reduced }: { ch: Challenge; v: Verdict | null; step: number; played: boolean; chat: ChatMsg[]; reduced: boolean }) {
   const steps = v?.steps ?? [];
   const upTo = played ? steps.length : step + 1;
+  if (v?.measures && v.classe && v.measures.length >= 2)
+    return (
+      <div className="rounded-xl border px-3 py-2" style={{ background: "var(--paper)", borderColor: "var(--line)" }}>
+        <p className="m-0 mb-1 text-[12.5px]" style={{ color: "var(--ink-soft)" }}>
+          📈 Étapes mesurées sur ton code pour plusieurs tailles n, et la courbe qui leur correspond :
+        </p>
+        <MeasuredCurve points={v.measures} classe={v.classe as Classe} />
+      </div>
+    );
   if (ch.visual === "rows" && v?.checks)
     return (
       <ul className="grid gap-1.5" aria-label="Résultats des tests">
@@ -431,7 +442,7 @@ function ChallengeCard({ ch, api, color, onSolved }: { ch: Challenge; api: Story
 }
 
 /** A scene's own activity plus its coding challenges, as tabs. Hidden tabs keep their code. */
-function WithChallenges({ api, main, challenges, color }: { api: StoryApi; main: { id: string; label: string; node: ReactNode }; challenges: Challenge[]; color: string }) {
+export function WithChallenges({ api, main, challenges, color }: { api: StoryApi; main: { id: string; label: string; node: ReactNode }; challenges: Challenge[]; color: string }) {
   const [tab, setTab] = useState(main.id);
   const [solved, setSolved] = useState<string[]>([]);
   const busy = api.performing || api.dancing;
@@ -448,6 +459,7 @@ function WithChallenges({ api, main, challenges, color }: { api: StoryApi; main:
 
   return (
     <div className="space-y-2.5">
+      {challenges.length > 0 && (
       <div role="tablist" aria-label="Activités de la scène" className="flex flex-wrap gap-1.5 justify-center">
         {tabs.map((t) => {
           const on = t.id === tab;
@@ -468,6 +480,7 @@ function WithChallenges({ api, main, challenges, color }: { api: StoryApi; main:
           );
         })}
       </div>
+      )}
       <div hidden={tab !== main.id}>{main.node}</div>
       {challenges.map((c) => (
         <div key={c.id} hidden={tab !== c.id}>

@@ -24,7 +24,7 @@ const CONGRATS_CHANCE = 0.6;
 const WITH_KYA_CHANCE = 0.85;
 
 export function nextVisit(i: VisitInput, rand: () => number): VisitKind | null {
-  if (i.blocked || i.editing || i.view === "kya") return null;
+  if (i.blocked || i.editing || (i.view === "kya" || i.view === "complexite" || i.view === "complexite-python")) return null;
   if (i.event === "chapterDone") return "chapterDone";
   if (i.event === "exerciseDone" && i.burst > 1) return null;
   if (i.lastVisit !== null && i.now - i.lastVisit < MIN_GAP_MS) return null;
