@@ -7,7 +7,7 @@ import { allRouteSegments } from "@/lib/routes";
 // Strategy:
 //  - app pages (and only those): network first, cached copy when offline — every page is the
 //    same client app, so any visited-or-precached page boots fully offline;
-//  - /_next/static/* and /icons/*: cache first (content-hashed per build, never changes);
+//  - /_next/static/*, /icons/* and /mishka/* (her 3D files, cached on first visit): cache first (content-hashed per build, never changes);
 //  - everything else (/api/*, /admin, Google sign-in…): untouched, always the network.
 //
 // Updates: a new worker installs in the background, then WAITS (no automatic skipWaiting once an
@@ -28,7 +28,7 @@ const PAGE_CACHE = "cami-pages-" + VERSION;
 const ASSET_CACHE = "cami-assets-" + VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
 
-const isAsset = (url) => url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/");
+const isAsset = (url) => url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/mishka/");
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {

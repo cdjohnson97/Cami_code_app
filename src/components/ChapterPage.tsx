@@ -96,6 +96,9 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
               <div className="flex justify-center mb-2.5"><Mascot mood="happy" size={80} interactive={false} /></div>
               <span className="block font-mono text-[10.5px] uppercase tracking-wide mb-2" style={{ color: "var(--accent)" }}>L&apos;histoire continue</span>
               <div className="text-left text-[14.5px] leading-relaxed mb-5" style={{ color: "var(--ink-soft)" }} dangerouslySetInnerHTML={{ __html: chapter.story }} />
+              {chapter.important && (
+                <div className="lesson-important text-left text-[14px] leading-relaxed mb-5" dangerouslySetInnerHTML={{ __html: chapter.important }} />
+              )}
               <button className="btn-primary btn-sm" onClick={() => setShowStory(false)}>C&apos;est parti</button>
             </motion.div>
           </motion.div>
@@ -119,11 +122,30 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
         </div>
       )}
 
+      {chapter.important && (
+        <div className="lesson-important max-w-[66ch] text-[15.5px] leading-relaxed mb-6" dangerouslySetInnerHTML={{ __html: chapter.important }} />
+      )}
+
       <div className="max-w-[66ch] text-[16.5px] leading-relaxed mt-5" style={{ color: "var(--ink-soft)" }}>
         {chapter.intro.map((p, i) => (
           <p key={i} className="mb-3.5" style={{ color: i === 0 ? "var(--ink-soft)" : undefined }} dangerouslySetInnerHTML={{ __html: p }} />
         ))}
       </div>
+
+      {chapter.lesson && chapter.lesson.length > 0 && (
+        <section aria-label="Le cours" className="max-w-[70ch] mt-8 mb-2">
+          <h2 className="text-[22px] mb-4">Le cours, pas à pas</h2>
+          {chapter.lesson.map((sec, i) => (
+            <details key={i} className="lesson-section" open={i < 2}>
+              <summary>
+                <span className="lesson-num">{i + 1}</span>
+                <span>{sec.title}</span>
+              </summary>
+              <div className="lesson" dangerouslySetInnerHTML={{ __html: sec.html }} />
+            </details>
+          ))}
+        </section>
+      )}
 
       {chapter.callout && (
         <div className="border-l-[3px] rounded-r-[10px] px-4 py-3.5 my-5 max-w-[64ch] text-[14.5px] leading-relaxed" style={{ borderColor: "var(--accent)", background: "var(--paper)", borderTop: "1px solid var(--line)", borderRight: "1px solid var(--line)", borderBottom: "1px solid var(--line)", color: "var(--ink-soft)" }} dangerouslySetInnerHTML={{ __html: chapter.callout }} />

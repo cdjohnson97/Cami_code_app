@@ -1,8 +1,69 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Mascot } from "./Mascot";
+import { detectWebgl, Mascot } from "./Mascot";
+import { MISHKA_READY, MISHKA_STILL } from "@/lib/mishkaAssets";
+
+// Mishka works beside Kya, as if she were still designing her (three.js: lazy)
+const Mishka3D = lazy(() => import("./mishka/Mishka3D"));
+const noSubscribe = () => () => {};
+const DESIGN_LINES = [
+  "Je règle les antennes de Kya… 📡",
+  "Nouvelle version de Kya : elle apprend encore plus vite !",
+  "Kya, ne bouge pas, je teste ta mise à jour.",
+  "Hmm, ce petit bug dans ses bras… je l'ai !",
+  "Et si je lui apprenais à danser la rumba ? 💃",
+  "Tout ce que tu codes ici, Kya l'apprend aussi.",
+];
+
+/** Mishka standing at her laptop, now and then a word about the Kya she is designing. */
+function MishkaAtWork({ wide, dark, reduced }: { wide: boolean; dark: boolean; reduced: boolean }) {
+  const look = useAppStore((s) => s.mishkaLook);
+  const webgl = useSyncExternalStore(noSubscribe, detectWebgl, () => false);
+  const [line, setLine] = useState<string | null>(null);
+  useEffect(() => {
+    if (reduced) return;
+    let i = Math.floor(Math.random() * DESIGN_LINES.length);
+    let hide = 0;
+    const iv = window.setInterval(() => {
+      i = (i + 1) % DESIGN_LINES.length;
+      setLine(DESIGN_LINES[i]);
+      hide = window.setTimeout(() => setLine(null), 3800);
+    }, 10_000);
+    return () => {
+      window.clearInterval(iv);
+      window.clearTimeout(hide);
+    };
+  }, [reduced]);
+  const size = wide ? 232 : 180;
+  return (
+    <div className="absolute" style={{ left: "42%", bottom: 4, transform: "translateX(-50%)", zIndex: 1 }} aria-label="Mishka, la créatrice de Kya, au travail">
+      <AnimatePresence>
+        {line && (
+          <motion.p
+            key={line}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="absolute left-[62%] top-1 z-10 m-0 w-max max-w-[200px] rounded-xl rounded-bl-sm border px-2.5 py-1 text-[12px] font-semibold"
+            style={{ background: "var(--paper)", borderColor: "var(--line)", color: "var(--ink)" }}
+          >
+            {line}
+          </motion.p>
+        )}
+      </AnimatePresence>
+      {reduced || !webgl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={MISHKA_STILL} alt="" style={{ height: size * 0.92, width: "auto" }} />
+      ) : (
+        <Suspense fallback={<div style={{ width: size * 0.7, height: size }} />}>
+          <Mishka3D look={look} mood="typing" size={size} reduced={reduced} dark={dark} facing={-1} />
+        </Suspense>
+      )}
+    </div>
+  );
+}
 import { useAppStore } from "@/store/useAppStore";
 import { useResolvedTheme } from "@/lib/theme";
 import type { MascotMood } from "@/lib/types";
@@ -209,6 +270,9 @@ export function KyaDesk({ event, wide }: { event: DeskEvent; wide: boolean }) {
 
         {/* the floor */}
         <div className="absolute inset-x-0 bottom-0" style={{ height: 40, background: floor }} />
+
+        {/* Mishka, at work beside Kya */}
+        {MISHKA_READY && <MishkaAtWork wide={wide} dark={dark} reduced={reduced} />}
 
         {/* Kya */}
         <motion.div

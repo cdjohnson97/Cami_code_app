@@ -1,5 +1,8 @@
 "use client";
 
+import { PASTE_LIMIT, pasteStatus } from "@/lib/pasteQuota";
+import { mishkaSay } from "@/lib/mishkaSay";
+import { accord } from "@/lib/genre";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Chapter, Exercise, MascotMood, Phase } from "@/lib/types";
@@ -7,6 +10,9 @@ import { useAppStore } from "@/store/useAppStore";
 import { CodeEditor } from "./CodeEditor";
 import { Mascot } from "./Mascot";
 import { highlightCode } from "@/lib/highlight";
+
+/** How long revealed hints stay on screen before folding away (they can be shown again). */
+const HINT_MS = 20_000;
 
 export function ExerciseCard({
   ex,
@@ -32,6 +38,8 @@ export function ExerciseCard({
   const recordUsedSolution = useAppStore((s) => s.recordUsedSolution);
   const recordUsedPaste = useAppStore((s) => s.recordUsedPaste);
   const clearUsedPaste = useAppStore((s) => s.clearUsedPaste);
+  const recordPasteTime = useAppStore((s) => s.recordPasteTime);
+  const gender = useAppStore((s) => s.gender);
   const retryExercise = useAppStore((s) => s.retryExercise);
   const completeExercise = useAppStore((s) => s.completeExercise);
 
@@ -40,9 +48,18 @@ export function ExerciseCard({
   const [consoleErr, setConsoleErr] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
   const [revealedHints, setRevealedHints] = useState(0);
+  // Hints show for HINT_MS, then fold away to free the space next to the editor ("Revoir" brings them back).
+  const [hintsOpenAt, setHintsOpenAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (hintsOpenAt === null) return;
+    const t = window.setTimeout(() => setHintsOpenAt(null), HINT_MS);
+    return () => window.clearTimeout(t);
+  }, [hintsOpenAt]);
   const [solutionOpen, setSolutionOpen] = useState(usedSolution ?? false);
   const [confirmingSolution, setConfirmingSolution] = useState(false);
   const [pasteWarning, setPasteWarning] = useState(false);
+  // pastes left in the last 24 h after this one, or the time the next paste is allowed
+  const [pasteInfo, setPasteInfo] = useState<{ left: number } | { blockedUntil: string } | null>(null);
   const [altShown, setAltShown] = useState(false);
 
   // Compagnon Kya interactif et réactif
@@ -125,13 +142,37 @@ export function ExerciseCard({
     setConfirmingSolution(false);
     setPasteWarning(false);
     setRevealedHints(0);
+    setHintsOpenAt(null);
     triggerCompanion("happy", "C'est parti pour le 100% autonome ! 💪", 3000);
   }
 
-  function handlePasteCode() {
+  // 5 pastes per 24 h (lib/pasteQuota.ts); Mishka reminds the learner of the rule at each paste
+  function handlePasteCode(): boolean {
+    const now = Date.now();
+    const st = pasteStatus(useAppStore.getState().pasteTimes ?? [], now);
+    if (!st.allowed) {
+      const at = new Date(st.nextAt!).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+      setPasteInfo({ blockedUntil: at });
+      setPasteWarning(true);
+      triggerCompanion("think", "Collage refusé : tape le code toi-même !", 3000);
+      mishkaSay({
+        stern: true,
+        text: `Stop ! Tu as déjà collé du code ${PASTE_LIMIT} fois en 24 h. Prochain collage possible à ${at}. D'ici là, tape-le toi-même : c'est comme ça qu'on apprend !`,
+      });
+      return false;
+    }
+    recordPasteTime(now);
     recordUsedPaste(ex.id);
+    const left = st.left - 1;
+    setPasteInfo({ left });
     setPasteWarning(true);
     triggerCompanion("curious", "Bloc de code collé détecté !", 2800);
+    mishkaSay({
+      text: `Hé, je t'ai ${accord(gender, "vu", "vue", "vu·e")} coller du code ! Ce sera noté dans ton parcours (« Code collé »). Fais attention la prochaine fois : tape-le toi-même. ${
+        left ? `Il te reste ${left} collage${left > 1 ? "s" : ""} sur 24 h.` : "C'était ton dernier collage pour 24 h."
+      }`,
+    });
+    return true;
   }
 
   const isWithAid = !!(usedSolution || usedPaste);
@@ -216,8 +257,23 @@ export function ExerciseCard({
             <span className="text-xl leading-none mt-0.5">📋</span>
             <div className="flex-1">
               <p className="text-[13.5px] font-bold mb-1">
-                Bloc de code collé détecté
+                {pasteInfo && "blockedUntil" in pasteInfo ? "Collage refusé" : "Bloc de code collé détecté"}
               </p>
+              {pasteInfo && (
+                <p className="text-[13px] font-semibold mb-1.5">
+                  {"blockedUntil" in pasteInfo
+                    ? `Tu as utilisé tes ${PASTE_LIMIT} collages des dernières 24 h. Prochain collage possible à ${pasteInfo.blockedUntil}.`
+                    : pasteInfo.left
+                      ? `Il te reste ${pasteInfo.left} collage${pasteInfo.left > 1 ? "s" : ""} sur 24 h (${PASTE_LIMIT} au plus).`
+                      : `C'était ton dernier collage pour 24 h (${PASTE_LIMIT} au plus).`}
+                </p>
+              )}
+              {pasteInfo && "blockedUntil" in pasteInfo ? (
+                <button className="btn-primary btn-sm" onClick={() => setPasteWarning(false)}>
+                  D&apos;accord, je le tape
+                </button>
+              ) : (
+              <>
               <p className="text-[13px] leading-relaxed mb-3">
                 Retaper le code au clavier est essentiel pour mémoriser la syntaxe et la logique.
                 Si tu valides avec ce code, l&apos;exercice sera enregistré avec la mention <strong>« Code collé »</strong> et les badges de réussite autonome (ex. <em>Sans faute</em>) ne seront pas accordés.
@@ -242,6 +298,8 @@ export function ExerciseCard({
                   Garder ce code (mention &quot;Code collé&quot;)
                 </button>
               </div>
+              </>
+              )}
             </div>
           </div>
         </div>
@@ -308,29 +366,64 @@ export function ExerciseCard({
 
       {!feedback?.ok && !completed && (
         <div className="mx-5 mb-4 flex flex-col gap-2.5">
-          {/* Indices progressifs */}
-          {ex.hints.slice(0, revealedHints).map((hintText, i) => (
-            <div
-              key={i}
-              className="rounded-[9px] px-3.5 py-2.5 text-[13.5px] leading-relaxed"
-              style={{ background: "var(--warn-soft)", color: "var(--warn-ink)" }}
-            >
-              <span className="block font-mono text-[10.5px] uppercase tracking-wide mb-1 opacity-80">
-                Indice {i + 1} sur {ex.hints.length}
-              </span>
-              {hintText}
-            </div>
-          ))}
+          {/* Indices progressifs : visibles 20 s, puis repliés pour libérer la place */}
+          <AnimatePresence initial={false}>
+            {hintsOpenAt !== null && revealedHints > 0 && (
+              <motion.div
+                key={hintsOpenAt}
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3 }}
+                className="flex flex-col gap-2.5 overflow-hidden"
+                aria-live="polite"
+              >
+                {ex.hints.slice(0, revealedHints).map((hintText, i) => (
+                  <div
+                    key={i}
+                    className="rounded-[9px] px-3.5 py-2.5 text-[13.5px] leading-relaxed"
+                    style={{ background: "var(--warn-soft)", color: "var(--warn-ink)" }}
+                  >
+                    <span className="block font-mono text-[10.5px] uppercase tracking-wide mb-1 opacity-80">
+                      Indice {i + 1} sur {ex.hints.length}
+                    </span>
+                    {hintText.includes("\n") ? (
+                      <pre
+                        className="m-0 mt-1 rounded-md px-3 py-2 font-mono text-[12.5px] leading-relaxed overflow-x-auto whitespace-pre"
+                        style={{ background: "var(--editor-bg)", color: "var(--editor-ink)" }}
+                        dangerouslySetInnerHTML={{ __html: highlightCode(hintText, langKey) }}
+                      />
+                    ) : (
+                      hintText
+                    )}
+                  </div>
+                ))}
+                <div className="flex items-center gap-2.5 text-[11.5px]" style={{ color: "var(--ink-faint)" }}>
+                  <div className="h-1 flex-1 rounded-full overflow-hidden" style={{ background: "var(--line)" }}>
+                    <div className="hint-timer h-full rounded-full" style={{ background: "var(--warn-ink)", animationDuration: `${HINT_MS}ms` }} />
+                  </div>
+                  <button className="underline-offset-2 hover:underline" onClick={() => setHintsOpenAt(null)}>Masquer</button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-          {/* Bouton pour afficher l'indice suivant */}
-          {revealedHints < ex.hints.length && (
-            <button
-              className="btn-ghost btn-sm self-start"
-              onClick={() => setRevealedHints((n) => n + 1)}
-            >
-              💡 {revealedHints === 0 ? "Voir un indice" : `Voir l'indice suivant (${revealedHints + 1}/${ex.hints.length})`}
-            </button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {/* Bouton pour afficher l'indice suivant */}
+            {revealedHints < ex.hints.length && (
+              <button
+                className="btn-ghost btn-sm self-start"
+                onClick={() => { setRevealedHints((n) => n + 1); setHintsOpenAt(Date.now()); }}
+              >
+                💡 {revealedHints === 0 ? "Voir un indice" : `Voir l'indice suivant (${revealedHints + 1}/${ex.hints.length})`}
+              </button>
+            )}
+            {revealedHints > 0 && hintsOpenAt === null && (
+              <button className="btn-ghost btn-sm self-start" onClick={() => setHintsOpenAt(Date.now())}>
+                👀 Revoir {revealedHints > 1 ? `les ${revealedHints} indices` : "l'indice"}
+              </button>
+            )}
+          </div>
 
           {/* Solution : disponible uniquement quand tous les indices sont consultés */}
           {revealedHints >= ex.hints.length && (

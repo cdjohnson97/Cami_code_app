@@ -1,5 +1,6 @@
 import type { AppState } from "@/lib/types";
 import { isLook, isSwatches } from "@/lib/kyaLook";
+import { isMishkaLook } from "@/lib/mishka";
 
 // What follows the account across devices, split into the two MongoDB documents kept per user.
 // Anything not listed here stays on the device only (route, animations, sidebarCollapsed…).
@@ -19,6 +20,7 @@ export const PROGRESS_KEYS = [
   "storySeen",
   "sandboxCode",
   "completionDate",
+  "pasteTimes",
 ] as const satisfies readonly (keyof AppState)[];
 
 /** How the app looks and talks to the learner → collection `preferences`. */
@@ -30,6 +32,8 @@ export const PREFERENCE_KEYS = [
   "soundOn",
   "kyaLook",
   "kyaSwatches",
+  "mishkaOn",
+  "mishkaLook",
   "sandboxLang",
   "classId",
 ] as const satisfies readonly (keyof AppState)[];
@@ -77,6 +81,8 @@ export function mergeProgress(local: ProgressData, remote: Partial<ProgressData>
     lastVisitDay: localIsNewer ? local.lastVisitDay : remote.lastVisitDay ?? local.lastVisitDay,
     bestStreak: Math.max(local.bestStreak, remote.bestStreak ?? 0),
     completionDate: dates[0] ?? null,
+    // pastes from both sides (the 24 h limit counts them all), the 50 latest
+    pasteTimes: [...new Set([...(local.pasteTimes ?? []), ...(remote.pasteTimes ?? [])])].sort((a, b) => a - b).slice(-50),
   };
 }
 
@@ -110,6 +116,7 @@ const PROGRESS_SCHEMA: Record<keyof ProgressData, Check> = {
   failedAttempts: recordOf(isCount),
   usedSolution: recordOf(isBool),
   usedPaste: recordOf(isBool),
+  pasteTimes: (v) => Array.isArray(v) && v.length <= 50 && v.every((t) => typeof t === "number" && Number.isFinite(t) && t >= 0),
   earnedBadges: recordOf(isBool),
   streak: isCount,
   bestStreak: isCount,
@@ -127,6 +134,8 @@ const PREFERENCES_SCHEMA: Record<keyof PreferencesData, Check> = {
   soundOn: isBool,
   kyaLook: isLook,
   kyaSwatches: isSwatches,
+  mishkaOn: isBool,
+  mishkaLook: isMishkaLook,
   sandboxLang: oneOf("pseudo", "python"),
   classId: nullable(isString(24)),
 };

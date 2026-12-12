@@ -238,6 +238,8 @@ export function KyaStage({ started }: { started: boolean }) {
 
     /** On top of the word: careful little strolls along the letters, a gesture now and then. */
     async function perch(ms: number) {
+      // Mishka may come by and chat with Kya while she strolls (MishkaCameo watches this)
+      scope.current?.setAttribute("data-kya-phase", "perch");
       const until = Date.now() + ms;
       while (Date.now() < until) {
         const b = wordBox();
@@ -251,6 +253,7 @@ export function KyaStage({ started }: { started: boolean }) {
           setMood("happy");
         }
       }
+      scope.current?.setAttribute("data-kya-phase", "game");
     }
 
     // ---- 1. Intro: Kya types print("KyaCode") and the letters fly into the word -------------
