@@ -922,6 +922,41 @@ plus disponible, donc **conçus de zéro**, pas portés.
   qui affiche aussi « Version x.y.z »). Pas sur les pages plein écran. Pendant la carte, la Mishka des visites est
   retirée (`useWhatsNewOpen`) : une seule Mishka à l'écran.
 
+## Espaces admin, enseignant et élève redessinés (2026-12-13)
+
+- **Kit commun** : `components/staff/kit.tsx` (client) : `StaffShell` (alias `Shell`), barre du haut collante avec
+  navigation selon la zone (`/admin` → Suivi · Classes · Paramètres ; `/enseignant` → Mes classes · Paramètres ;
+  `/eleve`), interrupteur ☀️/🌙 et lien « Parcours » ; puis `PageHeader` (Kya en SVG), `StatCard`/`CountUp`, `Panel`,
+  `Tabs`/`TabPanel`, `TableCard`/`Row`, `CodeChip` (copie + toast), `Field`/`fieldCls`, `Button`, `Loading`
+  (squelettes `.cami-skeleton`), `EmptyState`, `Message`. Icônes en traits dans `components/staff/icons.tsx` (pas
+  d'emoji d'interface). `app/admin/ui.tsx` ne fait plus que ré-exporter le kit + `formatDate`/`formatAvg` : les pages
+  serveur (`/admin`, `/admin/eleve/[id]`) appellent ces fonctions, elles ne doivent donc pas venir d'un module client.
+- **Thème** : `StaffShell` appelle `useStandaloneApp()` (pages hors d'`AppShell`). `persistTheme()` change le thème
+  local **et** l'envoie au compte (`PUT /api/me { preferences: { theme } }`), sinon la synchro du parcours remettrait
+  l'ancien. `MotionConfig reducedMotion="user"` couvre tout l'espace.
+- **Piège** : une pastille animée `absolute -z-10` dans un bouton passe **derrière** le fond du conteneur (onglets,
+  navigation) : le bouton doit avoir `isolate`. Et `ProgressBar` anime `scaleX` sur une largeur fixe : animer
+  `width` de 0 à un `%` affichait des barres pleines pour les lignes hors de l'écran.
+- **SweetAlert** (`lib/swal.ts`) : une seule feuille de style injectée dans `<head>` (`#cami-swal-theme`), jetons CSS
+  (suit clair/sombre), `buttonsStyling: false`, animations d'entrée maison (coupées en mouvement réduit). Aides :
+  `toast()`, `confirmAction({ danger })` (bouton rouge, focus sur Annuler), `alertError()`. Plus aucun
+  `SweetAlert.fire` direct dans l'app : passe par `swal()`.
+- **Paramètres** (`/admin/parametres`, `/enseignant/parametres`, `components/staff/StaffSettings.tsx`) : nom affiché
+  (`preferences.name` via `PUT /api/me`), thème, et réglages d'une classe (nom, expiration du code, élèves max,
+  **nouveau code**) via `PATCH /api/classes/[id]`, désormais ouvert à l'enseignant·e **propriétaire** (rôle relu en
+  base) et plus seulement à l'admin. `?classe=<id>` présélectionne une classe.
+- **Corrigés au passage** : la page classe de l'enseignant·e plantait (elle lisait `data.name`/`data.members` alors
+  que `/stats` renvoie `{ class, stats, students, devoirs }`) ; la création de devoir envoyait `action`, refusé par le
+  schéma (400) ; l'export était enregistré en `.json` (c'est du CSV) ; `/stats` calculait le total d'exercices au
+  hasard (il utilise `totalExerciseCount()`) ; l'enseignant·e ne pouvait retirer personne (`removeMember` était
+  réservé à l'admin : il accepte maintenant le ou la propriétaire, pour des élèves seulement) ; l'élève ne savait pas
+  quels devoirs il avait rendus (`GET /api/devoirs` ajoute `submitted` pour un élève). Le formulaire « ajouter un
+  membre » vide de la page enseignant a été retiré (l'ajout reste un geste d'admin).
+- Vérifié dans Chromium (Playwright, **API simulée** avec `page.route`, rien dans MongoDB) : ordinateur et 390 px,
+  clair et sombre, onglets, rendus d'un devoir, alertes de confirmation et de saisie, zéro erreur console. **Pas**
+  vérifiés avec des données : `/admin` et `/admin/eleve/[id]` (rendu serveur qui lit MongoDB), et les nouvelles
+  écritures serveur (PATCH classe, retrait par l'enseignant·e, `submitted`) n'ont pas tourné contre une base.
+
 ## Mishka, la créatrice de Kya (2026-12-11/12)
 
 Personnage humain en 3D (jeune développeuse de Brazzaville, lunettes rondes, créoles) qui a créé Kya et

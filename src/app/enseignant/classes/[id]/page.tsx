@@ -1,737 +1,594 @@
 "use client";
 
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
-import { Mascot } from "@/components/Mascot";
-import { useEffect, useState } from "react";
-import SweetAlert from "sweetalert2";
-import { Card, HeadRow, Message, Shell } from "@/app/admin/ui";
-import { copyToClipboard } from "@/lib/clipboard";
+import { use, useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { alertError, confirmAction, toast } from "@/lib/swal";
 import { QrCode } from "@/components/QrCode";
 import { classJoinUrl } from "@/lib/classJoin";
+import { flatChapters } from "@/lib/progress";
+import {
+  Avatar,
+  Button,
+  Card,
+  CodeChip,
+  EmptyState,
+  Field,
+  HeadRow,
+  Loading,
+  Message,
+  ProgressBar,
+  Reveal,
+  Row,
+  Shell,
+  StatCard,
+  StatGrid,
+  TableCard,
+  Tabs,
+  TabPanel,
+  ease,
+  fieldCls,
+  fieldStyle,
+  formatDate,
+} from "@/components/staff/kit";
+import { Icon } from "@/components/staff/icons";
 
-
-type Member = {
-  userId: string;
-  role: string;
-  name: string | null;
-  email: string | null;
-};
-
-type Devoir = {
-  id: string;
-  classId: string;
-  title: string;
-  exerciseId: string;
-  dueDate: string | null;
-  createdAt: string;
-};
-
-type Annonce = {
-  id: string;
-  classId: string;
-  title: string;
-  content: string;
-  createdBy: string;
-  createdAt: string;
-};
-
-type Badge = {
-  id: string;
-  name: string;
-  description: string;
-  icon: string;
-};
-
-type ClassDetail = {
-  id: string;
-  code: string;
-  name: string;
-  teacherId: string;
-  members: Member[];
-  stats: {
-    totalStudents: number;
-    avgPct: number;
-    completedCourse: number;
-    totalExercises: number;
-  };
+type Student = { id: string; name: string | null; email: string | null; completed: number; total: number; pct: number; streak: number; lastVisitDay: string | null };
+type Devoir = { id: string; title: string; exerciseId: string; dueDate: string | null; createdAt: string };
+type Annonce = { id: string; title: string; content: string; createdAt: string };
+type Badge = { id: string; name: string; description: string; icon: string };
+type Soumis = { id: string; userId: string; name: string | null; email: string | null; status: string; submittedAt: string | null; note: string | null };
+type ClassInfo = { id: string; code: string; name: string; memberCount: number; codeExpiresAt: string | null; maxStudents: number | null };
+type StatsResponse = {
+  class: ClassInfo;
+  stats: { totalStudents: number; avgPct: number; completedCourse: number; totalExercises: number };
+  students: Student[];
   devoirs: Devoir[];
-  annonces: Annonce[];
-  badges: Badge[];
 };
+
+type TabKey = "eleves" | "devoirs" | "annonces" | "badges" | "partage";
+
+const BACK = { href: "/enseignant", label: "Mes classes" };
+const BADGE_ICONS = ["🏅", "⭐", "🚀", "🧠", "💡", "🔥", "🎯", "🏆", "🌟", "💪"];
+
+/** Every exercise of the course, grouped by chapter, for the homework picker. */
+function useExerciseIndex() {
+  return useMemo(() => {
+    const groups = flatChapters().map(({ phase, chapter }) => ({
+      label: `${phase.shortLabel} · ${chapter.title}`,
+      exercises: chapter.exercises.map((ex) => ({ id: ex.id, title: ex.title })),
+    }));
+    const titles = new Map<string, string>();
+    for (const g of groups) for (const ex of g.exercises) titles.set(ex.id, `${ex.title} (${g.label})`);
+    return { groups, titles };
+  }, []);
+}
+
+async function send(url: string, method: string, body?: object) {
+  const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({}));
+  return { ok: r.ok, error: (d as { error?: string }).error };
+}
 
 export default function EnseignantClassDetail({ params }: { params: Promise<{ id: string }> }) {
-  const [data, setData] = useState<ClassDetail | null>(null);
+  const { id } = use(params);
+  const [data, setData] = useState<StatsResponse | null>(null);
+  const [annonces, setAnnonces] = useState<Annonce[]>([]);
+  const [badges, setBadges] = useState<Badge[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [annonces, setAnnonces] = useState<Annonce[]>([]);
-  const [soumisOpen, setSoumisOpen] = useState<string | null>(null);
-  const [soumisData, setSoumisData] = useState<{ id: string; userId: string; name: string | null; email: string | null; status: string; submittedAt: string | null; note: string | null }[]>([]);
+  const [tab, setTab] = useState<TabKey>("eleves");
+  const [openDevoir, setOpenDevoir] = useState<string | null>(null);
+  const [soumis, setSoumis] = useState<Record<string, Soumis[]>>({});
+  const [badgeIcon, setBadgeIcon] = useState("🏅");
+  const [busy, setBusy] = useState(false);
+  const [joinUrl, setJoinUrl] = useState("");
+  const { groups, titles } = useExerciseIndex();
+
+  const load = useCallback(async () => {
+    try {
+      const [statsR, badgesR, annoncesR] = await Promise.all([
+        fetch(`/api/classes/${id}/stats`),
+        fetch(`/api/classes/${id}/badges`),
+        fetch(`/api/annonces?classId=${id}`),
+      ]);
+      if (statsR.status === 403) throw new Error("Seul·e l'enseignant·e de cette classe (ou un admin) peut l'ouvrir ici.");
+      if (!statsR.ok || !badgesR.ok || !annoncesR.ok) throw new Error("Impossible de charger la classe.");
+      const [stats, badgesData, annoncesData] = await Promise.all([statsR.json(), badgesR.json(), annoncesR.json()]);
+      setData(stats);
+      setJoinUrl(classJoinUrl(stats.class.code));
+      setBadges(badgesData.badges ?? []);
+      setAnnonces(annoncesData.annonces ?? []);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Impossible de charger la classe.");
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const { id } = await params;
-      try {
-        const [statsR, badgesR, annoncesR] = await Promise.all([
-          fetch(`/api/classes/${id}/stats`),
-          fetch(`/api/classes/${id}/badges`),
-          fetch(`/api/annonces?classId=${id}`),
-        ]);
-        if (!statsR.ok || !badgesR.ok || !annoncesR.ok) throw new Error("Impossible de charger la classe");
-        const stats = await statsR.json();
-        const badgesData = await badgesR.json();
-        const annoncesData = await annoncesR.json();
-        if (!cancelled) {
-          setData({ ...stats, badges: badgesData.badges ?? [], annonces: [] });
-          setAnnonces(annoncesData.annonces ?? []);
-        }
-      } catch {
-        if (!cancelled) setError("Impossible de charger la classe.");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- first load from the API
+    void load();
+  }, [load]);
 
-  async function handleCopyCode() {
-    const ok = await copyToClipboard(data?.code ?? "");
-    if (ok) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-      SweetAlert.fire({ icon: "success", title: "Code copié !", timer: 1500, showConfirmButton: false, toast: true, position: "top-end" });
-    }
-  }
-
-  async function handleCreateDevoir(e: React.FormEvent) {
+  async function handleCreateDevoir(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget as HTMLFormElement;
-    const formData = new FormData(form);
-    const title = (formData.get("title") as string).trim();
-    const exerciseId = (formData.get("exerciseId") as string).trim();
-    const dueDate = (formData.get("dueDate") as string) || null;
-    const classId = (await params).id;
-
-    if (!title || !exerciseId) {
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: "Titre et ID exercice requis" });
-      return;
-    }
-
-    const r = await fetch("/api/devoirs", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "create", classId, exerciseId, title, dueDate }),
-    });
-    if (r.ok) {
-      form.reset();
-      window.location.reload();
-    } else {
-      const d = await r.json().catch(() => ({}));
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: d.error ?? "Impossible de créer le devoir" });
-    }
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const title = String(fd.get("title") ?? "").trim();
+    const exerciseId = String(fd.get("exerciseId") ?? "");
+    const dueDate = String(fd.get("dueDate") ?? "") || null;
+    if (!title || !exerciseId) return void alertError("Donne un titre et choisis un exercice.");
+    setBusy(true);
+    const r = await send("/api/devoirs", "POST", { classId: id, exerciseId, title, dueDate });
+    setBusy(false);
+    if (!r.ok) return void alertError(r.error ?? "Impossible de créer le devoir.");
+    form.reset();
+    void toast("Devoir créé");
+    void load();
   }
 
-  async function handleCreateAnnonce(e: React.FormEvent) {
-    e.preventDefault();
-    const form = e.currentTarget as HTMLFormElement;
-    const formData = new FormData(form);
-    const title = (formData.get("title") as string).trim();
-    const content = (formData.get("content") as string).trim();
-    const classId = (await params).id;
-
-    if (!title || !content) {
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: "Titre et contenu requis" });
-      return;
-    }
-
-    const r = await fetch("/api/annonces", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ classId, title, content }),
-    });
-    if (r.ok) {
-      form.reset();
-      SweetAlert.fire({ icon: "success", title: "Annonce publiée", timer: 1500, showConfirmButton: false, toast: true, position: "top-end" });
-      window.location.reload();
-    } else {
-      const d = await r.json().catch(() => ({}));
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: d.error ?? "Impossible de publier l'annonce" });
-    }
+  async function handleDeleteDevoir(d: Devoir) {
+    const ok = await confirmAction({ title: "Supprimer ce devoir ?", text: `« ${d.title} » disparaîtra de l'espace des élèves.`, confirm: "Supprimer", danger: true });
+    if (!ok) return;
+    const r = await send(`/api/devoirs/${d.id}`, "DELETE");
+    if (!r.ok) return void alertError(r.error ?? "Impossible de supprimer le devoir.");
+    void toast("Devoir supprimé");
+    void load();
   }
 
-  async function handleAddMember(e: React.FormEvent) {
-    e.preventDefault();
-    const form = e.currentTarget as HTMLFormElement;
-    const formData = new FormData(form);
-    const classId = (await params).id;
-    const userId = formData.get("userId") as string;
-    const memberRole = (formData.get("memberRole") as string) || "student";
-
-    if (!userId) {
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: "Sélectionnez un utilisateur" });
-      return;
-    }
-
-    const r = await fetch("/api/classes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "addMember", classId, userId, memberRole }),
-    });
-    if (r.ok) {
-      SweetAlert.fire({ icon: "success", title: "Membre ajouté", timer: 1500, showConfirmButton: false, toast: true, position: "top-end" });
-      window.location.reload();
-    } else {
-      const d = await r.json().catch(() => ({}));
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: d.error ?? "Impossible d'ajouter le membre" });
-    }
-  }
-
-  async function handleRemoveMember(userId: string, userName: string) {
-    const result = await SweetAlert.fire({
-      title: "Retirer ce membre ?",
-      text: `${userName} ne fera plus partie de cette classe.`,
-      icon: "question",
-      showCancelButton: true,
-      confirmButtonText: "Retirer",
-      cancelButtonText: "Annuler",
-      confirmButtonColor: "#ef4444",
-      reverseButtons: true,
-    });
-    if (!result.isConfirmed) return;
-
-    const classId = (await params).id;
-    const r = await fetch("/api/classes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "removeMember", classId, userId }),
-    });
-    if (r.ok) {
-      SweetAlert.fire({ icon: "success", title: "Membre retiré", timer: 1500, showConfirmButton: false, toast: true, position: "top-end" });
-      window.location.reload();
-    } else {
-      const d = await r.json().catch(() => ({}));
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: d.error ?? "Impossible de retirer le membre" });
-    }
-  }
-
-  async function handleExportClasse() {
-    const classId = (await params).id;
-    const r = await fetch(`/api/export/classes/${classId}`);
-    if (r.ok) {
-      const blob = await r.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `classe-${classId}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      SweetAlert.fire({ icon: "success", title: "Export téléchargé", timer: 1500, showConfirmButton: false, toast: true, position: "top-end" });
-    } else {
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: "Impossible d'exporter la classe" });
-    }
-  }
-
-  async function handleViewSoumis(devoirId: string) {
-    setSoumisOpen(devoirId);
-    setSoumisData([]);
+  async function toggleSoumis(devoirId: string) {
+    if (openDevoir === devoirId) return setOpenDevoir(null);
+    setOpenDevoir(devoirId);
     const r = await fetch(`/api/devoirs/${devoirId}/soumis`);
-    if (r.ok) {
-      const d = await r.json();
-      setSoumisData(d.soumis ?? []);
-    } else {
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: "Impossible de charger les soumissions" });
-    }
+    if (!r.ok) return void alertError("Impossible de charger les rendus.");
+    const d = await r.json();
+    setSoumis((s) => ({ ...s, [devoirId]: d.soumis ?? [] }));
   }
 
-  if (loading) {
+  async function handleCreateAnnonce(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const title = String(fd.get("title") ?? "").trim();
+    const content = String(fd.get("content") ?? "").trim();
+    if (!title || !content) return void alertError("Il faut un titre et un message.");
+    setBusy(true);
+    const r = await send("/api/annonces", "POST", { classId: id, title, content });
+    setBusy(false);
+    if (!r.ok) return void alertError(r.error ?? "Impossible de publier l'annonce.");
+    form.reset();
+    void toast("Annonce publiée");
+    void load();
+  }
+
+  async function handleCreateBadge(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const name = String(fd.get("name") ?? "").trim();
+    const description = String(fd.get("description") ?? "").trim();
+    if (!name || !description) return void alertError("Il faut un nom et une description.");
+    setBusy(true);
+    const r = await send(`/api/classes/${id}/badges`, "POST", { name, description, icon: badgeIcon });
+    setBusy(false);
+    if (!r.ok) return void alertError(r.error ?? "Impossible de créer le badge.");
+    form.reset();
+    void toast("Badge créé");
+    void load();
+  }
+
+  async function handleRemoveStudent(s: Student) {
+    const ok = await confirmAction({
+      title: "Retirer cet élève ?",
+      text: `${s.name || s.email || "Cet élève"} ne fera plus partie de la classe. Sa progression est gardée sur son compte.`,
+      confirm: "Retirer",
+      danger: true,
+      icon: "question",
+    });
+    if (!ok) return;
+    const r = await send("/api/classes", "POST", { action: "removeMember", classId: id, userId: s.id });
+    if (!r.ok) return void alertError(r.error ?? "Impossible de retirer l'élève.");
+    void toast("Élève retiré·e");
+    void load();
+  }
+
+  async function handleExport() {
+    const r = await fetch(`/api/export/classes/${id}`);
+    if (!r.ok) return void alertError("Impossible d'exporter la classe.");
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `classe-${(data?.class.name ?? id).replace(/[^\p{L}\p{N}_-]+/gu, "-")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    void toast("Export téléchargé");
+  }
+
+  if (loading)
     return (
-      <Shell>
-        <div className="flex flex-col items-center justify-center py-20">
-          <Mascot mood="think" size={96} />
-          <p className="mt-4 text-[14px]" style={{ color: "var(--ink-soft)" }}>Chargement…</p>
-        </div>
+      <Shell back={BACK}>
+        <Loading label="Chargement de la classe…" />
       </Shell>
     );
-  }
-  if (error) return <Shell><Message text={error} /></Shell>;
-  if (!data) return <Shell><Message text="Classe introuvable." /></Shell>;
+  if (error || !data)
+    return (
+      <Shell back={BACK}>
+        <Message text={error ?? "Classe introuvable."} />
+      </Shell>
+    );
 
-  const teachers = data.members.filter((m) => m.role === "teacher");
-  const students = data.members.filter((m) => m.role === "student");
-  const joinUrl = classJoinUrl(data.code);
+  const { class: cls, stats, students, devoirs } = data;
+  const expired = cls.codeExpiresAt ? new Date(cls.codeExpiresAt) < new Date() : false;
 
   return (
-    <Shell>
-      <AnimatePresence>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-baseline gap-2 mb-8"
-        >
-          <Link href="/enseignant" className="inline-block text-[13.5px] no-underline mb-5" style={{ color: "var(--accent)" }}>
-            ← Mon tableau de bord
-          </Link>
-        </motion.div>
-      </AnimatePresence>
-
-      <div className="max-w-[800px]">
-        {/* En-tête */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="rounded-2xl border p-8 mb-8" style={{ background: "var(--paper)", borderColor: "var(--line)" }}
-        >
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className="text-3xl font-bold mb-1" style={{ color: "var(--ink)" }}>{data.name}</h1>
-              <p className="text-[14px]" style={{ color: "var(--ink-soft)" }}>
-                Code d&apos;invitation à partager avec vos élèves.
-              </p>
+    <Shell back={BACK}>
+      <Reveal>
+        <Card className="mb-8 p-5 md:p-7">
+          <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <div className="min-w-0">
+              <div className="mb-1 text-[12px] font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--accent)" }}>
+                Ma classe
+              </div>
+              <h1 className="mb-3 font-display text-[30px] font-semibold leading-tight md:text-[36px]">{cls.name}</h1>
+              <div className="flex flex-wrap items-center gap-3">
+                <CodeChip code={cls.code} />
+                {cls.codeExpiresAt && (
+                  <span
+                    className="rounded-full px-2.5 py-1 text-[12px] font-semibold"
+                    style={{ background: expired ? "var(--error-soft)" : "var(--warn-soft)", color: expired ? "var(--error)" : "var(--warn)" }}
+                  >
+                    {expired ? "Code expiré" : `Expire le ${formatDate(cls.codeExpiresAt)}`}
+                  </span>
+                )}
+                {cls.maxStudents && (
+                  <span className="rounded-full px-2.5 py-1 text-[12px] font-semibold" style={{ background: "var(--accent-soft)", color: "var(--accent)" }}>
+                    {stats.totalStudents}/{cls.maxStudents} élèves
+                  </span>
+                )}
+              </div>
             </div>
-            <div className="flex flex-col items-end gap-2">
-              <div className="flex items-center gap-3 rounded-xl border px-4 py-3 bg-accent-soft" style={{ borderColor: "var(--accent)" }}>
-                <span className="font-mono text-xl font-bold" style={{ color: "var(--accent)" }}>{data.code}</span>
-                <button
-                  onClick={handleCopyCode}
-                  className="p-2 rounded-lg hover:bg-accent transition-colors"
-                  style={{ color: "var(--accent-foreground)" }}
-                >
-                  {copied ? "✓" : "📋"}
-                </button>
-              </div>
-              <div className="flex flex-col items-end">
-                <QrCode data={joinUrl} size={140} />
-                <p className="text-[11px] text-center mt-1" style={{ color: "var(--ink-faint)" }}>
-                  Scannez pour rejoindre
-                </p>
-              </div>
-              <div className="flex gap-2 mt-3">
-                <button
-                  onClick={handleExportClasse}
-                  className="btn-ghost btn-sm text-[12px] px-3 py-1.5"
-                >
-                  📥 Exporter
-                </button>
-              </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="ghost" icon="download" onClick={() => void handleExport()}>
+                Export CSV
+              </Button>
+              <Link href={`/enseignant/parametres?classe=${cls.id}`} className="no-underline">
+                <Button variant="soft" icon="settings">
+                  Réglages
+                </Button>
+              </Link>
             </div>
           </div>
-        </motion.div>
+        </Card>
+      </Reveal>
 
-        {/* Statistiques */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          {[{
-            label: "Élèves",
-            value: data.stats.totalStudents,
-            icon: "🎒",
-            color: "var(--accent)",
-          }, {
-            label: "Progression moy.",
-            value: `${data.stats.avgPct}%`,
-            icon: "📈",
-            color: "var(--ink)",
-          }, {
-            label: "Parcours terminés",
-            value: data.stats.completedCourse,
-            icon: "🏁",
-            color: "var(--ink)",
-          }, {
-            label: "Exercices",
-            value: data.stats.totalExercises,
-            icon: "🧩",
-            color: "var(--ink)",
-          }].map((stat, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 + i * 0.1 }}
-              className="rounded-xl border p-6" style={{ background: "var(--paper)", borderColor: "var(--line)" }}
-            >
-              <div className="flex items-center gap-3">
-                <span aria-hidden="true" style={{ fontSize: 24 }}>{stat.icon}</span>
-                <div>
-                  <p className="text-[11px] font-medium" style={{ color: "var(--ink-faint)" }}>{stat.label}</p>
-                  <p className="text-2xl font-bold" style={{ color: stat.color }}>{stat.value}</p>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
+      <StatGrid>
+        <StatCard index={0} icon="users" label="Élèves" value={stats.totalStudents} />
+        <StatCard index={1} icon="chart" tone="ia" label="Progression moyenne" value={stats.avgPct} suffix=" %" />
+        <StatCard index={2} icon="flag" tone="success" label="Parcours terminés" value={stats.completedCourse} />
+        <StatCard index={3} icon="calendar" tone="warn" label="Devoirs" value={devoirs.length} />
+      </StatGrid>
 
-        {/* Actions rapides */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="mb-8 flex flex-wrap gap-3"
-        >
-          <button
-            onClick={() => {}}
-            className="btn-primary btn-sm"
-            disabled
-            style={{ opacity: 0.6 }}
-          >
-            📢 Créer une annonce
-          </button>
-          <button
-            onClick={handleExportClasse}
-            className="btn-ghost btn-sm"
-          >
-            📥 Exporter la classe
-          </button>
-        </motion.div>
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { key: "eleves", label: "Élèves", icon: "users", count: students.length },
+          { key: "devoirs", label: "Devoirs", icon: "calendar", count: devoirs.length },
+          { key: "annonces", label: "Annonces", icon: "megaphone", count: annonces.length },
+          { key: "badges", label: "Badges", icon: "trophy", count: badges.length },
+          { key: "partage", label: "Inviter", icon: "qr" },
+        ]}
+      />
 
-        {/* 1. Créer un devoir */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="mb-8"
-        >
-          <h2 className="text-lg font-semibold mb-3 flex items-center gap-2" style={{ color: "var(--ink)" }}>
-            <span style={{ color: "var(--accent)" }}>📝</span> Créer un devoir
-          </h2>
-          <Card>
-            <form onSubmit={handleCreateDevoir} className="grid md:grid-cols-4 gap-4">
-              <div className="col-span-4 md:col-span-2">
-                <input
-                  name="title"
-                  placeholder="Titre du devoir (ex: Chapitre 3 - Boucles)"
-                  className="rounded-[9px] border px-4 py-3 text-[14px] outline-none w-full"
-                  style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-                  required
-                />
-              </div>
-              <div>
-                <input
-                  name="exerciseId"
-                  placeholder="ID exercice (ex: ex_042)"
-                  className="rounded-[9px] border px-4 py-3 text-[14px] outline-none w-full"
-                  style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-                  required
-                />
-              </div>
-              <div>
-                <input
-                  name="dueDate"
-                  type="date"
-                  className="rounded-[9px] border px-4 py-3 text-[14px] outline-none w-full"
-                  style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-                />
-              </div>
-              <button className="btn-primary btn-sm col-span-4 md:col-span-1 self-end md:self-start">Créer le devoir</button>
-            </form>
-          </Card>
-        </motion.div>
-
-        {/* 2. Devoirs */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="mb-8"
-        >
-          <h2 className="text-lg font-semibold mb-3 flex items-center gap-2" style={{ color: "var(--ink)" }}>
-            <span aria-hidden="true" style={{ fontSize: 17 }}>📝</span>
-            Devoirs ({data.devoirs.length})
-          </h2>
-          <Card>
-            <table className="w-full text-[13.5px] border-collapse">
+      <TabPanel k={tab}>
+        {tab === "eleves" &&
+          (students.length === 0 ? (
+            <Card>
+              <EmptyState
+                title="Aucun élève pour l'instant"
+                text="Partage le code de la classe (onglet « Inviter ») : les élèves le saisissent dans Réglages ou scannent le QR code."
+                action={
+                  <Button icon="qr" onClick={() => setTab("partage")}>
+                    Inviter des élèves
+                  </Button>
+                }
+              />
+            </Card>
+          ) : (
+            <TableCard minWidth={640}>
               <thead>
-                <HeadRow columns={["Titre", "Exercice", "Date limite", "Créé le", "Soumissions"]} />
+                <HeadRow columns={["Élève", "Progression", "Exercices", "Série", ""]} />
               </thead>
               <tbody>
-                {data.devoirs.length === 0 ? (
-                  <tr><td colSpan={5} className="px-4 py-8 text-center" style={{ color: "var(--ink-faint)" }}>
-                    Aucun devoir pour l&apos;instant. Créez-en un ci-dessus.
-                  </td></tr>
-                ) : (
-                  data.devoirs.map((d) => (
-                    <tr key={d.id} className="border-t" style={{ borderColor: "var(--line)" }}>
-                      <td className="px-4 py-3 font-semibold">{d.title}</td>
-                      <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>{d.exerciseId}</td>
-                      <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>
-                        {d.dueDate ? new Date(d.dueDate).toLocaleDateString("fr-FR") : "—"}
-                      </td>
-                      <td className="px-4 py-3" style={{ color: "var(--ink-faint)" }}>
-                        {new Date(d.createdAt).toLocaleDateString("fr-FR")}
-                      </td>
-                      <td className="px-4 py-3">
-                        <button
-                          onClick={() => handleViewSoumis(d.id)}
-                          className="btn-ghost btn-sm text-[12px] px-3 py-1.5"
-                        >
-                          Voir
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </Card>
-          {soumisOpen && (
-            <div className="mt-4 rounded-xl border p-6" style={{ borderColor: "var(--line)", background: "var(--paper)" }}>
-              <div className="flex items-baseline gap-2 mb-4">
-                <h3 className="text-base font-semibold" style={{ color: "var(--ink)" }}>
-                  Soumissions
-                </h3>
-                <button
-                  onClick={() => setSoumisOpen(null)}
-                  className="text-[12px]" style={{ color: "var(--ink-faint)" }}
-                >
-                  Fermer
-                </button>
-              </div>
-              {soumisData.length === 0 ? (
-                <p className="text-[13px] text-center py-6" style={{ color: "var(--ink-faint)" }}>
-                  Aucune soumission pour l&apos;instant.
-                </p>
-              ) : (
-                <table className="w-full text-[13.5px] border-collapse">
-                  <thead>
-                    <HeadRow columns={["Élève", "Email", "Statut", "Rendu le", "Note"]} />
-                  </thead>
-                  <tbody>
-                    {soumisData.map((s) => (
-                      <tr key={s.id} className="border-t" style={{ borderColor: "var(--line)" }}>
-                        <td className="px-4 py-3 font-semibold">{s.name || "(sans nom)"}</td>
-                        <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>{s.email || "—"}</td>
-                        <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>{s.status}</td>
-                        <td className="px-4 py-3" style={{ color: "var(--ink-faint)" }}>
-                          {s.submittedAt ? new Date(s.submittedAt).toLocaleDateString("fr-FR") : "—"}
-                        </td>
-                        <td className="px-4 py-3" style={{ color: "var(--ink-faint)" }}>
-                          {s.note ?? "—"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          )}
-        </motion.div>
-
-        {/* 3. Élèves */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-        >
-          <h2 className="text-lg font-semibold mb-3 flex items-center gap-2" style={{ color: "var(--ink)" }}>
-            <span aria-hidden="true" style={{ fontSize: 17 }}>🎒</span>
-            Élèves ({students.length})
-          </h2>
-          <Card>
-            {/* Ajouter un membre */}
-            <form onSubmit={handleAddMember} className="grid md:grid-cols-4 gap-3 mb-6">
-              <div className="col-span-4 md:col-span-2">
-                <select
-                  name="userId"
-                  className="rounded-[9px] border px-3 py-2 text-[13px] outline-none w-full"
-                  style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-                >
-                  <option value="">Sélectionner un utilisateur…</option>
-                </select>
-              </div>
-              <div>
-                <select
-                  name="memberRole"
-                  className="rounded-[9px] border px-3 py-2 text-[13px] outline-none w-full"
-                  style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-                >
-                  <option value="student">Élève</option>
-                  <option value="teacher">Enseignant·e</option>
-                </select>
-              </div>
-              <button className="btn-primary btn-sm col-span-4 md:col-span-1 self-end md:self-start">Ajouter</button>
-            </form>
-
-            {/* Liste des membres */}
-            <table className="w-full text-[13.5px] border-collapse">
-              <thead>
-                <HeadRow columns={["Nom", "Email", "Rôle", "Action"]} />
-              </thead>
-              <tbody>
-                {data.members.length === 0 ? (
-                  <tr><td colSpan={4} className="px-4 py-8 text-center" style={{ color: "var(--ink-faint)" }}>
-                    Aucun membre pour l&apos;instant.
-                  </td></tr>
-                ) : (
-                  data.members.map((m) => (
-                    <tr key={m.userId} className="border-t" style={{ borderColor: "var(--line)" }}>
-                      <td className="px-4 py-3 font-semibold">{m.name || "(sans nom)"}</td>
-                      <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>{m.email || "—"}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className="font-mono text-[10px] uppercase border rounded-[5px] px-1.5 py-px font-semibold"
-                          style={{ borderColor: m.role === "teacher" ? "var(--accent)" : "var(--ink-faint)", color: m.role === "teacher" ? "var(--accent)" : "var(--ink-faint)" }}
-                        >
-                          {m.role}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        {m.role !== "teacher" || teachers.length > 1 ? (
-                          <button
-                            onClick={() => handleRemoveMember(m.userId, m.name ?? m.email ?? "Ce membre")}
-                            className="text-[11px]" style={{ color: "var(--error)" }}
-                          >
-                            Retirer
-                          </button>
-                        ) : (
-                          <span className="text-[11px]" style={{ color: "var(--ink-faint)" }}>
-                            Dernier enseignant
+                <AnimatePresence initial={false}>
+                  {[...students]
+                    .sort((a, b) => b.pct - a.pct)
+                    .map((s, i) => (
+                      <Row key={s.id} index={i}>
+                        <td className="px-4 py-3">
+                          <span className="flex items-center gap-3">
+                            <Avatar name={s.name || s.email || "?"} />
+                            <span className="min-w-0">
+                              <span className="block truncate font-semibold">{s.name || "(sans nom)"}</span>
+                              <span className="block truncate text-[12px]" style={{ color: "var(--ink-faint)" }}>
+                                {s.email || "—"}
+                              </span>
+                            </span>
                           </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <ProgressBar pct={s.pct} />
+                        </td>
+                        <td className="px-4 py-3 tabular-nums" style={{ color: "var(--ink-soft)" }}>
+                          {s.completed}/{s.total}
+                        </td>
+                        <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>
+                          <span className="inline-flex items-center gap-1">
+                            <span style={{ color: s.streak ? "var(--warn)" : "var(--ink-faint)" }}>
+                              <Icon name="fire" size={15} />
+                            </span>
+                            {s.streak}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <Button size="sm" variant="danger" icon="x" title={`Retirer ${s.name || s.email || "cet élève"}`} onClick={() => void handleRemoveStudent(s)} />
+                        </td>
+                      </Row>
+                    ))}
+                </AnimatePresence>
               </tbody>
-            </table>
-          </Card>
-        </motion.div>
+            </TableCard>
+          ))}
 
-        {/* 4. Annonces */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.55 }}
-          className="mb-8"
-        >
-          <h2 className="text-lg font-semibold mb-3 flex items-center gap-2" style={{ color: "var(--ink)" }}>
-            <span style={{ color: "var(--accent)" }}>📢</span> Annonces ({annonces.length})
-          </h2>
-          <Card>
-            <form onSubmit={handleCreateAnnonce} className="grid md:grid-cols-4 gap-4 mb-6">
-              <div className="col-span-4 md:col-span-2">
-                <input
-                  name="title"
-                  placeholder="Titre de l'annonce"
-                  className="rounded-[9px] border px-4 py-3 text-[14px] outline-none w-full"
-                  style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-                  required
-                />
-              </div>
-              <div className="col-span-4 md:col-span-2">
-                <textarea
-                  name="content"
-                  placeholder="Contenu de l'annonce"
-                  rows={3}
-                  className="rounded-[9px] border px-4 py-3 text-[14px] outline-none w-full"
-                  style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-                  required
-                ></textarea>
-              </div>
-              <button className="btn-primary btn-sm col-span-4 md:col-span-1 self-end md:self-start">Publier l&apos;annonce</button>
-            </form>
-            {annonces.length === 0 ? (
-              <p className="text-[13px] text-center py-8" style={{ color: "var(--ink-faint)" }}>
-                Aucune annonce pour l&apos;instant.
-              </p>
+        {tab === "devoirs" && (
+          <>
+            <Card className="mb-5 p-4 md:p-5">
+              <form onSubmit={handleCreateDevoir} className="grid gap-3 md:grid-cols-[1.2fr_1.6fr_0.9fr_auto] md:items-end">
+                <Field label="Titre du devoir">
+                  <input name="title" required maxLength={100} placeholder="Ex. : Boucles — à rendre lundi" className={fieldCls} style={fieldStyle} />
+                </Field>
+                <Field label="Exercice du parcours">
+                  <select name="exerciseId" required defaultValue="" className={fieldCls} style={fieldStyle}>
+                    <option value="" disabled>
+                      Choisir un exercice…
+                    </option>
+                    {groups.map((g) => (
+                      <optgroup key={g.label} label={g.label}>
+                        {g.exercises.map((ex) => (
+                          <option key={ex.id} value={ex.id}>
+                            {ex.title}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Date limite">
+                  <input name="dueDate" type="date" className={fieldCls} style={fieldStyle} />
+                </Field>
+                <Button type="submit" icon="plus" disabled={busy}>
+                  Créer
+                </Button>
+              </form>
+            </Card>
+            {devoirs.length === 0 ? (
+              <Card>
+                <EmptyState title="Aucun devoir pour l'instant" text="Choisis un exercice du parcours ci-dessus, avec une date limite si tu veux." mood="idea" />
+              </Card>
             ) : (
-              <div className="space-y-3">
-                {annonces.map((a) => (
-                  <div key={a.id} className="rounded-xl border p-4" style={{ borderColor: "var(--line)", background: "var(--paper)" }}>
-                    <p className="font-semibold" style={{ color: "var(--ink)" }}>{a.title}</p>
-                    <p className="text-[13px] mt-1" style={{ color: "var(--ink-soft)" }}>{a.content}</p>
-                    <p className="text-[11px] mt-2" style={{ color: "var(--ink-faint)" }}>
-                      {new Date(a.createdAt).toLocaleDateString("fr-FR")}
-                    </p>
+              <div className="flex flex-col gap-3">
+                {devoirs.map((d, i) => {
+                  const late = d.dueDate ? new Date(d.dueDate) < new Date() : false;
+                  const rendus = soumis[d.id];
+                  return (
+                    <motion.div key={d.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: i * 0.04, ease }}>
+                      <Card className="overflow-hidden">
+                        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold">{d.title}</p>
+                            <p className="truncate text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
+                              {titles.get(d.exerciseId) ?? d.exerciseId}
+                            </p>
+                          </div>
+                          <span
+                            className="flex-none rounded-full px-2.5 py-1 text-[12px] font-semibold"
+                            style={{
+                              background: !d.dueDate ? "var(--accent-soft)" : late ? "var(--error-soft)" : "var(--warn-soft)",
+                              color: !d.dueDate ? "var(--accent)" : late ? "var(--error)" : "var(--warn)",
+                            }}
+                          >
+                            {d.dueDate ? `${late ? "Échu le" : "Pour le"} ${formatDate(d.dueDate)}` : "Sans date limite"}
+                          </span>
+                          <div className="flex flex-none gap-2">
+                            <Button size="sm" variant={openDevoir === d.id ? "primary" : "ghost"} icon="check" onClick={() => void toggleSoumis(d.id)}>
+                              Rendus
+                            </Button>
+                            <Button size="sm" variant="danger" icon="trash" title={`Supprimer ${d.title}`} onClick={() => void handleDeleteDevoir(d)} />
+                          </div>
+                        </div>
+                        <AnimatePresence initial={false}>
+                          {openDevoir === d.id && (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: "auto", opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={{ duration: 0.3, ease }}
+                              className="overflow-hidden border-t"
+                              style={{ borderColor: "var(--line)", background: "var(--bg)" }}
+                            >
+                              <div className="p-4">
+                                {!rendus ? (
+                                  <p className="text-[13px]" style={{ color: "var(--ink-faint)" }}>
+                                    Chargement…
+                                  </p>
+                                ) : (
+                                  <>
+                                    <p className="mb-2 text-[13px] font-semibold" style={{ color: "var(--ink-soft)" }}>
+                                      {rendus.length}/{stats.totalStudents} élève{stats.totalStudents > 1 ? "s ont" : " a"} rendu ce devoir
+                                    </p>
+                                    {rendus.length > 0 && (
+                                      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                                        {rendus.map((s) => (
+                                          <li key={s.id} className="flex flex-wrap items-center gap-2 text-[13px]">
+                                            <Avatar name={s.name || s.email || "?"} size={26} />
+                                            <span className="font-semibold">{s.name || s.email || "(sans nom)"}</span>
+                                            <span style={{ color: "var(--ink-faint)" }}>
+                                              {s.status === "termine" ? `rendu le ${formatDate(s.submittedAt)}` : "en cours"}
+                                            </span>
+                                            {s.note && <span style={{ color: "var(--ink-soft)" }}>· « {s.note} »</span>}
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </Card>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
+
+        {tab === "annonces" && (
+          <div className="grid gap-5 lg:grid-cols-[1fr_1.2fr]">
+            <Card className="h-fit p-4 md:p-5">
+              <form onSubmit={handleCreateAnnonce} className="flex flex-col gap-3">
+                <Field label="Titre">
+                  <input name="title" required maxLength={100} placeholder="Ex. : Contrôle vendredi" className={fieldCls} style={fieldStyle} />
+                </Field>
+                <Field label="Message">
+                  <textarea name="content" required maxLength={2000} rows={4} placeholder="Ce que tes élèves doivent savoir…" className={`${fieldCls} resize-y`} style={fieldStyle} />
+                </Field>
+                <Button type="submit" icon="megaphone" disabled={busy}>
+                  Publier l&apos;annonce
+                </Button>
+              </form>
+            </Card>
+            {annonces.length === 0 ? (
+              <Card>
+                <EmptyState title="Aucune annonce pour l'instant" text="Elles s'affichent dans l'espace élève de chaque membre de la classe." />
+              </Card>
+            ) : (
+              <ol className="relative m-0 flex list-none flex-col gap-3 border-l-2 p-0 pl-5" style={{ borderColor: "var(--accent-soft)" }}>
+                {annonces.map((a, i) => (
+                  <motion.li key={a.id} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, delay: i * 0.05, ease }} className="relative">
+                    <span aria-hidden="true" className="absolute -left-[27px] top-4 h-3 w-3 rounded-full border-2" style={{ background: "var(--paper)", borderColor: "var(--accent)" }} />
+                    <Card className="p-4">
+                      <p className="font-semibold">{a.title}</p>
+                      <p className="mt-1 whitespace-pre-line text-[13.5px]" style={{ color: "var(--ink-soft)" }}>
+                        {a.content}
+                      </p>
+                      <p className="mt-2 text-[11.5px]" style={{ color: "var(--ink-faint)" }}>
+                        {formatDate(a.createdAt)}
+                      </p>
+                    </Card>
+                  </motion.li>
+                ))}
+              </ol>
+            )}
+          </div>
+        )}
+
+        {tab === "badges" && (
+          <div className="grid gap-5 lg:grid-cols-[1fr_1.2fr]">
+            <Card className="h-fit p-4 md:p-5">
+              <form onSubmit={handleCreateBadge} className="flex flex-col gap-3">
+                <div>
+                  <span className="mb-1.5 block text-[12.5px] font-semibold" style={{ color: "var(--ink-soft)" }}>
+                    Icône
+                  </span>
+                  <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Icône du badge">
+                    {BADGE_ICONS.map((ic) => (
+                      <motion.button
+                        key={ic}
+                        type="button"
+                        role="radio"
+                        aria-checked={badgeIcon === ic}
+                        whileTap={{ scale: 0.85 }}
+                        onClick={() => setBadgeIcon(ic)}
+                        className="flex h-10 w-10 items-center justify-center rounded-[12px] border text-[20px] transition-colors"
+                        style={{
+                          borderColor: badgeIcon === ic ? "var(--accent)" : "var(--line)",
+                          background: badgeIcon === ic ? "var(--accent-soft)" : "var(--bg)",
+                        }}
+                      >
+                        {ic}
+                      </motion.button>
+                    ))}
                   </div>
+                </div>
+                <Field label="Nom du badge">
+                  <input name="name" required maxLength={40} placeholder="Ex. : Persévérant·e" className={fieldCls} style={fieldStyle} />
+                </Field>
+                <Field label="Description">
+                  <input name="description" required maxLength={140} placeholder="Ex. : A réussi tous les exercices des boucles" className={fieldCls} style={fieldStyle} />
+                </Field>
+                <Button type="submit" icon="trophy" disabled={busy}>
+                  Créer le badge
+                </Button>
+              </form>
+            </Card>
+            {badges.length === 0 ? (
+              <Card>
+                <EmptyState title="Aucun badge pour l'instant" text="Les badges de classe s'affichent dans l'espace de tes élèves." mood="victory" />
+              </Card>
+            ) : (
+              <div className="grid content-start gap-3 sm:grid-cols-2">
+                {badges.map((b, i) => (
+                  <motion.div
+                    key={b.id}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    whileHover={{ y: -3, rotate: -1 }}
+                    transition={{ duration: 0.3, delay: i * 0.05, ease }}
+                  >
+                    <Card className="flex items-center gap-3 p-4">
+                      <span className="flex h-12 w-12 flex-none items-center justify-center rounded-full text-[26px]" style={{ background: "var(--warn-soft)" }}>
+                        {b.icon}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block font-semibold">{b.name}</span>
+                        <span className="block text-[12.5px]" style={{ color: "var(--ink-soft)" }}>
+                          {b.description}
+                        </span>
+                      </span>
+                    </Card>
+                  </motion.div>
                 ))}
               </div>
             )}
-          </Card>
-        </motion.div>
+          </div>
+        )}
 
-        {/* 5. Badges de classe */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
-          className="mb-8"
-        >
-          <h2 className="text-lg font-semibold mb-3 flex items-center gap-2" style={{ color: "var(--ink)" }}>
-            <span style={{ color: "var(--accent)" }}>🏆</span> Badges de classe ({data.badges.length})
-          </h2>
-          <Card>
-            <div className="flex flex-wrap gap-4">
-              {data.badges.length === 0 ? (
-                <p className="text-[13px] text-center py-8" style={{ color: "var(--ink-faint)" }}>
-                  Aucun badge pour l&apos;instant. Créez votre premier badge ci-dessous.
+        {tab === "partage" && (
+          <Card className="p-5 md:p-8">
+            <div className="grid items-center gap-8 md:grid-cols-[auto_1fr]">
+              <div className="mx-auto rounded-[20px] border p-4" style={{ borderColor: "var(--line)", background: "#fff" }}>
+                {joinUrl && <QrCode data={joinUrl} size={220} />}
+              </div>
+              <div>
+                <h2 className="mb-2 font-display text-[24px] font-semibold">Invite tes élèves</h2>
+                <p className="mb-4 text-[14px]" style={{ color: "var(--ink-soft)" }}>
+                  Ils scannent le QR code avec leur téléphone, ou saisissent ce code dans <b>Réglages → Ma classe</b> de KyaCode.
                 </p>
-              ) : (
-                data.badges.map((b) => (
-                  <div key={b.id} className="flex items-center gap-3 p-4 rounded-xl border" style={{ borderColor: "var(--line)", background: "var(--bg)" }}>
-                    <span className="text-3xl">{b.icon}</span>
-                    <div>
-                      <p className="font-semibold" style={{ color: "var(--ink)" }}>{b.name}</p>
-                      <p className="text-[12px]" style={{ color: "var(--ink-soft)" }}>{b.description}</p>
-                    </div>
-                  </div>
-                ))
-              )}
+                <CodeChip code={cls.code} size="lg" />
+                <p className="mt-4 break-all text-[12px]" style={{ color: "var(--ink-faint)" }}>
+                  {joinUrl}
+                </p>
+              </div>
             </div>
           </Card>
-
-          <form
-            className="mt-6 grid md:grid-cols-2 gap-4"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const form = e.currentTarget as HTMLFormElement;
-              const formData = new FormData(form);
-              const name = (formData.get("name") as string).trim();
-              const description = (formData.get("description") as string).trim();
-              const icon = (formData.get("icon") as string).trim() || "🏅";
-              if (!name || !description) {
-                SweetAlert.fire({ icon: "error", title: "Erreur", text: "Nom et description requis" });
-                return;
-              }
-              const classId = (await params).id;
-              fetch(`/api/classes/${classId}/badges`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name, description, icon }),
-              }).then(async (r) => {
-                if (r.ok) {
-                  SweetAlert.fire({ icon: "success", title: "Badge créé", timer: 1500, showConfirmButton: false, toast: true, position: "top-end" });
-                  window.location.reload();
-                } else {
-                  const d = await r.json().catch(() => ({}));
-                  SweetAlert.fire({ icon: "error", title: "Erreur", text: d.error ?? "Impossible de créer le badge" });
-                }
-              });
-            }}
-          >
-            <input
-              name="name"
-              placeholder="Nom du badge (ex: Persévérant)"
-              className="rounded-[9px] border px-3 py-2 text-[13px] outline-none"
-              style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-              required
-            />
-            <input
-              name="description"
-              placeholder="Description (ex: A réussi tous les exercices du chapitre)"
-              className="rounded-[9px] border px-3 py-2 text-[13px] outline-none"
-              style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-              required
-            />
-            <input
-              name="icon"
-              placeholder="🏅"
-              className="rounded-[9px] border px-3 py-2 text-[13px] outline-none"
-              style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-            />
-            <button className="btn-primary btn-sm col-span-2 md:col-span-1 self-end md:self-start">Créer le badge</button>
-          </form>
-        </motion.div>
-      </div>
+        )}
+      </TabPanel>
     </Shell>
   );
 }

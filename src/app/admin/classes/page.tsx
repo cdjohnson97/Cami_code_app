@@ -1,12 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
-import { Mascot } from "@/components/Mascot";
-import { useEffect, useState } from "react";
-import SweetAlert from "sweetalert2";
-import { copyToClipboard } from "@/lib/clipboard";
-import { Card, HeadRow, Message, Shell } from "@/app/admin/ui";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { alertError, confirmAction, toast } from "@/lib/swal";
+import {
+  Avatar,
+  Button,
+  Card,
+  CodeChip,
+  EmptyState,
+  Field,
+  HeadRow,
+  Loading,
+  Message,
+  PageHeader,
+  Panel,
+  RolePill,
+  Row,
+  Shell,
+  StatCard,
+  StatGrid,
+  TableCard,
+  Tabs,
+  TabPanel,
+  ease,
+  fieldCls,
+  fieldStyle,
+} from "@/components/staff/kit";
+import { Icon } from "@/components/staff/icons";
 
 type UserRow = {
   id: string;
@@ -16,457 +38,361 @@ type UserRow = {
   classes: { id: string; name: string; role: string }[];
 };
 
-type ClassRow = {
-  id: string;
-  code: string;
-  name: string;
-  memberCount: number;
-  members: { userId: string; role: string; name: string | null; email: string | null }[];
-};
+type ClassRow = { id: string; code: string; name: string; memberCount: number };
 
+const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+async function post(body: object) {
+  const r = await fetch("/api/classes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  return { ok: r.ok, error: (d as { error?: string }).error };
+}
 
 export default function AdminClassesPage() {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [tab, setTab] = useState<"classes" | "users">("classes");
+  const [query, setQuery] = useState("");
+  const [creating, setCreating] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const [uRes, cRes] = await Promise.all([fetch("/api/admin/users"), fetch("/api/classes")]);
-        if (!uRes.ok || !cRes.ok) throw new Error("Non autorisé");
-        const uData = await uRes.json();
-        const cData = await cRes.json();
-        if (!cancelled) {
-          setUsers(uData.users ?? []);
-          setClasses(cData.classes ?? []);
-          setError(null);
-        }
-      } catch {
-        if (!cancelled) setError("Impossible de charger les données.");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+  const load = useCallback(async () => {
+    try {
+      const [uRes, cRes] = await Promise.all([fetch("/api/admin/users"), fetch("/api/classes")]);
+      if (!uRes.ok || !cRes.ok) throw new Error();
+      const [uData, cData] = await Promise.all([uRes.json(), cRes.json()]);
+      setUsers(uData.users ?? []);
+      setClasses(cData.classes ?? []);
+      setError(null);
+    } catch {
+      setError("Impossible de charger les données. Cette page est réservée aux administrateurs.");
+    } finally {
+      setLoading(false);
     }
-    load();
-    return () => { cancelled = true; };
   }, []);
 
-  async function handleCopyCode(code: string) {
-    const ok = await copyToClipboard(code);
-    if (ok) {
-      setCopiedCode(code);
-      setTimeout(() => setCopiedCode(null), 2000);
-      SweetAlert.fire({
-        icon: "success",
-        title: "Code copié !",
-        text: `Le code ${code} est dans le presse-papiers.`,
-        timer: 1500,
-        showConfirmButton: false,
-        toast: true,
-        position: "top-end",
-      });
-    } else {
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: "Impossible de copier." });
-    }
-  }
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- first load from the API
+    void load();
+  }, [load]);
 
-  async function handleCreateClass(e: React.FormEvent) {
+  async function handleCreateClass(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget as HTMLFormElement;
-    const formData = new FormData(form);
-    const name = (formData.get("name") as string).trim();
+    const form = e.currentTarget;
+    const name = String(new FormData(form).get("name") ?? "").trim();
     if (!name) return;
-
-    const r = await fetch("/api/classes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "create", name }),
-    });
-    if (r.ok) {
-      form.reset();
-      SweetAlert.fire({
-        icon: "success",
-        title: "Classe créée",
-        timer: 1500,
-        showConfirmButton: false,
-        toast: true,
-        position: "top-end",
-      });
-      window.location.reload();
-    } else {
-      const d = await r.json().catch(() => ({}));
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: d.error ?? "Impossible de créer la classe" });
-    }
+    setCreating(true);
+    const r = await post({ action: "create", name });
+    setCreating(false);
+    if (!r.ok) return void alertError(r.error ?? "Impossible de créer la classe.");
+    form.reset();
+    void toast(`Classe « ${name} » créée`);
+    void load();
   }
 
-  async function handleDeleteClass(classId: string, className: string) {
-    const result = await SweetAlert.fire({
-      title: `Supprimer "${className}" ?`,
-      text: "Les élèves ne seront plus liés à aucune classe. Irréversible.",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Supprimer",
-      cancelButtonText: "Annuler",
-      confirmButtonColor: "#ef4444",
-      reverseButtons: true,
+  async function handleDeleteClass(c: ClassRow) {
+    const ok = await confirmAction({
+      title: `Supprimer « ${c.name} » ?`,
+      text: "Les élèves ne seront plus liés à aucune classe. Cette action est irréversible.",
+      confirm: "Supprimer",
+      danger: true,
     });
-    if (!result.isConfirmed) return;
-
-    const r = await fetch(`/api/classes/${classId}`, { method: "DELETE" });
-    if (r.ok) {
-      SweetAlert.fire({
-        icon: "success",
-        title: "Classe supprimée",
-        timer: 1500,
-        showConfirmButton: false,
-        toast: true,
-        position: "top-end",
-      });
-      window.location.reload();
-    } else {
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: "Impossible de supprimer." });
-    }
+    if (!ok) return;
+    const r = await fetch(`/api/classes/${c.id}`, { method: "DELETE" });
+    if (!r.ok) return void alertError("Impossible de supprimer la classe.");
+    void toast("Classe supprimée");
+    void load();
   }
 
-  async function handleAddMember(e: React.FormEvent) {
+  async function handleAddMember(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget as HTMLFormElement;
-    const formData = new FormData(form);
-    const classId = formData.get("classId") as string;
-    const userId = formData.get("userId") as string;
-    const memberRole = (formData.get("memberRole") as string) || "student";
-
-    const r = await fetch("/api/classes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "addMember", classId, userId, memberRole }),
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const r = await post({
+      action: "addMember",
+      classId: fd.get("classId"),
+      userId: fd.get("userId"),
+      memberRole: fd.get("memberRole") || "student",
     });
-    if (r.ok) {
-      SweetAlert.fire({
-        icon: "success",
-        title: "Membre ajouté",
-        timer: 1500,
-        showConfirmButton: false,
-        toast: true,
-        position: "top-end",
-      });
-      window.location.reload();
-    } else {
-      const d = await r.json().catch(() => ({}));
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: d.error ?? "Impossible d'ajouter le membre" });
-    }
+    if (!r.ok) return void alertError(r.error ?? "Impossible d'ajouter le membre.");
+    void toast("Membre ajouté");
+    void load();
   }
 
   async function handleRemoveMember(classId: string, className: string, userId: string, userName: string) {
-    const result = await SweetAlert.fire({
+    const ok = await confirmAction({
       title: "Retirer ce membre ?",
       text: `${userName} ne fera plus partie de la classe « ${className} ».`,
+      confirm: "Retirer",
+      danger: true,
       icon: "question",
-      showCancelButton: true,
-      confirmButtonText: "Retirer",
-      cancelButtonText: "Annuler",
-      confirmButtonColor: "#ef4444",
-      reverseButtons: true,
     });
-    if (!result.isConfirmed) return;
-
-    const r = await fetch("/api/classes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "removeMember", classId, userId }),
-    });
-    if (r.ok) {
-      SweetAlert.fire({
-        icon: "success",
-        title: "Membre retiré",
-        timer: 1500,
-        showConfirmButton: false,
-        toast: true,
-        position: "top-end",
-      });
-      window.location.reload();
-    } else {
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: "Impossible de retirer le membre." });
-    }
+    if (!ok) return;
+    const r = await post({ action: "removeMember", classId, userId });
+    if (!r.ok) return void alertError(r.error ?? "Impossible de retirer le membre.");
+    void toast("Membre retiré");
+    void load();
   }
 
-  async function handleChangeRole(userId: string, selectEl: HTMLSelectElement) {
-    const r = await fetch(`/api/admin/users/${userId}/role`, {
+  async function handleChangeRole(u: UserRow, select: HTMLSelectElement) {
+    const role = select.value;
+    if (role === u.role) return;
+    const labels: Record<string, string> = { student: "élève", teacher: "enseignant·e", admin: "administrateur" };
+    const ok = await confirmAction({
+      title: "Changer le rôle ?",
+      text: `${u.name || u.email || "Ce compte"} passera de ${labels[u.role] ?? u.role} à ${labels[role] ?? role}.`,
+      confirm: "Changer",
+      icon: "question",
+      danger: role === "admin",
+    });
+    if (!ok) {
+      select.value = u.role; // back to the saved value
+      return;
+    }
+    const r = await fetch(`/api/admin/users/${u.id}/role`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: selectEl.value }),
+      body: JSON.stringify({ role }),
     });
-    if (r.ok) {
-      SweetAlert.fire({
-        icon: "success",
-        title: "Rôle mis à jour",
-        timer: 1500,
-        showConfirmButton: false,
-        toast: true,
-        position: "top-end",
-      });
-    } else {
-      SweetAlert.fire({ icon: "error", title: "Erreur", text: "Impossible de changer le rôle." });
+    if (!r.ok) {
+      select.value = u.role;
+      const d = await r.json().catch(() => ({}));
+      return void alertError((d as { error?: string }).error ?? "Impossible de changer le rôle.");
     }
+    setUsers((list) => list.map((x) => (x.id === u.id ? { ...x, role } : x)));
+    void toast("Rôle mis à jour");
   }
 
-  if (loading) {
+  const shownUsers = useMemo(() => {
+    const q = fold(query.trim());
+    return q ? users.filter((u) => fold(`${u.name ?? ""} ${u.email ?? ""}`).includes(q)) : users;
+  }, [users, query]);
+
+  if (loading)
     return (
       <Shell>
-        <div className="flex flex-col items-center justify-center py-20">
-          <Mascot mood="think" size={96} />
-          <p className="mt-4 text-[14px]" style={{ color: "var(--ink-soft)" }}>Chargement…</p>
-        </div>
+        <Loading label="Chargement des classes…" />
       </Shell>
     );
-  }
-  if (error) return <Shell><Message text={error} /></Shell>;
+  if (error)
+    return (
+      <Shell>
+        <Message text={error} />
+      </Shell>
+    );
+
+  const teachers = users.filter((u) => u.role === "teacher").length;
+  const students = users.filter((u) => u.role === "student").length;
 
   return (
     <Shell>
-      <AnimatePresence>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-baseline gap-2 mb-8"
-        >
-          <h1 className="text-2xl font-semibold">Gestion des classes</h1>
-          <Link
-            href="/admin"
-            className="inline-block text-[13.5px] no-underline"
-            style={{ color: "var(--accent)" }}
-          >
-            ← Retour au suivi des apprenant·es
-          </Link>
-        </motion.div>
-      </AnimatePresence>
+      <PageHeader
+        eyebrow="Administration"
+        title="Classes et rôles"
+        subtitle="Crée des classes, partage leur code, et choisis qui enseigne."
+        mood="idea"
+      />
 
-      {/* --- Utilisateurs : changer le rôle --- */}
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="mb-12"
-      >
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: "var(--ink)" }}>
-          <span aria-hidden="true" style={{ fontSize: 17 }}>👥</span>
-          Utilisateurs — rôles
-        </h2>
-        <p className="text-[13.5px] mb-4" style={{ color: "var(--ink-soft)" }}>
-          Passez un compte d&apos;élève à enseignant (ou inversement).
-        </p>
-        <Card>
-          <table className="w-full text-[13.5px] border-collapse min-w-[700px]">
-            <thead>
-              <HeadRow columns={["Nom", "Email", "Rôle actuel", "Nouveau rôle", "Classes"]} />
-            </thead>
-            <tbody>
-              {users.map((u) => (
-                <tr key={u.id} className="border-t group hover:bg-accent-soft/50 transition-colors" style={{ borderColor: "var(--line)" }}>
-                  <td className="px-4 py-3 font-semibold">{u.name || "(sans nom)"}</td>
-                  <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>{u.email || "—"}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className="font-mono text-[10px] uppercase border rounded-[5px] px-1.5 py-px font-semibold"
-                      style={{ borderColor: "var(--line-strong)", color: "var(--ink-faint)" }}
+      <StatGrid>
+        <StatCard index={0} icon="school" label="Classes" value={classes.length} />
+        <StatCard index={1} icon="users" tone="success" label="Élèves" value={students} />
+        <StatCard index={2} icon="book" tone="ia" label="Enseignant·es" value={teachers} />
+        <StatCard index={3} icon="user" tone="warn" label="Comptes" value={users.length} />
+      </StatGrid>
+
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { key: "classes", label: "Classes", icon: "school", count: classes.length },
+          { key: "users", label: "Utilisateurs", icon: "users", count: users.length },
+        ]}
+      />
+
+      <TabPanel k={tab}>
+        {tab === "classes" ? (
+          <>
+            <Card className="mb-6 p-4 md:p-5">
+              <form onSubmit={handleCreateClass} className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+                <Field label="Nouvelle classe" className="flex-1">
+                  <input name="name" maxLength={60} required placeholder="Ex. : Terminale C — Lycée Savorgnan" className={fieldCls} style={fieldStyle} />
+                </Field>
+                <Button type="submit" icon="plus" disabled={creating}>
+                  {creating ? "Création…" : "Créer la classe"}
+                </Button>
+              </form>
+            </Card>
+
+            {classes.length === 0 ? (
+              <Card>
+                <EmptyState title="Aucune classe pour l'instant" text="Crée la première ci-dessus : un code d'invitation est généré tout seul." />
+              </Card>
+            ) : (
+              <motion.div layout className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <AnimatePresence initial={false}>
+                  {classes.map((c, i) => (
+                    <motion.div
+                      key={c.id}
+                      layout
+                      initial={{ opacity: 0, y: 16, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.94 }}
+                      transition={{ duration: 0.35, delay: Math.min(i, 8) * 0.04, ease }}
                     >
-                      {u.role}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <select
-                      className="rounded-[9px] border px-3 py-2 text-[13px] outline-none"
-                      style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-                      defaultValue={u.role}
-                    >
-                      <option value="student">Élève</option>
-                      <option value="teacher">Enseignant·e</option>
-                      <option value="admin">Administrateur</option>
-                    </select>
-                    <button
-                      className="ml-2 btn-primary btn-xs"
-                      style={{
-                        borderColor: "var(--line-strong)",
-                        color: "var(--ink)",
-                        background: "var(--bg)",
-                        padding: "2px 8px",
-                        fontSize: "12px",
-                      }}
-                      onClick={(e) => {
-                        const select = (e.currentTarget as HTMLButtonElement).previousElementSibling as HTMLSelectElement;
-                        handleChangeRole(u.id, select);
-                      }}
-                    >
-                      Enregistrer
-                    </button>
-                  </td>
-                  <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>
-                    {u.classes.length === 0 ? "—" : (
-                      <ul className="flex flex-wrap gap-1.5">
-                        {u.classes.map((c) => (
-                          <li
-                            key={c.id}
-                            className="inline-flex items-center gap-1 rounded-[7px] border pl-2 pr-1 py-0.5 text-[12.5px]"
-                            style={{ borderColor: "var(--line-strong)" }}
+                      <Card hover className="flex h-full flex-col p-5">
+                        <div className="mb-4 flex items-start justify-between gap-3">
+                          <Link href={`/admin/classes/${c.id}`} className="min-w-0 no-underline" style={{ color: "var(--ink)" }}>
+                            <span className="block truncate font-display text-[20px] font-semibold hover:text-[var(--accent)]">{c.name}</span>
+                            <span className="text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
+                              {c.memberCount} membre{c.memberCount > 1 ? "s" : ""}
+                            </span>
+                          </Link>
+                          <Button size="sm" variant="danger" icon="trash" title={`Supprimer ${c.name}`} onClick={() => void handleDeleteClass(c)} />
+                        </div>
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+                          <CodeChip code={c.code} size="sm" />
+                          <Link
+                            href={`/admin/classes/${c.id}`}
+                            className="group inline-flex items-center gap-1 text-[13px] font-semibold no-underline"
+                            style={{ color: "var(--accent)" }}
                           >
-                            {c.name} ({c.role === "teacher" ? "enseignant·e" : "élève"})
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveMember(c.id, c.name, u.id, u.name || u.email || "Ce membre")}
-                              className="rounded-[5px] px-1.5 leading-5 text-error hover:bg-error-soft transition-colors"
-                              aria-label={`Retirer ${u.name || u.email || "ce membre"} de la classe ${c.name}`}
-                              title="Retirer de la classe"
-                            >
-                              ✕
-                            </button>
-                          </li>
+                            Ouvrir
+                            <span className="transition-transform group-hover:translate-x-1">
+                              <Icon name="arrowRight" size={15} />
+                            </span>
+                          </Link>
+                        </div>
+                      </Card>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </motion.div>
+            )}
+
+            {classes.length > 0 && users.length > 0 && (
+              <Panel icon="plus" title="Ajouter un membre à une classe" className="mt-10">
+                <Card className="p-4 md:p-5">
+                  <form onSubmit={handleAddMember} className="grid gap-3 md:grid-cols-[1fr_1.4fr_0.8fr_auto] md:items-end">
+                    <Field label="Classe">
+                      <select name="classId" className={fieldCls} style={fieldStyle}>
+                        {classes.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name} ({c.code})
+                          </option>
                         ))}
-                      </ul>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {users.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-4" style={{ color: "var(--ink-faint)" }}>
-                    Aucun utilisateur pour l&apos;instant.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </Card>
-      </motion.div>
-
-      {/* --- Classes --- */}
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="mb-12"
-      >
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: "var(--ink)" }}>
-          <span aria-hidden="true" style={{ fontSize: 17 }}>🏫</span>
-          Classes
-        </h2>
-        <p className="text-[13.5px] mb-4" style={{ color: "var(--ink-soft)" }}>
-          Créez une classe, partagez son code d&apos;invitation avec vos élèves et enseignants.
-        </p>
-
-        <form
-          className="flex gap-2.5 mb-8 max-w-[520px]"
-          onSubmit={handleCreateClass}
-        >
-          <input
-            name="name"
-            placeholder="Nom de la classe"
-            className="rounded-[9px] border px-3 py-2 text-[14.5px] outline-none flex-1 max-w-[280px]"
-            style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-            required
-          />
-          <button className="btn-primary btn-sm">Créer la classe</button>
-        </form>
-
-        {classes.length === 0 ? (
-          <p className="text-[13.5px]" style={{ color: "var(--ink-faint)" }}>
-            Aucune classe pour l&apos;instant.
-          </p>
+                      </select>
+                    </Field>
+                    <Field label="Compte">
+                      <select name="userId" className={fieldCls} style={fieldStyle}>
+                        {users.map((u) => (
+                          <option key={u.id} value={u.id}>
+                            {u.name || "(sans nom)"} — {u.email || "—"}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label="En tant que">
+                      <select name="memberRole" className={fieldCls} style={fieldStyle}>
+                        <option value="student">Élève</option>
+                        <option value="teacher">Enseignant·e</option>
+                      </select>
+                    </Field>
+                    <Button type="submit" icon="plus">
+                      Ajouter
+                    </Button>
+                  </form>
+                </Card>
+              </Panel>
+            )}
+          </>
         ) : (
-          <div className="space-y-3">
-            {classes.map((c) => (
-              <div
-                key={c.id}
-                className="rounded-2xl border overflow-hidden cursor-pointer group transition-all hover:shadow-lg hover:border-accent/50"
-                style={{ background: "var(--paper)", borderColor: "var(--line)" }}
-                onClick={() => { window.location.href = `/admin/classes/${c.id}`; }}
-              >
-                <div className="px-6 py-5 border-b" style={{ borderColor: "var(--line)" }}>
-                  <div className="flex items-baseline gap-3 mb-3">
-                    <span className="text-xl font-bold" style={{ color: "var(--ink)" }}>{c.name}</span>
-                    <div className="flex items-center gap-2 rounded-xl border px-3 py-2 bg-accent-soft" style={{ borderColor: "var(--accent)" }}>
-                      <span className="font-mono text-lg font-bold" style={{ color: "var(--accent)" }}>{c.code}</span>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleCopyCode(c.code);
-                        }}
-                        className="p-1.5 rounded-lg hover:bg-accent transition-colors"
-                        style={{ color: "var(--accent-foreground)" }}
-                      >
-                        {copiedCode === c.code ? "✓" : "📋"}
-                      </button>
-                    </div>
-                  </div>
-                  <p className="text-[13px]" style={{ color: "var(--ink-soft)" }}>
-                    {c.memberCount} membre{c.memberCount > 1 ? "s" : ""}
-                  </p>
-                </div>
-                <div className="px-6 py-4 flex justify-between items-center">
-                  <span className="text-xs font-medium" style={{ color: "var(--ink-faint)" }}>
-                    Cliquez pour voir les détails
-                  </span>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteClass(c.id, c.name);
-                    }}
-                    className="text-[12px] font-medium text-error hover:bg-error-soft rounded-lg px-3 py-1.5 transition-colors"
-                  >
-                    🗑 Supprimer
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+          <>
+            <label className="relative mb-3 block">
+              <span className="sr-only">Rechercher un compte</span>
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--ink-faint)" }}>
+                <Icon name="search" size={16} />
+              </span>
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un nom ou un email…" className={`${fieldCls} pl-9`} style={fieldStyle} />
+            </label>
+            {shownUsers.length === 0 ? (
+              <Card>
+                <EmptyState title={users.length ? "Personne ne correspond" : "Aucun utilisateur pour l'instant"} />
+              </Card>
+            ) : (
+              <TableCard minWidth={760}>
+                <thead>
+                  <HeadRow columns={["Compte", "Rôle", "Changer le rôle", "Classes"]} />
+                </thead>
+                <tbody>
+                  <AnimatePresence initial={false}>
+                    {shownUsers.map((u, i) => (
+                      <Row key={u.id} index={i}>
+                        <td className="px-4 py-3">
+                          <span className="flex items-center gap-3">
+                            <Avatar name={u.name || u.email || "?"} />
+                            <span className="min-w-0">
+                              <span className="block truncate font-semibold">{u.name || "(sans nom)"}</span>
+                              <span className="block truncate text-[12px]" style={{ color: "var(--ink-faint)" }}>
+                                {u.email || "—"}
+                              </span>
+                            </span>
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <RolePill role={u.role} />
+                        </td>
+                        <td className="px-4 py-3">
+                          <select
+                            key={`${u.id}-${u.role}`}
+                            aria-label={`Rôle de ${u.name || u.email || "ce compte"}`}
+                            defaultValue={u.role}
+                            onChange={(e) => void handleChangeRole(u, e.currentTarget)}
+                            className={`${fieldCls} w-auto py-1.5 text-[13px]`}
+                            style={fieldStyle}
+                          >
+                            <option value="student">Élève</option>
+                            <option value="teacher">Enseignant·e</option>
+                            <option value="admin">Administrateur</option>
+                          </select>
+                        </td>
+                        <td className="px-4 py-3">
+                          {u.classes.length === 0 ? (
+                            <span style={{ color: "var(--ink-faint)" }}>—</span>
+                          ) : (
+                            <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                              {u.classes.map((c) => (
+                                <li
+                                  key={c.id}
+                                  className="inline-flex items-center gap-1 rounded-full border py-0.5 pl-2.5 pr-1 text-[12.5px]"
+                                  style={{ borderColor: "var(--line-strong)", color: "var(--ink-soft)" }}
+                                >
+                                  {c.name}
+                                  <span style={{ color: "var(--ink-faint)" }}>· {c.role === "teacher" ? "ens." : "élève"}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleRemoveMember(c.id, c.name, u.id, u.name || u.email || "Ce membre")}
+                                    className="flex h-5 w-5 items-center justify-center rounded-full transition-colors hover:bg-[var(--error-soft)]"
+                                    style={{ color: "var(--error)" }}
+                                    aria-label={`Retirer ${u.name || u.email || "ce membre"} de la classe ${c.name}`}
+                                    title="Retirer de la classe"
+                                  >
+                                    <Icon name="x" size={12} strokeWidth={2.4} />
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </td>
+                      </Row>
+                    ))}
+                  </AnimatePresence>
+                </tbody>
+              </TableCard>
+            )}
+          </>
         )}
-
-        {/* Ajouter un membre à une classe */}
-        <div className="mt-8">
-          <h3 className="text-base font-semibold mb-3 flex items-center gap-2" style={{ color: "var(--ink)" }}>
-            Ajouter un membre à une classe
-          </h3>
-          <form
-            className="flex gap-2.5 max-w-[720px]"
-            onSubmit={handleAddMember}
-          >
-            <select
-              name="classId"
-              className="rounded-[9px] border px-3 py-2 text-[13px] outline-none"
-              style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-            >
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.code})
-                </option>
-              ))}
-            </select>
-            <select
-              name="userId"
-              className="rounded-[9px] border px-3 py-2 text-[13px] outline-none flex-1"
-              style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-            >
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name || "(sans nom)"} — {u.email || "—"} ({u.role})
-                </option>
-              ))}
-            </select>
-            <select
-              name="memberRole"
-              className="rounded-[9px] border px-3 py-2 text-[13px] outline-none"
-              style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
-            >
-              <option value="student">Élève</option>
-              <option value="teacher">Enseignant·e</option>
-            </select>
-            <button className="btn-primary btn-sm">Ajouter</button>
-          </form>
-        </div>
-      </motion.div>
+      </TabPanel>
     </Shell>
   );
 }

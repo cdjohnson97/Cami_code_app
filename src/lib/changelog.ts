@@ -8,6 +8,16 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.7.0",
+    date: "2026-12-13",
+    title: "Ta classe fait peau neuve",
+    items: [
+      { emoji: "🏫", text: "Ton espace élève est tout neuf : tes devoirs avec le temps qu’il reste, un bouton pour ouvrir l’exercice et dire « J’ai terminé »." },
+      { emoji: "🌙", text: "Les espaces de classe ont aussi leur thème clair ou sombre, comme le reste de KyaCode." },
+      { emoji: "🧑🏾‍🏫", text: "Tes enseignant·es ont un nouveau tableau de bord pour suivre la classe, avec leurs propres paramètres." },
+    ],
+  },
+  {
     version: "1.6.0",
     date: "2026-12-13",
     title: "Ton accueil rien qu’à toi",

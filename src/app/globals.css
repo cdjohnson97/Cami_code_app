@@ -342,3 +342,13 @@ a { color: var(--accent); }
 .hint-timer { width: 100%; transform-origin: left; animation-name: hint-timer; animation-timing-function: linear; animation-fill-mode: forwards; }
 @keyframes hint-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .hint-timer { animation: none; } }
+
+/* Staff spaces (admin, teacher, student): placeholder blocks while data loads */
+.cami-skeleton {
+  background: linear-gradient(100deg, var(--paper) 30%, var(--accent-soft) 50%, var(--paper) 70%);
+  background-size: 300% 100%;
+  border: 1px solid var(--line);
+  animation: cami-skeleton 1.6s ease-in-out infinite;
+}
+@keyframes cami-skeleton { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .cami-skeleton { animation: none; } }

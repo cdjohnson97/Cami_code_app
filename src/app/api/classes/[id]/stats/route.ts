@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
+import { completedCount, totalExerciseCount } from "@/lib/progress";
 
 const error = (status: number, message: string) => Response.json({ error: message }, { status });
 
@@ -54,17 +55,13 @@ export async function GET(
   const progressDocs = await progress.find({ _id: { $in: studentIds } }).toArray();
   const progressByUser = new Map(progressDocs.map((d) => [d._id.toHexString(), d]));
 
-  // Total exercices (à importer depuis le curriculum)
-  // On utilise une approximation: compter les exercices uniques dans le code des élèves
-  let totalExercises = 0;
-  for (const prog of progressDocs) {
-    if (prog.completed) totalExercises = Math.max(totalExercises, Object.keys(prog.completed).length);
-  }
+  // Total réel du parcours (le cours est dans le bundle serveur aussi).
+  const totalExercises = totalExerciseCount();
 
   const studentRows = studentDocs.map((u) => {
     const id = u._id.toHexString();
     const prog = progressByUser.get(id);
-    const completed = prog?.completed ? Object.values(prog.completed).filter(Boolean).length : 0;
+    const completed = completedCount(prog?.completed || {});
     const pct = totalExercises > 0 ? Math.round((completed / totalExercises) * 100) : 0;
     return {
       id,
