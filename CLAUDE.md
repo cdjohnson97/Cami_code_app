@@ -870,17 +870,43 @@ plus disponible, donc **conçus de zéro**, pas portés.
   mise à jour ». Production seulement (pas de worker en `next dev`). Pour tester : deux builds avec des
   `CAMI_BUILD_TIME` différents servis tour à tour sur le même port, avec un profil Chromium persistant.
 
-## Mishka, la créatrice de Kya (en cours, 2026-12-11)
+## Mishka, la créatrice de Kya (2026-12-11/12)
 
 Personnage humain en 3D (jeune développeuse de Brazzaville, lunettes rondes, créoles) qui a créé Kya et
 passe voir comment elle grandit. Design : `docs/superpowers/specs/2026-12-11-mishka-design.md` ; plan :
-`docs/superpowers/plans/2026-12-11-mishka.md` (registre : `.superpowers/sdd/2026-12-11-mishka/progress.md`).
-**Phase 1 faite** (sans modèle) : garde-robe `lib/mishka.ts` (`kyaUnlocks.ts` accepte tout objet
-`{ unlock }`), préférences synchronisées `mishkaOn` / `mishkaLook`, répliques `lib/mishkaLines.ts`, règles
-d'apparition `lib/mishkaVisits.ts`, ordinateur 3D `components/mishka/Laptop3D.tsx` (écran = `lib/laptopScreen.ts`).
-Tout est invisible tant que `MISHKA_READY` (`lib/mishkaAssets.ts`) est faux. **Phase 2** attend les fichiers
-que l'utilisateur fabrique avec `docs/mishka-modele-3d.md` (Meshy/Tripo + Mixamo), puis sa validation du
-modèle. `HumanKya3D` reste dans l'atelier jusque-là.
+`docs/superpowers/plans/2026-12-11-mishka.md`.
+- **Fichiers** (`public/mishka/`) : `sweat.glb`, `pull.glb` (maillage 40 000 triangles + squelette Mixamo +
+  texture JPEG 1024 px, ~2,5 Mo chacun), `anims.glb` (clips `idle`, `wave`, `clap`, `talk`, `walk` — sur place,
+  `cheer`, `look`), `mishka.webp` (image fixe). Fabriqués par `node scripts/mishka-assets.mjs <dossier personnage>
+  <dossier animations> [dossier vues]` à partir des FBX Mixamo (personnage « With Skin » + `mishka-<tenue>.jpg`,
+  animations « Without Skin »). Meshy donne ~1,6 million de triangles : Mixamo refuse, il faut d'abord alléger
+  (meshoptimizer, déjà dans `node_modules`) et lui envoyer un `.zip` OBJ. Le « pull » est en fait un sweat noir.
+- `lib/mishkaAssets.ts` (`MISHKA_FILES`, `MISHKA_TOOL = "Meshy"`, `MISHKA_READY`), garde-robe `lib/mishka.ts`,
+  préférences synchronisées `mishkaOn` / `mishkaLook`, répliques `lib/mishkaLines.ts`, règles d'apparition
+  `lib/mishkaVisits.ts` (testées).
+- **`components/mishka/Mishka3D.tsx`** (lazy, sa propre `Canvas`, `useGLTF(url, false)` : pas de Draco) : un
+  `AnimationMixer` à elle, fondu de 0,35 s entre humeurs. `typing` = clip `idle` + bras ré-orientés à chaque
+  image (`aim` : on fait pivoter un os pour que le segment os → enfant pointe dans une direction monde ; pas
+  besoin de connaître les axes locaux Mixamo), l’ordinateur (`Laptop3D`) est tenu devant sa taille, écran tourné vers elle, les deux mains vers lui. Tête vers Kya
+  (`lookAt`) ou la souris, ±35°. Accessoires (`MishkaAccessory3D`) recopiés sur la position/rotation de l'os
+  `Head`/`Neck` sans son échelle. **La caméra est cadrée à la 3e image** (le cadre de la pose de liaison est
+  faux) et elle reste invisible avant. Les mutations three.js passent par des fonctions hors du composant
+  (`place`, `gild`, `frameCamera`) : la règle `react-hooks/immutability` refuse de modifier une valeur de hook.
+- **`MishkaCameo.tsx`** (monté par `AppShell` si `MISHKA_READY`) : en bas à droite, 215 px de haut (130 sur téléphone), au plus une visite toutes les 30 s, entre et sort en marchant ;
+  `work` (ordinateur), `congrats`, `chapterDone` (après la fermeture de la fenêtre de fin de chapitre),
+  `withKya` sur l'accueil quand `KyaStage` pose `data-kya-phase="perch"` (bulles alternées, celle de Kya
+  au-dessus de la scène). Jamais pendant la frappe (`[data-code-editor]`, posé par `CodeEditor`), avec une
+  fenêtre ouverte, sur `/kya`. Clic → salut. Mouvement réduit ou pas de WebGL → image fixe.
+- **Atelier** : interrupteur « 🤖 Kya / 👩🏾‍💻 Mishka » (onglets Tenues / Accessoires, choix gardé aussitôt).
+  `HumanKya3D` (« Kya en vrai ») a été supprimée.
+- Service worker : `/mishka/` en cache d'abord (mis en cache à la première visite).
+- Non fait : test e2e des apparitions, vérification hors-ligne en production, essai à 390 px.
+
+## Branches (2026-12-12)
+
+`main` = production, `dev` = préproduction : une nouveauté part d'une branche `feat/…`, arrive dans `dev` par
+PR, y est testée (en local pour l'instant), puis `dev` → `main` par PR. Le serveur de dev (Cloud Run) et sa base
+`cami_dev` sont **à faire plus tard** : voir « Branches et préproduction » dans `DEPLOY.md`.
 
 ## Commandes utiles
 

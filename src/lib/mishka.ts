@@ -15,7 +15,7 @@ export const DEFAULT_MISHKA_LOOK: MishkaLook = { outfit: "sweat", accessory: "au
 /** Whole outfits, each a separate model. Both are free. */
 export const MISHKA_OUTFITS: Item<MishkaOutfitId>[] = [
   { id: "sweat", name: "Sweat à capuche", emoji: "🧥", unlock: null, line: "Mon sweat « DEV · BUILD · CREATE » : celui que je portais quand j'ai créé Kya." },
-  { id: "pull", name: "Pull noir", emoji: "🖤", unlock: null, line: "Le pull noir, pour les longues soirées de code." },
+  { id: "pull", name: "Sweat noir", emoji: "🖤", unlock: null, line: "Le sweat noir, pour les longues soirées de code." },
 ];
 
 /** Added on top of any outfit. Two free, the others at Kya's milestones. */

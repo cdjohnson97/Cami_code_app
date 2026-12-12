@@ -59,3 +59,12 @@ describe("Mishka et Kya discutent", () => {
     }
   });
 });
+
+describe("Kya's answer with no exercise yet", () => {
+  it("never says « 0 exercice »", () => {
+    const ctx = { name: null, gender: null, a: achievements({}), part: 1 } as const;
+    for (let i = 0; i < 50; i++) {
+      for (const line of kyaDialogue(ctx, () => i / 50)) expect(line.text).not.toMatch(/\b0 exercice/);
+    }
+  });
+});

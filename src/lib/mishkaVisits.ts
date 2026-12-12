@@ -1,5 +1,5 @@
 // When Mishka comes by. Pure (tested): the caller gives the event, the page and `rand`.
-// She never interrupts typing, never shows in Kya's story, and waits a minute between two visits
+// She never interrupts typing, never shows in Kya's story, and waits 30 s between two visits
 // (except to celebrate a finished chapter).
 
 export type VisitKind = "work" | "congrats" | "chapterDone" | "withKya";
@@ -17,11 +17,11 @@ export type VisitInput = {
   burst: number;
 };
 
-export const MIN_GAP_MS = 60_000;
+export const MIN_GAP_MS = 30_000;
 
-const WORK_CHANCE = 1 / 4;
-const CONGRATS_CHANCE = 1 / 3;
-const WITH_KYA_CHANCE = 1 / 2;
+const WORK_CHANCE = 0.6;
+const CONGRATS_CHANCE = 0.6;
+const WITH_KYA_CHANCE = 0.85;
 
 export function nextVisit(i: VisitInput, rand: () => number): VisitKind | null {
   if (i.blocked || i.editing || i.view === "kya") return null;

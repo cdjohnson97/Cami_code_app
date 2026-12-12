@@ -15,10 +15,10 @@ const input = (over: Partial<VisitInput> = {}): VisitInput => ({
 });
 
 describe("quand Mishka passe", () => {
-  it("vient travailler sur une page, une fois sur quatre", () => {
+  it("vient travailler sur une page, plus d’une fois sur deux", () => {
     expect(nextVisit(input(), low)).toBe("work");
-    expect(nextVisit(input(), () => 0.24)).toBe("work");
-    expect(nextVisit(input(), () => 0.25)).toBe(null);
+    expect(nextVisit(input(), () => 0.59)).toBe("work");
+    expect(nextVisit(input(), () => 0.6)).toBe(null);
   });
 
   it("ne vient pas travailler dans un chapitre", () => {
@@ -27,7 +27,7 @@ describe("quand Mishka passe", () => {
 
   it("félicite une réussite sur trois", () => {
     expect(nextVisit(input({ event: "exerciseDone", view: "chapter" }), low)).toBe("congrats");
-    expect(nextVisit(input({ event: "exerciseDone", view: "chapter" }), () => 0.34)).toBe(null);
+    expect(nextVisit(input({ event: "exerciseDone", view: "chapter" }), () => 0.6)).toBe(null);
   });
 
   it("ne félicite pas une rafale de réussites (fusion du compte)", () => {
@@ -39,16 +39,16 @@ describe("quand Mishka passe", () => {
     expect(nextVisit(input({ event: "chapterDone", view: "chapter", lastVisit: 999_000 }), high)).toBe("chapterDone");
   });
 
-  it("discute avec Kya sur l'accueil, une fois sur deux", () => {
-    expect(nextVisit(input({ event: "homeIdle", view: "home" }), () => 0.49)).toBe("withKya");
-    expect(nextVisit(input({ event: "homeIdle", view: "home" }), () => 0.5)).toBe(null);
+  it("discute avec Kya sur l'accueil, le plus souvent", () => {
+    expect(nextVisit(input({ event: "homeIdle", view: "home" }), () => 0.84)).toBe("withKya");
+    expect(nextVisit(input({ event: "homeIdle", view: "home" }), () => 0.85)).toBe(null);
     expect(nextVisit(input({ event: "homeIdle", view: "stats" }), low)).toBe(null);
   });
 
-  it("attend au moins une minute entre deux visites", () => {
+  it("attend au moins 30 secondes entre deux visites", () => {
     expect(nextVisit(input({ lastVisit: 1_000_000 - MIN_GAP_MS + 1 }), low)).toBe(null);
     expect(nextVisit(input({ lastVisit: 1_000_000 - MIN_GAP_MS }), low)).toBe("work");
-    expect(MIN_GAP_MS).toBe(60_000);
+    expect(MIN_GAP_MS).toBe(30_000);
   });
 
   it("ne dérange jamais pendant la frappe, ni quand c'est bloqué, ni dans l'histoire", () => {

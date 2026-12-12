@@ -39,10 +39,9 @@ Pour le **pull noir**, remplace la ligne « Tenue » par : *pull noir col rond, 
 Si l'outil le permet, fais aussi **une vue de dos** dans la même pose : la 3D sera bien meilleure
 (sans elle, l'outil invente son dos).
 
-## Étape 2 — L'image devient un modèle 3D (Meshy ou Tripo)
+## Étape 2 — L'image devient un modèle 3D (Meshy)
 
-1. Crée un compte gratuit sur **Meshy** (meshy.ai). Si Meshy ne donne pas un bon résultat, **Tripo**
-   (tripo3d.ai) fait la même chose.
+1. Crée un compte gratuit sur **Meshy** (meshy.ai).
 2. Choisis **Image to 3D**, dépose ton image (et la vue de dos si l'outil propose plusieurs vues).
 3. Réglages :
    - **texture : activée** (couleurs et motifs de la tenue) ;
@@ -51,7 +50,13 @@ Si l'outil le permet, fais aussi **une vue de dos** dans la même pose : la 3D s
 4. Lance la génération, puis regarde le modèle en le faisant tourner. Si les lunettes sont fondues dans
    le visage ou si le dos est raté, relance (une autre image, ou avec la vue de dos). Reste sur l'offre
    gratuite : un rendu un peu moins parfait est accepté.
-5. **Télécharge au format FBX** (c'est le format qu'accepte l'étape suivante), avec les textures.
+5. **Télécharge au format OBJ** (un `.zip` avec le modèle `.obj`, ses matériaux `.mtl` et ses
+   textures), **sans aucune option « rig » ou « animation »**. Ne prends pas le FBX : il peut contenir
+   un squelette, et Mixamo refuse alors le modèle (« unable to load your skeleton »).
+6. **Tripo** demande de payer pour télécharger : on reste sur Meshy.
+7. **Si le fichier pèse plus de 5 Mo** (Meshy peut donner 1,6 million de triangles et 75 Mo malgré le
+   réglage), Mixamo le refuse. Envoie-le-moi tel quel (même en `.glb`) : je l'allège à 40 000 triangles
+   avec une texture de 2048 px, et je te rends un `.zip` OBJ prêt pour Mixamo.
 
 À savoir : avec l'offre gratuite, ton modèle est public et sous licence **CC BY** : on affichera une
 petite mention de l'outil dans Réglages → Application. Note **le nom de l'outil** que tu as utilisé.
@@ -59,7 +64,9 @@ petite mention de l'outil dans Réglages → Application. Note **le nom de l'out
 ## Étape 3 — Le squelette et les animations (Mixamo)
 
 1. Crée un compte gratuit sur **Mixamo** (mixamo.com, d'Adobe).
-2. **Upload Character** : dépose le fichier FBX de l'étape 2.
+2. **Upload Character** : dépose **le `.zip` OBJ de l'étape 2 tel quel**, sans le décompresser.
+   Si Mixamo affiche « unable to load your skeleton » ou « unable to map your existing skeleton »,
+   c'est que le fichier contient déjà un squelette : reprends l'export OBJ sans option de rig.
 3. Place les marqueurs sur le modèle : **menton, poignets, coudes, genoux, aine**. Choisis
    **Skeleton LOD : Standard Skeleton (65)**. Valide : Mixamo crée le squelette.
 4. Télécharge **le personnage** : bouton **Download**, Format **FBX Binary (.fbx)**, Skin **With Skin**,
@@ -95,7 +102,7 @@ idle.fbx  wave.fbx  clap.fbx  talk.fbx  walk.fbx  cheer.fbx  look.fbx
 
 Puis dis-moi :
 - le chemin du dossier ;
-- le nom de l'outil de l'étape 2 (Meshy ou Tripo) ;
+- le nom de l'outil de l'étape 2 (Meshy) ;
 - en une phrase, ce qui t'a semblé raté, s'il y a quelque chose (dos, lunettes, cheveux…).
 
 Je convertis les fichiers et je te montre Mishka sous quatre angles, à côté de tes images. **C'est toi
@@ -105,3 +112,10 @@ qui décides** si elle te convient avant que je l'intègre dans l'appli.
 
 *Pour l'agent qui reprend ce travail : la conversion se fait avec `scripts/mishka-assets.mjs` (plan
 `docs/superpowers/plans/2026-12-11-mishka.md`, tâche 7).*
+
+## Pour l'agent : conversion dans l'appli
+
+Une fois les FBX Mixamo reçus (personnage « With Skin » + animations « Without Skin ») :
+`node scripts/mishka-assets.mjs <dossier personnage> <dossier animations> [dossier vues]`. Le dossier
+personnage contient `mishka-<tenue>.fbx` et la texture `mishka-<tenue>.jpg` (celle du `.zip` OBJ envoyé à
+Mixamo). Le script écrit `public/mishka/` et affiche la taille de chaque fichier (3 Mo au plus par tenue).

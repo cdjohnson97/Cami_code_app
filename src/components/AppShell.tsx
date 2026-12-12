@@ -27,6 +27,8 @@ import { InstallBanner } from "./InstallBanner";
 import { UpdatePrompt } from "./UpdatePrompt";
 import { WelcomeKya } from "./WelcomeKya";
 import { SketchCameo } from "./sketch/CitySketch";
+import { MishkaCameo } from "./mishka/MishkaCameo";
+import { MISHKA_READY } from "@/lib/mishkaAssets";
 import { SplashScreen, shouldShowSplash } from "./SplashScreen";
 import { registerServiceWorker } from "@/lib/pwa";
 
@@ -137,6 +139,8 @@ export function AppShell() {
       <div className="isolate flex flex-col md:flex-row min-h-screen">
         {/* now and then, a pencil sketch of Brazzaville draws itself behind the page (one page in two) */}
         {!story && !splash && <SketchCameo key={key} reduced={reducedMotion} className="fixed inset-0 -z-10" />}
+        {/* now and then, Mishka (Kya's creator) comes by */}
+        {MISHKA_READY && !story && !splash && <MishkaCameo reduced={reducedMotion} />}
         {story ? (
           !splash && <KyaStoryPage />
         ) : (

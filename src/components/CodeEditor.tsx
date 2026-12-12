@@ -333,7 +333,7 @@ export function CodeEditor({
   return (
     // No font ligatures: JetBrains Mono would draw "!=" as "≠" and "==" as one long bar — a
     // beginner must see exactly the characters to type.
-    <div className="rounded-[11px] overflow-hidden border [font-variant-ligatures:none]" style={{ borderColor: "var(--editor-line)", background: "var(--editor-bg)" }}>
+    <div data-code-editor="" className="rounded-[11px] overflow-hidden border [font-variant-ligatures:none]" style={{ borderColor: "var(--editor-line)", background: "var(--editor-bg)" }}>
       {/*
         Line numbers, the highlighted overlay and the (invisible-text) textarea all sit at their
         natural content height here — none of them scrolls on its own. Only THIS wrapper scrolls,

@@ -121,7 +121,7 @@ const DIALOGUES: ((c: LineContext) => Exchange)[] = [
   ],
   (c) => [
     { who: "mishka", text: "Fais voir tes antennes… Tout fonctionne ?" },
-    { who: "kya", text: `Mieux que jamais ! On a fait ${c.a.exercises} exercice${c.a.exercises > 1 ? "s" : ""} ensemble.` },
+    { who: "kya", text: c.a.exercises ? `Mieux que jamais ! On a fait ${c.a.exercises} exercice${c.a.exercises > 1 ? "s" : ""} ensemble.` : "Prête ! On attaque notre premier exercice ensemble." },
   ],
   () => [
     { who: "mishka", text: "Tu te souviens de ton tout premier programme ?" },
