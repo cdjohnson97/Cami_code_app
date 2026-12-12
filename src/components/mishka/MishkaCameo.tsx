@@ -13,7 +13,7 @@ import { achievements } from "@/lib/kyaUnlocks";
 import { nextVisit, type VisitKind } from "@/lib/mishkaVisits";
 import { kyaDialogue, mishkaLine, type LineContext } from "@/lib/mishkaLines";
 import { MISHKA_STILL } from "@/lib/mishkaAssets";
-import { MISHKA_SAY, type MishkaSay } from "@/lib/mishkaSay";
+import { MISHKA_SAY, type MishkaSay, MISHKA_REVIEW, reviewTimings, type MishkaReview } from "@/lib/mishkaSay";
 import { completedCount, findChapterEntry, firstUnfinishedChapterId } from "@/lib/progress";
 import { CURRICULUM, PHASE_ORDER } from "@/lib/curriculum";
 import { detectWebgl } from "../Mascot";
@@ -53,6 +53,11 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
   const lastVisit = useRef<number | null>(null);
   const shownNow = useRef(false);
   const sticky = useRef(false); // a message she was called for: typing does not send her away
+  const [reviewing, setReviewing] = useState(false); // her opinion on the stats: a close button
+  const reviewingNow = useRef(false);
+  useEffect(() => {
+    reviewingNow.current = reviewing;
+  }, [reviewing]);
   const show = useCallback((v: boolean) => {
     shownNow.current = v;
     setShown(v);
@@ -77,10 +82,11 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
     run.current++;
     busy.current = false;
     sticky.current = false;
+    setReviewing(false);
     show(false);
     setBubble(null);
     setKyaAt(null);
-  }, []);
+  }, [show]);
 
   const visit = useCallback(
     async (kind: VisitKind) => {
@@ -164,6 +170,52 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
     },
     [still, show],
   );
+  // her opinion on the learner's work (stats page): several lines, at least 25 s in all
+  const review = useCallback(
+    async ({ lines, mood: feeling }: MishkaReview) => {
+      if (!useAppStore.getState().mishkaOn || !lines.length) return;
+      const id = ++run.current;
+      const alive = () => run.current === id;
+      busy.current = true;
+      sticky.current = true;
+      lastVisit.current = Date.now();
+      setReviewing(true);
+      setKyaAt(null);
+      setBubble(null);
+      setFacing(-1);
+      setMood("walk");
+      show(true);
+      await sleep(still ? 300 : WALK_MS);
+      if (!alive()) return;
+      setMood("wave");
+      await sleep(900);
+      const times = reviewTimings(lines);
+      for (let i = 0; i < lines.length; i++) {
+        if (!alive()) return;
+        setMood(i === lines.length - 1 ? feeling : i % 2 ? "idle" : "talk");
+        setBubble({ who: "mishka", text: lines[i] });
+        await sleep(times[i]);
+      }
+      if (!alive()) return;
+      setReviewing(false);
+      setBubble(null);
+      setMood("walk");
+      setFacing(1);
+      show(false);
+      await sleep(still ? 300 : WALK_MS);
+      if (alive()) {
+        busy.current = false;
+        sticky.current = false;
+      }
+    },
+    [still, show],
+  );
+  useEffect(() => {
+    const onReview = (e: Event) => void review((e as CustomEvent<MishkaReview>).detail);
+    window.addEventListener(MISHKA_REVIEW, onReview);
+    return () => window.removeEventListener(MISHKA_REVIEW, onReview);
+  }, [review]);
+
   useEffect(() => {
     const onSay = (e: Event) => void speak((e as CustomEvent<MishkaSay>).detail);
     window.addEventListener(MISHKA_SAY, onSay);
@@ -175,6 +227,8 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
       if (busy.current) return;
       // the sandbox has her already, at work beside Kya (KyaDesk)
       if (event === "page" && useAppStore.getState().route.view === "sandbox") return;
+      // the stats page calls her itself, to give her opinion (review)
+      if (event === "page" && useAppStore.getState().route.view === "stats") return;
       const kind = nextVisit(
         {
           event,
@@ -195,6 +249,8 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
   // a new page (a short wait: the page settles, a dialog may open)
   const view = route.view === "chapter" ? `chapter:${route.chapterId}` : route.view;
   useEffect(() => {
+    // her opinion on the stats is about that page: she leaves with it
+    if (reviewingNow.current && route.view !== "stats") cancel();
     const t = window.setTimeout(() => (route.view === "kya" ? cancel() : consider("page")), route.view === "kya" ? 0 : 2500);
     return () => window.clearTimeout(t);
   }, [view, route.view, consider, cancel]);
@@ -260,7 +316,7 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
   useEffect(() => () => void run.current++, []);
 
   const poke = () => {
-    if (!busy.current) return;
+    if (!busy.current || reviewing) return;
     setMood("wave");
     setBubble({ who: "mishka", text: mishkaLine("poke", context(), Math.random) });
   };
@@ -299,7 +355,7 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
               {bubble?.who === "mishka" && (
                 <motion.p
                   key={bubble.text}
-                  aria-hidden="true"
+                  aria-hidden={reviewing ? undefined : true}
                   initial={{ opacity: 0, y: 6, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0 }}
@@ -307,6 +363,17 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
                   style={{ background: "var(--paper)", border: "1px solid var(--line)", boxShadow: "var(--shadow)", color: "var(--ink)" }}
                 >
                   {bubble.text}
+                  {reviewing && (
+                    <button
+                      type="button"
+                      onClick={cancel}
+                      aria-label="Fermer : Mishka s’en va"
+                      className="pointer-events-auto absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full text-[12px]"
+                      style={{ background: "var(--paper)", border: "1px solid var(--line-strong)", color: "var(--ink-soft)" }}
+                    >
+                      ✕
+                    </button>
+                  )}
                 </motion.p>
               )}
             </AnimatePresence>
