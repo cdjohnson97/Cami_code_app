@@ -8,6 +8,16 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.5.0",
+    date: "2026-12-13",
+    title: "Plus simple, plus clair",
+    items: [
+      { emoji: "←", text: "Une flèche « Retour » en haut de chaque page pour revenir là où tu étais." },
+      { emoji: "🧹", text: "Plus de barres de défilement sur les côtés : les pages sont plus épurées (ça défile toujours pareil)." },
+      { emoji: "📈", text: "Tes statistiques vont à l’essentiel : la courbe de ton autonomie." },
+    ],
+  },
+  {
     version: "1.4.0",
     date: "2026-12-13",
     title: "Mishka t’annonce les nouveautés",
