@@ -8,6 +8,16 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.6.0",
+    date: "2026-12-13",
+    title: "Ton accueil rien qu’à toi",
+    items: [
+      { emoji: "▶", text: "Kya te dit où tu t’es arrêté·e et te ramène à ton exercice, avec ton brouillon." },
+      { emoji: "🌅", text: "Le ciel de l’accueil suit l’heure : soleil le matin, coucher de soleil le soir, étoiles la nuit." },
+      { emoji: "📅", text: "Ta semaine, tes chiffres, ton parcours et la prochaine tenue de Kya à gagner, d’un coup d’œil." },
+    ],
+  },
+  {
     version: "1.5.0",
     date: "2026-12-13",
     title: "Plus simple, plus clair",

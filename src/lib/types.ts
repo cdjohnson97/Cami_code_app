@@ -116,6 +116,8 @@ export type AppState = {
   usedPaste: Record<string, boolean>;
   /** When code was pasted into an exercise (lib/pasteQuota.ts: 5 per 24 h), synced with the account. */
   pasteTimes: number[];
+  /** The last place of the parcours the learner was at (home « reprendre »), synced. lib/resume.ts. */
+  lastPlace: { chapterId: string; exerciseId: string | null; at: number } | null;
   earnedBadges: Record<string, boolean>;
   streak: number;
   bestStreak: number;

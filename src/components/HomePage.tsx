@@ -14,6 +14,8 @@ import { PartIllustration } from "./PartIllustration";
 import { FeaturesSection } from "./FeaturesSection";
 import type { Chapter } from "@/lib/types";
 import { accord } from "@/lib/genre";
+import { isReturning } from "@/lib/resume";
+import { HomeDashboard } from "./HomeDashboard";
 
 const container: Variants = {
   hidden: {},
@@ -38,6 +40,10 @@ export function HomePage() {
   const user = useAuthStore((s) => s.user);
   const authLoading = useAuthStore((s) => s.authLoading);
   const showSignIn = cloudEnabled && !authLoading && !user;
+  const lastPlace = useAppStore((s) => s.lastPlace);
+
+  // Élève qui revient (connecté·e, ou qui a déjà travaillé ici) : son carnet de bord, sans présentation.
+  if (isReturning({ signedIn: !!user, done, lastPlace })) return <HomeDashboard />;
 
   return (
     <div>

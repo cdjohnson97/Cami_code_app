@@ -1,5 +1,6 @@
 "use client";
 
+import { chapterOfExercise, withLastPlace } from "@/lib/resume";
 import { withPaste } from "@/lib/pasteQuota";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
@@ -76,6 +77,7 @@ const initialAppState: AppState = {
   usedSolution: {},
   usedPaste: {},
   pasteTimes: [],
+  lastPlace: null,
   earnedBadges: {},
   streak: 0,
   bestStreak: 0,
@@ -126,6 +128,7 @@ export const useAppStore = create<Store>()(
         const fromChapterId = prev.view === "chapter" ? prev.chapterId : null;
         set({
           route,
+          ...(route.view === "chapter" ? { lastPlace: withLastPlace(get().lastPlace, route.chapterId, null, Date.now()) } : {}),
           travelAnimation: route.view === "chapter" && fromChapterId && fromChapterId !== route.chapterId
             ? { fromChapterId, toChapterId: route.chapterId, token: Date.now() }
             : get().travelAnimation,
@@ -138,7 +141,11 @@ export const useAppStore = create<Store>()(
       setGender: (gender) => set({ gender }),
       markNameAsked: () => set({ nameAsked: true }),
 
-      saveCode: (exerciseId, code) => set((s) => ({ code: { ...s.code, [exerciseId]: code } })),
+      saveCode: (exerciseId, code) =>
+        set((s) => {
+          const chapterId = chapterOfExercise(exerciseId);
+          return { code: { ...s.code, [exerciseId]: code }, ...(chapterId ? { lastPlace: withLastPlace(s.lastPlace, chapterId, exerciseId, Date.now()) } : {}) };
+        }),
 
       registerAttempt: (exerciseId) => {
         attemptsThisSession[exerciseId] = (attemptsThisSession[exerciseId] || 0) + 1;
