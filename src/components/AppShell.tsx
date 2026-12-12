@@ -28,6 +28,7 @@ import { detectWebgl, Mascot } from "./Mascot";
 import { CloudSync } from "./CloudSync";
 import { InstallBanner } from "./InstallBanner";
 import { UpdatePrompt } from "./UpdatePrompt";
+import { WhatsNew, useWhatsNewOpen } from "./WhatsNew";
 import { WelcomeKya } from "./WelcomeKya";
 import { SketchCameo } from "./sketch/CitySketch";
 import { MishkaCameo } from "./mishka/MishkaCameo";
@@ -45,6 +46,7 @@ export function AppShell() {
   const pathname = usePathname();
   const [splash, setSplash] = useState(shouldShowSplash);
   const reducedMotion = !!useReducedMotion();
+  const whatsNewOpen = useWhatsNewOpen();
   const landedOnStory = useRef(false);
   const endSplash = useCallback(() => setSplash(false), []);
 
@@ -152,7 +154,7 @@ export function AppShell() {
         {/* now and then, a pencil sketch of Brazzaville draws itself behind the page (one page in two) */}
         {!story && !splash && <SketchCameo key={key} reduced={reducedMotion} className="fixed inset-0 -z-10" />}
         {/* now and then, Mishka (Kya's creator) comes by */}
-        {MISHKA_READY && !story && !splash && <MishkaCameo reduced={reducedMotion} />}
+        {MISHKA_READY && !story && !splash && !whatsNewOpen && <MishkaCameo reduced={reducedMotion} />}
         {story ? (
           !splash &&
           (route.view === "complexite" ? (
@@ -200,6 +202,7 @@ export function AppShell() {
         <CloudSync />
         {!story && <InstallBanner />}
         <UpdatePrompt />
+        {!story && !splash && <WhatsNew />}
       </div>
       {splashLayer}
     </>

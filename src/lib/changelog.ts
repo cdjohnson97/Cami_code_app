@@ -1,0 +1,67 @@
+// Les notes de version de KyaCode, de la plus récente à la plus ancienne. À CHAQUE MISE EN
+// PRODUCTION qui change quelque chose pour l'élève : ajoute une entrée EN HAUT (numéro plus grand).
+// Mishka l'annonce (UpdatePrompt, via /api/version) et la carte « Quoi de neuf » (WhatsNew) la
+// montre après la mise à jour. Écrit pour l'élève : simple, concret, tutoiement.
+
+export type ReleaseItem = { emoji: string; text: string };
+export type Release = { version: string; date: string; title: string; items: ReleaseItem[] };
+
+export const RELEASES: Release[] = [
+  {
+    version: "1.4.0",
+    date: "2026-12-13",
+    title: "Mishka t’annonce les nouveautés",
+    items: [
+      { emoji: "👩🏾‍💻", text: "Quand une nouvelle version sort, c’est Mishka qui vient te prévenir : tu mets à jour tout de suite, ou plus tard." },
+      { emoji: "🗞️", text: "Après chaque mise à jour, cette carte te montre ce qui a changé et le numéro de la version." },
+    ],
+  },
+  {
+    version: "1.3.0",
+    date: "2026-12-13",
+    title: "Le voyage du grand O",
+    items: [
+      { emoji: "🚀", text: "La complexité racontée par Kya, comme une histoire : courbes animées, formules et étapes comptées en direct." },
+      { emoji: "🧪", text: "10 défis de code : Kya mesure la vitesse de TON code et te montre sa courbe." },
+      { emoji: "🐍", text: "Un voyage en Python : dictionnaire, technique du « déjà vu », recherche binaire." },
+    ],
+  },
+  {
+    version: "1.2.0",
+    date: "2026-12-12",
+    title: "Est-ce que tu progresses par toi-même ?",
+    items: [
+      { emoji: "📈", text: "De nouveaux graphiques animés dans tes statistiques : réussi du premier coup, essais ratés, solutions consultées." },
+      { emoji: "💬", text: "Mishka vient te donner son avis sur tes efforts." },
+    ],
+  },
+];
+
+export const APP_RELEASE = RELEASES[0].version;
+
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
+  return 0;
+}
+
+/** Les versions sorties après `seen` (la plus récente d'abord), 3 au plus. */
+export function newReleasesSince(seen: string): Release[] {
+  return RELEASES.filter((r) => compareVersions(r.version, seen) > 0).slice(0, 3);
+}
+
+/** « 13 décembre 2026 ». */
+export function formatReleaseDate(date: string): string {
+  const d = new Date(`${date}T12:00:00`);
+  return Number.isNaN(d.getTime()) ? date : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+}
+
+/**
+ * Ce que la carte « Quoi de neuf » montre au lancement. `seen` = dernière version vue sur cet
+ * appareil (null : jamais). Un appareil sans trace mais déjà utilisé (`knownUser`) voit la dernière
+ * version ; un tout nouveau visiteur ne voit rien (tout est nouveau pour lui).
+ */
+export function releasesToShow(seen: string | null, knownUser: boolean): Release[] {
+  if (seen === null) return knownUser ? RELEASES.slice(0, 1) : [];
+  return newReleasesSince(seen);
+}

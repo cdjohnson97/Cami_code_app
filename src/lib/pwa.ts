@@ -68,6 +68,12 @@ function setUpdateState(next: UpdateState) {
   window.dispatchEvent(new Event("cami-update-change"));
 }
 
+// En développement (pas de service worker) : `__camiPreviewUpdate()` dans la console fait venir
+// Mishka comme si une nouvelle version attendait, pour tester l'annonce.
+if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
+  (window as unknown as { __camiPreviewUpdate?: () => void }).__camiPreviewUpdate = () => setUpdateState({ status: "available", version: APP_VERSION || null });
+}
+
 /** Asks a worker which build it is (null if it doesn't answer: an older worker). */
 function versionOf(worker: ServiceWorker): Promise<string | null> {
   return new Promise((resolve) => {
