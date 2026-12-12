@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
 import { PHASE_ORDER, CURRICULUM } from "@/lib/curriculum";
@@ -9,6 +9,10 @@ import { PART_META } from "@/lib/partMeta";
 import { Mascot } from "./Mascot";
 import { Typewriter } from "./kyaStory/Typewriter";
 import type { MascotMood } from "@/lib/types";
+import { AutonomyCharts, VerdictCard } from "./stats/AutonomyCharts";
+import { autonomyVerdict, chapterWork, mishkaReview, type ChapterRef } from "@/lib/autonomy";
+import { accord } from "@/lib/genre";
+import { mishkaSayReview } from "@/lib/mishkaSay";
 
 /*
  * Mes statistiques. Tout vient de la vraie progression enregistrée (l'ancienne courbe « dans le
@@ -71,6 +75,30 @@ export function StatsPage() {
   const firstTry = doneIds.filter((id) => passAttempts[id] === 0 && !usedSolution[id]).length;
   const misses = Object.values(failedAttempts).reduce((n, v) => n + (v || 0), 0);
   const solutions = Object.values(usedSolution).filter(Boolean).length;
+
+  // L'évolution, chapitre par chapitre (ordre du parcours)
+  const usedPaste = useAppStore((s) => s.usedPaste);
+  const name = useAppStore((s) => s.name);
+  const chapters = useMemo(() => {
+    const list: (ChapterRef & { num: number })[] = [];
+    for (const pid of PHASE_ORDER) for (const c of CURRICULUM[pid].chapters) list.push({ id: c.id, title: c.title, exerciseIds: c.exercises.map((e) => e.id), num: list.length + 1 });
+    return list;
+  }, []);
+  const work = useMemo(() => {
+    const rows = chapterWork(chapters, { completed, passAttempts, failedAttempts, usedSolution, usedPaste: usedPaste ?? {} });
+    return rows.map((r) => ({ ...r, num: chapters.find((c) => c.id === r.id)!.num }));
+  }, [chapters, completed, passAttempts, failedAttempts, usedSolution, usedPaste]);
+  const verdict = useMemo(() => autonomyVerdict(work), [work]);
+
+  // Mishka vient donner son avis sur l'ensemble, une fois les graphiques dessinés
+  useEffect(() => {
+    const lines = mishkaReview(work, verdict, { name, gender });
+    const mood = verdict.kind === "progress" ? "cheer" : verdict.kind === "steady" ? "clap" : verdict.kind === "effort" ? "talk" : "wave";
+    const t = window.setTimeout(() => mishkaSayReview({ lines, mood }), reduced ? 800 : 3200);
+    return () => window.clearTimeout(t);
+    // une seule visite par ouverture de la page
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const tiles = [
     { icon: "✅", value: done, suffix: "", label: `exercices réussis sur ${total}` },
@@ -285,6 +313,28 @@ export function StatsPage() {
             );
           })}
         </div>
+      </section>
+
+      {/* ── L'évolution de ta façon de travailler, et le verdict ─────────────── */}
+      <section className={`${card} mb-6 px-5 py-5 sm:px-6`} style={cardStyle}>
+        <h2 className="mb-1 text-lg font-semibold">Est-ce que tu progresses par toi-même ?</h2>
+        <p className="mb-5 text-[13.5px]" style={{ color: "var(--ink-soft)" }}>
+          L’objectif : réussir de plus en plus sans indice ni solution. Chaque point est un chapitre, dans l’ordre du parcours
+          (touche ou survole un chapitre pour le détail).
+        </p>
+        {work.length ? (
+          <div className="flex flex-col gap-6">
+            <VerdictCard
+              verdict={verdict}
+              title={verdict.kind === "steady" ? `Tu restes ${accord(gender, "régulier", "régulière", "régulier·e")}` : undefined}
+            />
+            <AutonomyCharts rows={work} verdict={verdict} />
+          </div>
+        ) : (
+          <p className="m-0 text-[14px]" style={{ color: "var(--ink-faint)" }}>
+            Réussis ton premier exercice, et tes courbes commenceront à se dessiner ici.
+          </p>
+        )}
       </section>
 
       {/* ── Ta façon de travailler, et tes badges ────────────────────────────── */}
