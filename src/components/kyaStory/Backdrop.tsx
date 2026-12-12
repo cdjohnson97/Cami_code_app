@@ -16,6 +16,8 @@ const BG: Record<BackdropId, string> = {
   ia: "radial-gradient(ellipse 80% 70% at 30% 30%, var(--part-ia-soft) 0%, var(--bg) 72%)",
   secret: "radial-gradient(circle at 30% 40%, var(--accent-soft) 0%, var(--bg) 45%, color-mix(in srgb, var(--accent) 16%, var(--bg)) 100%)",
   finale: "linear-gradient(160deg, var(--accent-soft) 0%, var(--bg) 45%, var(--part-ia-soft) 100%)",
+  grandO: "radial-gradient(ellipse 85% 70% at 70% 25%, var(--part-algo-soft) 0%, var(--bg) 70%)",
+  grandOPython: "radial-gradient(ellipse 85% 70% at 70% 25%, var(--part-python-soft) 0%, var(--bg) 70%)",
 };
 
 /** Floating words in the background of the code scenes. */
@@ -25,6 +27,8 @@ const GLYPHS: Partial<Record<BackdropId, { words: string[]; color: string }>> = 
   python: { words: ["print", "if", ":", "for", "🐍", "range", "def", "( )", "\"\"", "#"], color: "var(--part-python)" },
   avance: { words: ["class", "def", "self", "( )", "[ ]", "{ }", "🧩", "return", "__init__"], color: "var(--part-avance)" },
   secret: { words: ["✨", "🤫", "Assistant", "✨", "\"Kya\"", "💙"], color: "var(--accent)" },
+  grandO: { words: ["O(1)", "O(n)", "O(n²)", "O(log n)", "⏱️", "n(n+1)/2", "2ᵏ", "POUR", "🚌", "∞"], color: "var(--part-algo)" },
+  grandOPython: { words: ["O(1)", "dict", "in", "O(n)", "set", "⚡", "O(log n)", "for", "🐍", "{ }"], color: "var(--part-python)" },
   finale: { words: ["🚀", "✨", "⭐", "🎉", "💙", "⭐", "✨", "🌟"], color: "var(--accent)" },
 };
 

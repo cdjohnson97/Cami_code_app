@@ -953,6 +953,33 @@ cours doit rester riche (explications, formules, cas réels), ne le raccourcis p
   `tests/unit/complexite.test.ts` : chaque énoncé échoue, chaque solution et dernier indice réussit, et une
   solution O(n²) est refusée.
 
+## Le voyage du grand O (2026-12-13)
+
+Demandé par l'utilisateur : la complexité expliquée **comme un tuto, en histoire** (comme `/kya`), avec exemples
+concrets, formules, courbes animées et code à écrire. Design : `docs/superpowers/specs/2026-12-13-voyage-grand-o-design.md`.
+- **Deux voyages plein écran** : `/complexite` (pseudocode, 8 scènes : marché de Poto-Poto, compter les étapes, règles
+  du grand O + quiz, Gauss O(1), bus de Mpila O(n), poignées de main O(n²), devine le nombre O(log n), grand tableau)
+  et `/complexite-python` (5 scènes : `in` liste/dictionnaire, « déjà vu », deux articles pour un budget, recherche
+  binaire, réflexes). Vues `complexite` / `complexite-python` dans `routes.ts` ; `STORY_VIEWS` = pages plein écran,
+  sans Mishka. Accès : bouton « 🚀 Vivre le voyage du grand O » en haut des chapitres `a-complexite` / `p-complexite`
+  (`GRAND_O_VOYAGES`) ; ✕/Échap ramènent au chapitre. **La première ouverture du chapitre lance le voyage tout seul**, avant le cours écrit (`lib/grandO/seen.ts`, clé locale `cami_grand_o_seen`, marquée aussi quand on ouvre le voyage par son adresse). Le cours écrit reste dans le chapitre. Ces pages ne passent
+  pas par le mur de connexion (comme `/kya`).
+- **Lecteur d'histoire réutilisable** : `StoryPlayer({ scenes, sleeping, exitTo, onOpen })` dans `KyaStoryPage.tsx`
+  (`/kya` = `sleeping` + `markKyaStorySeen`). `WithChallenges` est exporté ; sans défi, pas d'onglets.
+- **`lib/complexityLab.ts`** : `compterEtapes` compte les **tics du moteur** par dichotomie sur `maxSteps` (sans
+  trace : la trace recopie toutes les variables à chaque pas et **saturait la mémoire** avec de grandes listes) ;
+  `devinerComplexite` (moindres carrés sur O(1)…O(2ⁿ)), `dureeLisible` (1 µs l'étape). `executer` (avec trace) ne
+  sert qu'au petit `StepCounter` animé.
+- **Défis** : `lib/grandO/pseudo.ts` (6) et `lib/grandO/python.ts` (4). Chaque juge vérifie les réponses **puis mesure
+  la complexité du code de l'élève** (`mesurerAppel` : étapes de « préparation + appel » moins la préparation) et
+  la montre sous l'éditeur (`MeasuredCurve`). Plusieurs départs donnent la bonne réponse mais sont refusés pour leur
+  complexité (boucle au lieu de la formule, O(n²) au lieu du « déjà vu »…). Trop d'étapes = refusé aussi.
+  `tests/unit/grandO.test.ts` : départ refusé, solution acceptée, classe mesurée attendue. Refais-le si tu touches un défi.
+- Animations : `components/grandO/charts.tsx` (courbes, curseur n avec temps réels, mesures) et `demos.tsx` (code pas à
+  pas avec compteur, course, grille des poignées de main, recherche par moitiés, paires de Gauss). Mouvement réduit :
+  tout s'affiche d'un coup. e2e : `tests/e2e/grandO.spec.ts`.
+- Pseudocode du moteur : affectation `=`, sortie `AFFICHER(x)` (avec parenthèses), `//` division entière.
+
 ## Exercices : indices et éditeur (2026-12-12)
 
 - **Indices** (`ExerciseCard`) : visibles **20 s** (`HINT_MS`, barre qui se vide), puis repliés pour libérer

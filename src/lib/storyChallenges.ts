@@ -33,6 +33,9 @@ export type Verdict = {
   chat?: ChatMsg[];
   /** Pique-nique: what went into the bag, in order. */
   bag?: string[];
+  /** Grand O: steps measured on the reader's code, and the complexity they show. */
+  measures?: { n: number; etapes: number }[];
+  classe?: string;
 };
 
 export type Challenge = {
@@ -60,12 +63,12 @@ export type Challenge = {
 
 // ---- Running the reader's code ------------------------------------------------------------------
 
-const NL = "\n";
+export const NL = "\n";
 const LOOPING = "Le programme met trop de temps";
-type Run = { ok: boolean; out: string[]; error: string | null; line?: number };
+export type Run = { ok: boolean; out: string[]; error: string | null; line?: number };
 
 /** Runs `prelude` + the reader's code + `after`; error lines are given in the reader's code. */
-function exec(lang: "pseudo" | "python", code: string, prelude = "", after = ""): Run {
+export function exec(lang: "pseudo" | "python", code: string, prelude = "", after = ""): Run {
   const pre = prelude ? prelude + NL : "";
   const offset = pre ? pre.split(NL).length - 1 : 0;
   const own = code.split(NL).length;
@@ -77,7 +80,7 @@ function exec(lang: "pseudo" | "python", code: string, prelude = "", after = "")
 }
 
 /** Kya's words for an interpreter error (the engine's French message, made a bit friendlier). */
-function engineSay(r: Run): Say {
+export function engineSay(r: Run): Say {
   const msg = r.error ?? "";
   if (msg.startsWith(LOOPING)) return { text: "Je tourne en rond, je n'en sors jamais ! 😵 Ta boucle ne s'arrête pas : sa condition reste toujours vraie.", mood: "crossed" };
   if (msg.startsWith("Erreur interne") || msg.startsWith("Erreur :")) return { text: "Hmm, quelque chose cloche dans ce code… Relis-le ligne par ligne ?", mood: "think" };
@@ -90,13 +93,13 @@ function engineSay(r: Run): Say {
   }
   return { text: r.line ? `Ligne ${r.line} : ${text}` : text, mood: "think" };
 }
-const broken = (r: Run, say?: Say): Verdict => ({ ok: false, say: [say ?? engineSay(r)], line: r.line });
+export const broken = (r: Run, say?: Say): Verdict => ({ ok: false, say: [say ?? engineSay(r)], line: r.line });
 
 const pseudoFns = (names: string[]) => names.map((n) => `FONCTION ${n}()${NL}    AFFICHER("@${n}")${NL}FINFONCTION`).join(NL);
 const marks = (out: string[], m: string) => out.filter((l) => l === `@${m}`).length;
 const said = (out: string[]) => out.filter((l) => !l.startsWith("@"));
 /** Values printed by the test harness: `AFFICHER("@t", x)` / `print("@t|" + …)`. */
-const testValues = (out: string[], sep: " " | "|") => out.filter((l) => l.startsWith("@t" + sep)).map((l) => l.slice(3));
+export const testValues = (out: string[], sep: " " | "|") => out.filter((l) => l.startsWith("@t" + sep)).map((l) => l.slice(3));
 
 // ---- 1. Le grand huit (variables + SI … ET …) ---------------------------------------------------
 

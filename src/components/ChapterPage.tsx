@@ -8,6 +8,8 @@ import { highlightCode } from "@/lib/highlight";
 import { ExerciseCard } from "./ExerciseCard";
 import { Mascot } from "./Mascot";
 import { AppLink } from "./AppLink";
+import { GRAND_O_VOYAGES } from "@/lib/routes";
+import { markVoyageSeen, voyageSeen } from "@/lib/grandO/seen";
 import { LoginWall } from "./LoginWall";
 import { useLoginGate } from "@/lib/loginGate";
 
@@ -31,6 +33,15 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   useEffect(() => {
     // Only once the chapter is really shown — not behind the sign-in wall.
     if (blocked) return;
+    // Chapitre « complexité » ouvert pour la première fois : le voyage du grand O d'abord, le cours
+    // écrit ensuite (✕ dans le voyage ramène ici). Son histoire est alors considérée comme lue.
+    const voyage = GRAND_O_VOYAGES[chapterId];
+    if (voyage && unlocked && !voyageSeen(chapterId)) {
+      markVoyageSeen(chapterId);
+      if (entry?.chapter.story && !storySeen[chapterId]) markStorySeen(chapterId);
+      goTo(voyage);
+      return;
+    }
     if (entry?.chapter.story && !storySeen[entry.chapter.id]) {
       markStorySeen(entry.chapter.id);
       // Show-once event, tied to the store write just above: it can't be derived from state
@@ -124,6 +135,24 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
 
       {chapter.important && (
         <div className="lesson-important max-w-[66ch] text-[15.5px] leading-relaxed mb-6" dangerouslySetInnerHTML={{ __html: chapter.important }} />
+      )}
+
+      {GRAND_O_VOYAGES[chapter.id] && (
+        <motion.button
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => goTo(GRAND_O_VOYAGES[chapter.id])}
+          className="mb-6 flex w-full max-w-[66ch] items-center gap-4 rounded-(--radius) border px-5 py-4 text-left"
+          style={{ background: "color-mix(in srgb, var(--accent) 8%, var(--paper))", borderColor: "var(--accent)", boxShadow: "var(--shadow)" }}
+        >
+          <Mascot mood="wave" size={52} interactive={false} className="flex-none" />
+          <span className="flex-1">
+            <b className="block text-[16.5px]" style={{ color: "var(--accent)" }}>🚀 Vivre le voyage du grand O</b>
+            <span className="block text-[14px]" style={{ color: "var(--ink-soft)" }}>
+              Kya t’explique tout comme une histoire : courbes animées, formules, étapes comptées en direct et défis de code. Le cours écrit reste juste en dessous.
+            </span>
+          </span>
+        </motion.button>
       )}
 
       <div className="max-w-[66ch] text-[16.5px] leading-relaxed mt-5" style={{ color: "var(--ink-soft)" }}>

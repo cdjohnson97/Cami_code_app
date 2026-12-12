@@ -45,7 +45,7 @@ export type StoryApi = {
   performing: boolean;
 };
 
-export type Backdrop = "night" | "hello" | "algo" | "python" | "avance" | "ia" | "secret" | "finale";
+export type Backdrop = "night" | "hello" | "algo" | "python" | "avance" | "ia" | "secret" | "finale" | "grandO" | "grandOPython";
 
 export type Scene = {
   id: string;

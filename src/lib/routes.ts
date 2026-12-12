@@ -3,7 +3,7 @@
 // client tree — see app/(parcours)/ — the URL just says which view it shows.
 import { findChapterEntry, flatChapters } from "./progress";
 
-export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier";
+export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python";
 export type Route = { view: View } | { view: "chapter"; chapterId: string };
 
 export const HOME: Route = { view: "home" };
@@ -21,6 +21,8 @@ const SLUGS: Record<Exclude<View, "home">, string> = {
   reglages: "reglages",
   kya: "kya",
   atelier: "atelier",
+  complexite: "complexite",
+  "complexite-python": "complexite-python",
 };
 const VIEW_BY_SLUG = Object.fromEntries(Object.entries(SLUGS).map(([view, slug]) => [slug, view])) as Record<string, View>;
 
@@ -35,7 +37,15 @@ const VIEW_TITLES: Record<Exclude<View, "home">, string> = {
   reglages: "Réglages",
   kya: "L'histoire de Kya",
   atelier: "L'atelier de Kya",
+  complexite: "Le voyage du grand O",
+  "complexite-python": "Le voyage du grand O en Python",
 };
+
+/** Pages plein écran (une histoire avec Kya, sans menu ni barre latérale). */
+export const STORY_VIEWS: View[] = ["kya", "complexite", "complexite-python"];
+
+/** Le voyage du grand O de chaque chapitre « complexité ». */
+export const GRAND_O_VOYAGES: Record<string, View> = { "a-complexite": "complexite", "p-complexite": "complexite-python" };
 
 /** A goTo() target — "home", a view name ("carte", "sandbox"…) or a chapter id — as a route. */
 export function routeForTarget(target: string): Route {
