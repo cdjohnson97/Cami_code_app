@@ -346,7 +346,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
         {tab === "devoirs" && (
           <>
             <Card className="mb-5 p-4 md:p-5">
-              <form onSubmit={handleCreateDevoir} className="grid gap-3 md:grid-cols-[1.2fr_1.6fr_0.9fr_auto] md:items-end">
+              <form onSubmit={handleCreateDevoir} className="grid grid-cols-1 gap-3 md:grid-cols-[1.2fr_1.6fr_0.9fr_auto] md:items-end">
                 <Field label="Titre du devoir">
                   <input name="title" required maxLength={100} placeholder="Ex. : Boucles — à rendre lundi" className={fieldCls} style={fieldStyle} />
                 </Field>
@@ -459,7 +459,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
         )}
 
         {tab === "annonces" && (
-          <div className="grid gap-5 lg:grid-cols-[1fr_1.2fr]">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.2fr]">
             <Card className="h-fit p-4 md:p-5">
               <form onSubmit={handleCreateAnnonce} className="flex flex-col gap-3">
                 <Field label="Titre">
@@ -499,7 +499,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
         )}
 
         {tab === "badges" && (
-          <div className="grid gap-5 lg:grid-cols-[1fr_1.2fr]">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.2fr]">
             <Card className="h-fit p-4 md:p-5">
               <form onSubmit={handleCreateBadge} className="flex flex-col gap-3">
                 <div>

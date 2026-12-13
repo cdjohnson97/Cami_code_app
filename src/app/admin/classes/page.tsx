@@ -229,7 +229,7 @@ export default function AdminClassesPage() {
                 <EmptyState title="Aucune classe pour l'instant" text="Crée la première ci-dessus : un code d'invitation est généré tout seul." />
               </Card>
             ) : (
-              <motion.div layout className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <motion.div layout className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 <AnimatePresence initial={false}>
                   {classes.map((c, i) => (
                     <motion.div
@@ -273,7 +273,7 @@ export default function AdminClassesPage() {
             {classes.length > 0 && users.length > 0 && (
               <Panel icon="plus" title="Ajouter un membre à une classe" className="mt-10">
                 <Card className="p-4 md:p-5">
-                  <form onSubmit={handleAddMember} className="grid gap-3 md:grid-cols-[1fr_1.4fr_0.8fr_auto] md:items-end">
+                  <form onSubmit={handleAddMember} className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_1.4fr_0.8fr_auto] md:items-end">
                     <Field label="Classe">
                       <select name="classId" className={fieldCls} style={fieldStyle}>
                         {classes.map((c) => (

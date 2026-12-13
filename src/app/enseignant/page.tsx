@@ -138,7 +138,7 @@ export default function EnseignantDashboard() {
             />
           </Card>
         ) : (
-          <motion.div layout className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <motion.div layout className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             <AnimatePresence initial={false}>
               {myClasses.map((c, i) => (
                 <motion.div
@@ -180,7 +180,7 @@ export default function EnseignantDashboard() {
       <div ref={formRef}>
         <Panel icon="plus" title="Créer une nouvelle classe" description="Le code d'invitation est généré tout seul. La date d'expiration et le nombre maximal d'élèves sont facultatifs (modifiables dans Paramètres).">
           <Card className="p-4 md:p-5">
-            <form onSubmit={handleCreateClass} className="grid gap-3 md:grid-cols-[1.6fr_1fr_0.8fr_auto] md:items-end">
+            <form onSubmit={handleCreateClass} className="grid grid-cols-1 gap-3 md:grid-cols-[1.6fr_1fr_0.8fr_auto] md:items-end">
               <Field label="Nom de la classe">
                 <input name="name" required maxLength={60} placeholder="Ex. : 3e A" className={fieldCls} style={fieldStyle} />
               </Field>
@@ -199,7 +199,7 @@ export default function EnseignantDashboard() {
       </div>
 
       <Panel icon="sparkle" title="Comment ça marche">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((s, i) => (
             <motion.div
               key={s.title}

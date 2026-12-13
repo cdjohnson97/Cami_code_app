@@ -882,6 +882,29 @@ plus disponible, donc **conçus de zéro**, pas portés.
   mise à jour ». Production seulement (pas de worker en `next dev`). Pour tester : deux builds avec des
   `CAMI_BUILD_TIME` différents servis tour à tour sur le même port, avec un profil Chromium persistant.
 
+## Profil pas à pas, page « Au revoir », chargement différé (2026-12-13)
+
+- **Première connexion** (`ProfileOnboarding.tsx`, monté par `AppShell`) : tant que `profileDone` est faux pour un compte
+  connecté **et relu** (`syncStatus === "synced"`) : prénom + nom (pré-remplis depuis le compte) + accord, pays (liste
+  `datalist`), code de classe (élèves seulement, `POST /api/classes {action:"join"}`, « Je n'ai pas de code »), puis
+  **Mishka présente Kya** et son atelier. Préférences synchronisées `lastName`, `country`, `profileDone`
+  (`saveProfile`). Les comptes existants le voient **une fois** aussi. `useAuthStore.role` est rempli au pull.
+  `WelcomeKya` n'apparaît plus quand un compte est connecté ou en cours de vérification.
+- **Déconnexion** (`lib/signOut.ts`) : prénom gardé dans `sessionStorage` (`cami_bye_name`), `markNameAsked()` après
+  `resetProgress()` (plus de fenêtre « Comment tu t'appelles ? »), redirection vers **`/au-revoir`**
+  (`app/au-revoir/page.tsx`, hors d'`AppShell`) : « Au revoir… n'oublie pas de réviser », le labo de `KyaDesk` (Kya et
+  Mishka au travail), une astuce de révision, « Me reconnecter » / « Continuer sans compte ».
+- **Plus de fenêtre en début de chapitre** : l'histoire reste dans la page, `storySeen` est seulement noté.
+- **Accueil** : « Commencer » tant que rien n'est commencé (aucun exercice réussi ni brouillon), « Reprendre » ensuite ;
+  l'énoncé devient une carte « Ta mission » (3 lignes, `.task-brief`, code en pastilles, `<pre>` retirés).
+- **Curseur main** partout où l'on clique (`globals.css` : Tailwind v4 laisse les boutons en flèche).
+- **Débordement sur téléphone** des espaces staff : une grille sans `grid-cols-1` s'élargit au contenu (`truncate` =
+  largeur min du texte entier). Toutes les grilles de ces pages ont maintenant `grid-cols-1` à la base.
+- **Chargement différé** (`AppShell`, `loaders`) : accueil et chapitres dans le premier paquet ; carte, glossaire,
+  stats, bac à sable, certificat, badges, réglages, atelier, histoires et voyages du grand O en `lazy()` + `Suspense`,
+  puis **tous préchargés 2,5 s après l'hydratation** (sinon une vue jamais ouverte manquerait hors-ligne). `CountUp` a
+  son propre fichier (l'accueil l'importait depuis `StatsPage`, ce qui l'aurait gardé dans le premier paquet).
+
 ## Accueil de l'élève qui revient (2026-12-13)
 
 - `HomePage` garde la présentation (KyaStage, parties, fonctionnalités) **seulement pour un nouveau venu**. Dès que
