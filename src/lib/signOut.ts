@@ -30,11 +30,29 @@ export async function signOutSafely({ force = false }: { force?: boolean } = {})
   try {
     if (name) sessionStorage.setItem("cami_bye_name", name);
   } catch {}
+  // Un voile couvre tout de suite la page : sinon, pendant la déconnexion (aller-retour serveur), l'appli
+  // vidée se redessinait et l'accueil apparaissait un instant avant « Au revoir ».
+  coverPage();
   useAuthStore.getState().setUser(null);
   useAppStore.getState().resetProgress();
   // Pas de fenêtre « Comment tu t'appelles ? » après une déconnexion (demande de l'utilisateur) : le
   // prénom est redemandé par le profil de la prochaine connexion. On part sur la page « Au revoir ».
   useAppStore.getState().markNameAsked();
-  void signOut({ redirectTo: "/au-revoir" });
+  // Sans redirection par Auth.js (elle passait par « / ») : on remplace la page nous-mêmes.
+  await signOut({ redirect: false }).catch(() => {});
+  window.location.replace("/au-revoir");
   return true;
+}
+
+function coverPage() {
+  if (document.getElementById("cami-leaving")) return;
+  const el = document.createElement("div");
+  el.id = "cami-leaving";
+  el.setAttribute("role", "status");
+  el.setAttribute("aria-label", "Déconnexion en cours");
+  el.style.cssText =
+    "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);color:var(--ink-soft);font:600 15px system-ui,sans-serif;";
+  el.innerHTML =
+    '<div style="width:42px;height:42px;border-radius:999px;border:3px solid var(--line);border-top-color:var(--accent);animation:cami-spin .8s linear infinite"></div><span>À très bientôt…</span><style>@keyframes cami-spin{to{transform:rotate(360deg)}}</style>';
+  document.body.appendChild(el);
 }

@@ -7,6 +7,7 @@ import { findChapterEntry, isChapterUnlocked, langKeyFor, nextChapterAfter, prev
 import { highlightCode } from "@/lib/highlight";
 import { ExerciseCard } from "./ExerciseCard";
 import { Mascot } from "./Mascot";
+import { PageSkeleton } from "./PageSkeleton";
 import { AppLink } from "./AppLink";
 import { GRAND_O_VOYAGES } from "@/lib/routes";
 import { markVoyageSeen, voyageSeen } from "@/lib/grandO/seen";
@@ -55,9 +56,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
 
   if (checkingAccount) {
     return (
-      <div className="flex justify-center py-24" aria-label="Vérification du compte">
-        <Mascot mood="think" size={64} />
-      </div>
+      <PageSkeleton view="chapter" />
     );
   }
   if (mustSignIn) return <LoginWall chapterTitle={chapter.title} />;
