@@ -149,30 +149,48 @@ export function HomeDashboard() {
   return (
     <motion.div initial="hidden" animate="show" variants={container} className="flex flex-col gap-5">
       {/* ---- le ciel du moment, la salutation, Kya ---- */}
-      <motion.section variants={rise} className={`${card} relative overflow-hidden`} style={{ ...cardStyle, minHeight: 230 }}>
+      {/* Sur téléphone, la carte prend tout l'écran sous la barre du haut (bord à bord) ; sur ordinateur, une carte. */}
+      <motion.section
+        variants={rise}
+        className={`${card} relative -mx-5 -mt-10 flex flex-col overflow-hidden rounded-none border-x-0 border-t-0 md:mx-0 md:mt-0 md:block md:rounded-(--radius) md:border`}
+        style={{ ...cardStyle, minHeight: wide ? 230 : "calc(100svh - var(--cami-topbar, 64px))" }}
+      >
         <Sky hour={hour} reduced={reduced} />
-        <div className="relative flex items-end gap-1 px-5 pt-7 pb-5 md:gap-3 md:px-8">
+        <div className="relative flex flex-1 flex-col gap-1 px-5 pt-8 pb-6 md:flex-row md:items-end md:gap-3 md:px-8 md:pt-7 md:pb-5">
           <div className="min-w-0 flex-1 pb-2">
             <p className="m-0 text-[13px] font-semibold" style={{ color: "var(--ink-soft)" }}>
               {new Date(now).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
             </p>
-            <h1 className="m-0 mt-1 text-[clamp(28px,4.4vw,44px)] leading-[1.05]">
+            <h1 className="m-0 mt-1 text-[clamp(34px,4.4vw,44px)] leading-[1.05]">
               {greeting(hour)}
               {s.name ? `, ${s.name}` : ""} {periodOf(hour) === "nuit" ? "🌙" : periodOf(hour) === "soir" ? "🌆" : "☀️"}
             </h1>
-            <div className="mt-3 max-w-[46ch] rounded-2xl rounded-bl-sm px-4 py-2.5 text-[15px] leading-snug" style={{ background: "color-mix(in srgb, var(--paper) 88%, transparent)", border: "1px solid var(--line)" }}>
+            <div className="mt-4 max-w-[46ch] rounded-2xl rounded-bl-sm px-4 py-3 text-[15.5px] leading-snug md:mt-3 md:py-2.5 md:text-[15px]" style={{ background: "color-mix(in srgb, var(--paper) 88%, transparent)", border: "1px solid var(--line)" }}>
               <b className="mr-1.5 text-[12px]" style={{ color: "var(--accent)" }}>Kya</b>
               <Typed text={line} reduced={reduced} />
             </div>
           </div>
-          <div className="shrink-0 -mb-2">
-            <Mascot mood="wave" size={wide ? 132 : 84} lively />
+          <div className="mt-auto flex shrink-0 justify-center md:-mb-2 md:mt-0 md:block">
+            <Mascot mood="wave" size={wide ? 132 : 190} lively />
           </div>
+          {!wide && (
+            <motion.button
+              type="button"
+              onClick={() => document.getElementById("reprendre")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" })}
+              className="mx-auto mt-2 flex flex-col items-center text-[12.5px] font-semibold"
+              style={{ color: "var(--ink-soft)" }}
+              animate={reduced ? undefined : { y: [0, 6, 0] }}
+              transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+            >
+              {begun ? "Reprendre" : "Commencer"}
+              <span aria-hidden="true" className="text-[18px] leading-none">⌄</span>
+            </motion.button>
+          )}
         </div>
       </motion.section>
 
       {/* ---- reprendre ---- */}
-      <motion.section variants={rise} className={`${card} relative overflow-hidden`} style={cardStyle}>
+      <motion.section id="reprendre" variants={rise} className={`${card} relative scroll-mt-20 overflow-hidden`} style={cardStyle}>
         <div className="absolute inset-y-0 left-0 w-1.5" style={{ background: meta.color }} />
         <div className="grid gap-4 p-5 pl-7 md:grid-cols-[1.1fr_1fr] md:items-center">
           <div className="min-w-0">

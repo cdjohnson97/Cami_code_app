@@ -900,10 +900,15 @@ plus disponible, donc **conçus de zéro**, pas portés.
 - **Curseur main** partout où l'on clique (`globals.css` : Tailwind v4 laisse les boutons en flèche).
 - **Débordement sur téléphone** des espaces staff : une grille sans `grid-cols-1` s'élargit au contenu (`truncate` =
   largeur min du texte entier). Toutes les grilles de ces pages ont maintenant `grid-cols-1` à la base.
-- **Chargement différé** (`AppShell`, `loaders`) : accueil et chapitres dans le premier paquet ; carte, glossaire,
-  stats, bac à sable, certificat, badges, réglages, atelier, histoires et voyages du grand O en `lazy()` + `Suspense`,
-  puis **tous préchargés 2,5 s après l'hydratation** (sinon une vue jamais ouverte manquerait hors-ligne). `CountUp` a
-  son propre fichier (l'accueil l'importait depuis `StatsPage`, ce qui l'aurait gardé dans le premier paquet).
+- **Squelettes de chargement** (`PageSkeleton.tsx`, classe `.page-bone`) : **seulement pendant un vrai chargement** :
+  premier affichage de l'appli (avant l'hydratation, à la place de l'ancienne Kya seule, donc plus long sur une
+  connexion lente) et vérification du compte à l'ouverture d'un chapitre. **Jamais à chaque changement de page**
+  (essayé puis retiré à la demande de l'utilisateur : ça cassait la navigation instantanée). Le chargement différé
+  (`lazy`) a aussi été retiré.
+- **Déconnexion** : `signOutSafely` pose tout de suite un voile plein écran (`#cami-leaving`), puis
+  `signOut({ redirect: false })` et `location.replace("/au-revoir")` : avant, l'accueil vidé s'affichait un instant.
+- **Accueil sur téléphone** : la carte « Bonjour » est bord à bord et remplit l'écran sous la barre du haut (Kya en
+  grand, flèche « Commencer/Reprendre » qui descend à `#reprendre`).
 
 ## Accueil de l'élève qui revient (2026-12-13)
 
