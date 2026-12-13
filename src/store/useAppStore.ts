@@ -36,6 +36,7 @@ type Store = AppState & {
   setName: (name: string | null) => void;
   setGender: (gender: AppState["gender"]) => void;
   markNameAsked: () => void;
+  saveProfile: (p: { name: string | null; lastName: string | null; country: string | null }) => void;
   saveCode: (exerciseId: string, code: string) => void;
   registerAttempt: (exerciseId: string) => number;
   recordFailedAttempt: (exerciseId: string) => void;
@@ -93,6 +94,9 @@ const initialAppState: AppState = {
   mishkaLook: DEFAULT_MISHKA_LOOK,
   completionDate: null,
   classId: null,
+  lastName: null,
+  country: null,
+  profileDone: false,
 };
 
 const attemptsThisSession: Record<string, number> = {};
@@ -140,6 +144,7 @@ export const useAppStore = create<Store>()(
       setName: (name) => set({ name, nameAsked: true }),
       setGender: (gender) => set({ gender }),
       markNameAsked: () => set({ nameAsked: true }),
+      saveProfile: ({ name, lastName, country }) => set({ name, lastName, country, nameAsked: true, profileDone: true }),
 
       saveCode: (exerciseId, code) =>
         set((s) => {

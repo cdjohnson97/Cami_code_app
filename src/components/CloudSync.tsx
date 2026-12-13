@@ -14,7 +14,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { useAuthStore } from "@/store/useAuthStore";
 
 type RemoteData = {
-  role: "student" | "admin";
+  role: "student" | "teacher" | "admin";
   progress: Partial<ProgressData> | null;
   preferences: Partial<PreferencesData> | null;
 };
@@ -83,6 +83,7 @@ export function CloudSync() {
         if (!res.ok) throw new Error(`GET /api/me → ${res.status}`);
         const remote = (await res.json()) as RemoteData;
         setIsAdmin(remote.role === "admin");
+        useAuthStore.getState().setRole(remote.role ?? "student");
 
         // Progress: this device's and the account's are MERGED (see mergeProgress) — signing in
         // after the free first chapter must never erase what was done before signing in.

@@ -137,4 +137,8 @@ export type AppState = {
   mishkaLook: MishkaLook;
   completionDate: string | null;
   classId: string | null;
+  /** Profil rempli à la première connexion (ProfileOnboarding) : nom de famille et pays. Synchronisés. */
+  lastName: string | null;
+  country: string | null;
+  profileDone: boolean;
 };

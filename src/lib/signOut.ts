@@ -26,8 +26,15 @@ export async function signOutSafely({ force = false }: { force?: boolean } = {})
 
   // Order matters: forget the user FIRST, so CloudSync's debounced push (which only runs for
   // a signed-in user) can't send the wiped, empty state to the account during the redirect.
+  const name = useAppStore.getState().name;
+  try {
+    if (name) sessionStorage.setItem("cami_bye_name", name);
+  } catch {}
   useAuthStore.getState().setUser(null);
   useAppStore.getState().resetProgress();
-  void signOut({ redirectTo: "/" });
+  // Pas de fenêtre « Comment tu t'appelles ? » après une déconnexion (demande de l'utilisateur) : le
+  // prénom est redemandé par le profil de la prochaine connexion. On part sur la page « Au revoir ».
+  useAppStore.getState().markNameAsked();
+  void signOut({ redirectTo: "/au-revoir" });
   return true;
 }

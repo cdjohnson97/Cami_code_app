@@ -3,7 +3,8 @@ import { collections } from "@/lib/cloud/mongo";
 import { totalExerciseCount, completedCount } from "@/lib/progress";
 import { exerciseStats, hardestExercises } from "@/lib/adminStats";
 import { checkAdminAccess } from "./access";
-import { Card, HeadRow, Message, ProgressBar, Shell, formatAvg, formatDate } from "./ui";
+import { EmptyState, HeadRow, Message, PageHeader, Panel, Row, Shell, StatCard, StatGrid, TableCard, formatAvg } from "./ui";
+import { LearnersTable } from "@/components/staff/LearnersTable";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ async function loadDashboard() {
       pct: total ? Math.round((done / total) * 100) : 0,
       streak: prog?.streak ?? 0,
       bestStreak: prog?.bestStreak ?? 0,
-      updatedAt: prog?.updatedAt ?? null,
+      updatedAt: prog?.updatedAt ? new Date(prog.updatedAt).toISOString() : null,
     };
   });
 
@@ -48,7 +49,11 @@ export default async function AdminPage() {
   if (!access.ok) {
     return (
       <Shell>
-        <Message text={access.message} />
+        <Message text={access.message}>
+          <Link href="/login?callbackUrl=/admin" className="btn-primary btn-sm no-underline">
+            Se connecter
+          </Link>
+        </Message>
       </Shell>
     );
   }
@@ -64,114 +69,94 @@ export default async function AdminPage() {
 
   const { rows, hardest } = data;
   const total = totalExerciseCount();
-  const avgPct = rows.length ? Math.round(rows.reduce((n, r) => n + r.pct, 0) / rows.length) : 0;
-  const completedCourse = rows.filter((r) => r.pct === 100).length;
+  const learners = rows.filter((r) => r.role === "student");
+  const avgPct = learners.length ? Math.round(learners.reduce((n, r) => n + r.pct, 0) / learners.length) : 0;
+  const completedCourse = learners.filter((r) => r.pct === 100).length;
+  const stuckTotal = hardest.reduce((n, s) => n + s.stuck, 0);
 
   return (
-      <Shell>
-      <div className="flex items-baseline gap-2 mb-8">
-        <h1 className="text-2xl font-semibold">Suivi des apprenant·es</h1>
-        <Link
-          href="/admin/classes"
-          className="inline-block text-[13.5px] no-underline"
-          style={{ color: "var(--accent)" }}
-        >
-          → Gérer les classes et les rôles
-        </Link>
-      </div>
-      <p className="text-[14.5px] mb-9" style={{ color: "var(--ink-soft)" }}>
-        {rows.length} compte{rows.length > 1 ? "s" : ""} · {avgPct}% de progression moyenne · {completedCourse} parcours
-        terminé{completedCourse > 1 ? "s" : ""}
-      </p>
+    <Shell>
+      <PageHeader
+        eyebrow="Tableau de bord"
+        title="Suivi des apprenant·es"
+        subtitle="Qui avance, où ça coince, et le détail de chaque compte, exercice par exercice."
+        mood="coding"
+      />
 
-      <h2 className="text-lg mb-1">Exercices où ça bloque</h2>
-      <p className="text-[13.5px] mb-4 max-w-[70ch]" style={{ color: "var(--ink-soft)" }}>
-        Les exercices commencés mais pas encore réussis par le plus d&apos;élèves, puis ceux qui demandent le plus
-        d&apos;essais avant de réussir. « Essais ratés » compte les clics sur « Vérifier » qui ont échoué juste avant
-        la réussite.
-      </p>
-      {hardest.length === 0 ? (
-        <div className="mb-10">
-          <Message text="Rien à signaler pour l'instant : aucun exercice commencé sans être réussi, ni réussi après des essais ratés." />
-        </div>
-      ) : (
-        <div className="mb-10">
-          <Card>
-            <table className="w-full text-[13.5px] border-collapse min-w-[680px]">
-              <thead>
-                <HeadRow columns={["Exercice", "Bloqué·es", "Réussi", "Essais ratés (moy.)", "Du 1er coup", "Solution / Collé"]} />
-              </thead>
-              <tbody>
-                {hardest.map((s) => (
-                  <tr key={s.id} className="border-t" style={{ borderColor: "var(--line)" }}>
-                    <td className="px-4 py-3">
-                      <span className="block font-semibold">{s.title}</span>
-                      <span className="text-xs" style={{ color: "var(--ink-faint)" }}>
-                        {s.phaseLabel} · {s.chapterTitle}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 font-semibold" style={{ color: s.stuck ? "var(--error)" : "var(--ink-faint)" }}>
-                      {s.stuck}
-                    </td>
-                    <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>
-                      {s.passed}/{s.started}
-                    </td>
-                    <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>
-                      {s.avgFailures === null ? "—" : formatAvg(s.avgFailures)}
-                    </td>
-                    <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>
-                      {s.passed ? `${Math.round((s.firstTry / s.passed) * 100)}%` : "—"}
-                    </td>
-                    <td className="px-4 py-3 font-semibold" style={{ color: (s.withSolution || s.withPaste) ? "var(--warn)" : "var(--ink-faint)" }}>
-                      {s.withSolution ? `💡 ${s.withSolution}` : ""}{s.withSolution && s.withPaste ? " · " : ""}{s.withPaste ? `📋 ${s.withPaste}` : ""}{!s.withSolution && !s.withPaste ? "0" : ""}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-        </div>
-      )}
+      <StatGrid>
+        <StatCard index={0} icon="users" label="Comptes" value={rows.length} hint={`${learners.length} élève${learners.length > 1 ? "s" : ""}`} />
+        <StatCard index={1} icon="chart" tone="ia" label="Progression moyenne" value={avgPct} suffix=" %" hint="des élèves" />
+        <StatCard index={2} icon="flag" tone="success" label="Parcours terminés" value={completedCourse} />
+        <StatCard index={3} icon="puzzle" tone={stuckTotal ? "warn" : "success"} label="Blocages en cours" value={stuckTotal} hint="exercices commencés, pas réussis" />
+      </StatGrid>
 
-      <h2 className="text-lg mb-1">Apprenant·es</h2>
-      <p className="text-[13.5px] mb-4" style={{ color: "var(--ink-soft)" }}>
-        Clique sur un nom pour voir le détail exercice par exercice, avec son code.
-      </p>
-      {rows.length === 0 ? (
-        <Message text="Personne ne s'est encore connecté." />
-      ) : (
-        <Card>
-          <table className="w-full text-[13.5px] border-collapse min-w-[640px]">
+      <Panel
+        icon="flag"
+        title="Exercices où ça bloque"
+        description="Les exercices commencés mais pas encore réussis par le plus d'élèves, puis ceux qui demandent le plus d'essais. « Essais ratés » compte les « Vérifier » ratés juste avant la réussite."
+      >
+        {hardest.length === 0 ? (
+          <TableCard minWidth={0}>
+            <tbody>
+              <tr>
+                <td>
+                  <EmptyState
+                    mood="clap"
+                    title="Rien à signaler pour l'instant"
+                    text="Aucun exercice commencé sans être réussi, ni réussi après des essais ratés."
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </TableCard>
+        ) : (
+          <TableCard minWidth={700}>
             <thead>
-              <HeadRow columns={["Nom", "Email", "Progression", "Exercices", "Série", "Dernière activité", "Rôle"]} />
+              <HeadRow columns={["Exercice", "Bloqué·es", "Réussi", "Essais ratés (moy.)", "Du 1er coup", "Aide"]} />
             </thead>
             <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-t" style={{ borderColor: "var(--line)" }}>
-                  <td className="px-4 py-3 font-semibold">
-                    <Link href={`/admin/eleve/${r.id}`}>{r.name || "(sans nom)"}</Link>
-                  </td>
-                  <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>{r.email || "—"}</td>
-                  <td className="px-4 py-3"><ProgressBar pct={r.pct} /></td>
-                  <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>{r.done}/{total}</td>
-                  <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>
-                    🔥 {r.streak}{r.bestStreak > r.streak ? ` (record ${r.bestStreak})` : ""}
-                  </td>
-                  <td className="px-4 py-3" style={{ color: "var(--ink-faint)" }}>{formatDate(r.updatedAt)}</td>
+              {hardest.map((s, i) => (
+                <Row key={s.id} index={i}>
                   <td className="px-4 py-3">
-                    <span
-                      className="font-mono text-[10px] uppercase border rounded-[5px] px-1.5 py-px font-semibold"
-                      style={{ borderColor: "var(--line-strong)", color: "var(--ink-faint)" }}
-                    >
-                      {r.role}
+                    <span className="block font-semibold">{s.title}</span>
+                    <span className="text-[12px]" style={{ color: "var(--ink-faint)" }}>
+                      {s.phaseLabel} · {s.chapterTitle}
                     </span>
                   </td>
-                </tr>
+                  <td className="px-4 py-3">
+                    <span
+                      className="inline-flex min-w-7 justify-center rounded-full px-2 py-0.5 text-[12.5px] font-bold tabular-nums"
+                      style={{ background: s.stuck ? "var(--error-soft)" : "transparent", color: s.stuck ? "var(--error)" : "var(--ink-faint)" }}
+                    >
+                      {s.stuck}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 tabular-nums" style={{ color: "var(--ink-soft)" }}>
+                    {s.passed}/{s.started}
+                  </td>
+                  <td className="px-4 py-3 tabular-nums" style={{ color: "var(--ink-soft)" }}>
+                    {s.avgFailures === null ? "—" : formatAvg(s.avgFailures)}
+                  </td>
+                  <td className="px-4 py-3 tabular-nums" style={{ color: "var(--ink-soft)" }}>
+                    {s.passed ? `${Math.round((s.firstTry / s.passed) * 100)} %` : "—"}
+                  </td>
+                  <td className="px-4 py-3 text-[12.5px] font-semibold" style={{ color: s.withSolution || s.withPaste ? "var(--warn)" : "var(--ink-faint)" }}>
+                    {!s.withSolution && !s.withPaste
+                      ? "aucune"
+                      : [s.withSolution ? `${s.withSolution} solution${s.withSolution > 1 ? "s" : ""}` : "", s.withPaste ? `${s.withPaste} collé${s.withPaste > 1 ? "s" : ""}` : ""]
+                          .filter(Boolean)
+                          .join(" · ")}
+                  </td>
+                </Row>
               ))}
             </tbody>
-          </table>
-        </Card>
-      )}
+          </TableCard>
+        )}
+      </Panel>
+
+      <Panel icon="users" title="Apprenant·es" description="Clique sur un nom pour voir le détail exercice par exercice, avec son code.">
+        {rows.length === 0 ? <Message text="Personne ne s'est encore connecté." mood="curious" /> : <LearnersTable rows={rows} total={total} />}
+      </Panel>
     </Shell>
   );
 }

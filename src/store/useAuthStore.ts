@@ -8,6 +8,9 @@ export type SyncStatus = "idle" | "syncing" | "synced" | "error";
 type AuthStore = {
   user: AuthUser | null;
   isAdmin: boolean;
+  /** Rôle relu sur /api/me au pull (null tant qu'il n'est pas connu). */
+  role: "student" | "teacher" | "admin" | null;
+  setRole: (r: "student" | "teacher" | "admin" | null) => void;
   authLoading: boolean;
   syncStatus: SyncStatus;
   setUser: (u: AuthUser | null) => void;
@@ -21,6 +24,8 @@ type AuthStore = {
 export const useAuthStore = create<AuthStore>((set) => ({
   user: null,
   isAdmin: false,
+  role: null,
+  setRole: (role) => set({ role }),
   authLoading: true,
   syncStatus: "idle",
   setUser: (user) => set({ user }),

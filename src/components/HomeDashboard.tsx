@@ -15,7 +15,7 @@ import { accord } from "@/lib/genre";
 import type { Chapter } from "@/lib/types";
 import { Mascot } from "./Mascot";
 import { AppLink } from "./AppLink";
-import { CountUp } from "./StatsPage";
+import { CountUp } from "./CountUp";
 import { useWide } from "@/lib/useWide";
 
 /*
@@ -134,7 +134,10 @@ export function HomeDashboard() {
   const meta = PART_META[resume.phase.id];
   const stopped = accord(s.gender, "arrêté", "arrêtée", "arrêté·e");
 
-  const line = resume.at === null
+  // Rien encore commencé (première connexion, ou chapitre seulement ouvert) : « Commencer », pas « Reprendre ».
+  const begun = done > 0 || !!resume.draft;
+  const brief = resume.exercise.instr.replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<br\s*\/?>/g, " ");
+  const line = resume.at === null || !begun
     ? `On commence par « ${resume.chapter.title} » ? Je t’accompagne à chaque étape.`
     : resume.moved
       ? `Tu as terminé « ${prevTitle} », bravo ! Direction « ${resume.chapter.title} » ?`
@@ -174,7 +177,7 @@ export function HomeDashboard() {
         <div className="grid gap-4 p-5 pl-7 md:grid-cols-[1.1fr_1fr] md:items-center">
           <div className="min-w-0">
             <span className="text-[12.5px] font-semibold" style={{ color: meta.color }}>
-              {meta.icon} {resume.phase.shortLabel} · {resume.at ? `vu ${timeAgo(resume.at, now)}` : "pour commencer"}
+              {meta.icon} {resume.phase.shortLabel} · {resume.at && begun ? `vu ${timeAgo(resume.at, now)}` : "pour commencer"}
             </span>
             <h2 className="m-0 mt-1 text-[22px] leading-tight">{resume.chapter.title}</h2>
             <p className="m-0 mt-1.5 text-[14.5px]" style={{ color: "var(--ink-soft)" }}>
@@ -203,7 +206,7 @@ export function HomeDashboard() {
               className="btn-primary mt-4"
               style={{ background: meta.color }}
             >
-              ▶ {resume.at ? "Reprendre" : "Commencer"}
+              ▶ {begun ? "Reprendre" : "Commencer"}
             </motion.button>
           </div>
           {draftLines.length > 0 ? (
@@ -228,7 +231,12 @@ export function HomeDashboard() {
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8" style={{ background: "linear-gradient(transparent, var(--editor-bg))" }} />
             </div>
           ) : (
-            <div className="rounded-xl px-4 py-3 text-[14px] leading-relaxed" style={{ background: "var(--bg)" }} dangerouslySetInnerHTML={{ __html: resume.exercise.instr }} />
+            <div className="relative rounded-xl border px-4 py-3" style={{ background: `color-mix(in srgb, ${meta.color} 6%, var(--paper))`, borderColor: `color-mix(in srgb, ${meta.color} 22%, var(--line))` }}>
+              <span className="mb-1 flex items-center gap-1.5 text-[12px] font-bold" style={{ color: meta.color }}>
+                <span aria-hidden="true">🎯</span> Ta mission
+              </span>
+              <div className="task-brief text-[13.5px] leading-[1.65]" style={{ color: "var(--ink-soft)" }} dangerouslySetInnerHTML={{ __html: brief }} />
+            </div>
           )}
         </div>
       </motion.section>

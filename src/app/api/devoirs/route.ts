@@ -46,6 +46,14 @@ export async function GET(request: Request) {
   }
 
   const docs = await devoirs.find(filter).sort({ createdAt: -1 }).toArray();
+  // Pour un·e élève : quels devoirs a-t-il/elle déjà rendus ? (affiché dans son espace)
+  const submitted = new Set<string>();
+  if (role === "student" && docs.length) {
+    const rendus = await collections().devoirsSoumis
+      .find({ userId: me.id, devoirId: { $in: docs.map((d) => d._id) } }, { projection: { devoirId: 1 } })
+      .toArray();
+    for (const r of rendus) submitted.add(r.devoirId.toHexString());
+  }
   return Response.json({
     devoirs: docs.map((d) => ({
       id: d._id.toHexString(),
@@ -55,6 +63,7 @@ export async function GET(request: Request) {
       dueDate: d.dueDate?.toISOString() ?? null,
       createdBy: d.createdBy.toHexString(),
       createdAt: d.createdAt.toISOString(),
+      ...(role === "student" ? { submitted: submitted.has(d._id.toHexString()) } : {}),
     })),
   });
 }

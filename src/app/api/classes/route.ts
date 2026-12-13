@@ -146,6 +146,29 @@ export async function POST(request: Request) {
     return Response.json({ ok: true });
   }
 
+  // ---------- Enseignant·e propriétaire : retirer un·e élève de sa classe ----------
+  if (role === "teacher" && body.action === "removeMember") {
+    const classId = typeof body.classId === "string" ? body.classId : "";
+    const userIdToRemove = typeof body.userId === "string" ? body.userId : "";
+    if (!ObjectId.isValid(classId) || !ObjectId.isValid(userIdToRemove)) {
+      return error(400, "ID de classe ou d'utilisateur invalide");
+    }
+    const cls = await classes.findOne({ _id: new ObjectId(classId) });
+    if (!cls) return error(404, "Classe introuvable");
+    if (cls.teacherId.toHexString() !== userId.toHexString()) return error(403, "Ce n'est pas ta classe");
+    const member = cls.members?.find((m) => m.userId.toHexString() === userIdToRemove);
+    if (!member) return error(404, "Ce compte n'est pas membre de la classe");
+    // Un·e enseignant·e ne retire que des élèves : les co-enseignant·es passent par un admin.
+    if (member.role !== "student") return error(403, "Seul un admin peut retirer un·e enseignant·e");
+
+    await classes.updateOne({ _id: cls._id }, { $pull: { members: { userId: new ObjectId(userIdToRemove) } } });
+    await users.updateOne(
+      { _id: new ObjectId(userIdToRemove), classId: cls._id },
+      { $unset: { classId: "" } }
+    );
+    return Response.json({ ok: true });
+  }
+
   // ---------- Enseignant : créer une classe ----------
   if ((role === "teacher" || role === "admin") && body.action === "create") {
     const name = typeof body.name === "string" ? body.name.trim() : "";

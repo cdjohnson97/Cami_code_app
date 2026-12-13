@@ -7,6 +7,7 @@ import { PHASE_ORDER, CURRICULUM } from "@/lib/curriculum";
 import { completedCount, totalExerciseCount, phaseProgress, BADGES, badgeTitle } from "@/lib/progress";
 import { PART_META } from "@/lib/partMeta";
 import { Mascot } from "./Mascot";
+import { CountUp } from "./CountUp";
 import { Typewriter } from "./kyaStory/Typewriter";
 import type { MascotMood } from "@/lib/types";
 import { AutonomyCharts, VerdictCard } from "./stats/AutonomyCharts";
@@ -22,20 +23,6 @@ import { mishkaSayReview } from "@/lib/mishkaSay";
  */
 
 /** Un nombre qui défile de 0 jusqu'à sa valeur (ou s'affiche tout de suite en mouvement réduit). */
-export function CountUp({ to, delay = 0, suffix = "" }: { to: number; delay?: number; suffix?: string }) {
-  const reduced = !!useReducedMotion();
-  const value = useMotionValue(reduced ? to : 0);
-  const shown = useTransform(value, (v) => `${Math.round(v)}${suffix}`);
-  useEffect(() => {
-    if (reduced) {
-      value.set(to);
-      return;
-    }
-    const run = animate(value, to, { duration: Math.min(1.6, 0.5 + to * 0.03), delay, ease: [0.16, 1, 0.3, 1] });
-    return () => run.stop();
-  }, [to, delay, reduced, value]);
-  return <motion.span>{shown}</motion.span>;
-}
 
 /** Ce que Kya dit en voyant ta progression. */
 function kyaLine(done: number, pct: number, streak: number): { text: string; mood: MascotMood } {

@@ -882,6 +882,29 @@ plus disponible, donc **conçus de zéro**, pas portés.
   mise à jour ». Production seulement (pas de worker en `next dev`). Pour tester : deux builds avec des
   `CAMI_BUILD_TIME` différents servis tour à tour sur le même port, avec un profil Chromium persistant.
 
+## Profil pas à pas, page « Au revoir », chargement différé (2026-12-13)
+
+- **Première connexion** (`ProfileOnboarding.tsx`, monté par `AppShell`) : tant que `profileDone` est faux pour un compte
+  connecté **et relu** (`syncStatus === "synced"`) : prénom + nom (pré-remplis depuis le compte) + accord, pays (liste
+  `datalist`), code de classe (élèves seulement, `POST /api/classes {action:"join"}`, « Je n'ai pas de code »), puis
+  **Mishka présente Kya** et son atelier. Préférences synchronisées `lastName`, `country`, `profileDone`
+  (`saveProfile`). Les comptes existants le voient **une fois** aussi. `useAuthStore.role` est rempli au pull.
+  `WelcomeKya` n'apparaît plus quand un compte est connecté ou en cours de vérification.
+- **Déconnexion** (`lib/signOut.ts`) : prénom gardé dans `sessionStorage` (`cami_bye_name`), `markNameAsked()` après
+  `resetProgress()` (plus de fenêtre « Comment tu t'appelles ? »), redirection vers **`/au-revoir`**
+  (`app/au-revoir/page.tsx`, hors d'`AppShell`) : « Au revoir… n'oublie pas de réviser », le labo de `KyaDesk` (Kya et
+  Mishka au travail), une astuce de révision, « Me reconnecter » / « Continuer sans compte ».
+- **Plus de fenêtre en début de chapitre** : l'histoire reste dans la page, `storySeen` est seulement noté.
+- **Accueil** : « Commencer » tant que rien n'est commencé (aucun exercice réussi ni brouillon), « Reprendre » ensuite ;
+  l'énoncé devient une carte « Ta mission » (3 lignes, `.task-brief`, code en pastilles, `<pre>` retirés).
+- **Curseur main** partout où l'on clique (`globals.css` : Tailwind v4 laisse les boutons en flèche).
+- **Débordement sur téléphone** des espaces staff : une grille sans `grid-cols-1` s'élargit au contenu (`truncate` =
+  largeur min du texte entier). Toutes les grilles de ces pages ont maintenant `grid-cols-1` à la base.
+- **Chargement différé** (`AppShell`, `loaders`) : accueil et chapitres dans le premier paquet ; carte, glossaire,
+  stats, bac à sable, certificat, badges, réglages, atelier, histoires et voyages du grand O en `lazy()` + `Suspense`,
+  puis **tous préchargés 2,5 s après l'hydratation** (sinon une vue jamais ouverte manquerait hors-ligne). `CountUp` a
+  son propre fichier (l'accueil l'importait depuis `StatsPage`, ce qui l'aurait gardé dans le premier paquet).
+
 ## Accueil de l'élève qui revient (2026-12-13)
 
 - `HomePage` garde la présentation (KyaStage, parties, fonctionnalités) **seulement pour un nouveau venu**. Dès que
@@ -921,6 +944,41 @@ plus disponible, donc **conçus de zéro**, pas portés.
   déjà utilisé sans trace : la dernière version. Rouvrable dans Réglages → Application (« 🗞️ Voir les nouveautés »,
   qui affiche aussi « Version x.y.z »). Pas sur les pages plein écran. Pendant la carte, la Mishka des visites est
   retirée (`useWhatsNewOpen`) : une seule Mishka à l'écran.
+
+## Espaces admin, enseignant et élève redessinés (2026-12-13)
+
+- **Kit commun** : `components/staff/kit.tsx` (client) : `StaffShell` (alias `Shell`), barre du haut collante avec
+  navigation selon la zone (`/admin` → Suivi · Classes · Paramètres ; `/enseignant` → Mes classes · Paramètres ;
+  `/eleve`), interrupteur ☀️/🌙 et lien « Parcours » ; puis `PageHeader` (Kya en SVG), `StatCard`/`CountUp`, `Panel`,
+  `Tabs`/`TabPanel`, `TableCard`/`Row`, `CodeChip` (copie + toast), `Field`/`fieldCls`, `Button`, `Loading`
+  (squelettes `.cami-skeleton`), `EmptyState`, `Message`. Icônes en traits dans `components/staff/icons.tsx` (pas
+  d'emoji d'interface). `app/admin/ui.tsx` ne fait plus que ré-exporter le kit + `formatDate`/`formatAvg` : les pages
+  serveur (`/admin`, `/admin/eleve/[id]`) appellent ces fonctions, elles ne doivent donc pas venir d'un module client.
+- **Thème** : `StaffShell` appelle `useStandaloneApp()` (pages hors d'`AppShell`). `persistTheme()` change le thème
+  local **et** l'envoie au compte (`PUT /api/me { preferences: { theme } }`), sinon la synchro du parcours remettrait
+  l'ancien. `MotionConfig reducedMotion="user"` couvre tout l'espace.
+- **Piège** : une pastille animée `absolute -z-10` dans un bouton passe **derrière** le fond du conteneur (onglets,
+  navigation) : le bouton doit avoir `isolate`. Et `ProgressBar` anime `scaleX` sur une largeur fixe : animer
+  `width` de 0 à un `%` affichait des barres pleines pour les lignes hors de l'écran.
+- **SweetAlert** (`lib/swal.ts`) : une seule feuille de style injectée dans `<head>` (`#cami-swal-theme`), jetons CSS
+  (suit clair/sombre), `buttonsStyling: false`, animations d'entrée maison (coupées en mouvement réduit). Aides :
+  `toast()`, `confirmAction({ danger })` (bouton rouge, focus sur Annuler), `alertError()`. Plus aucun
+  `SweetAlert.fire` direct dans l'app : passe par `swal()`.
+- **Paramètres** (`/admin/parametres`, `/enseignant/parametres`, `components/staff/StaffSettings.tsx`) : nom affiché
+  (`preferences.name` via `PUT /api/me`), thème, et réglages d'une classe (nom, expiration du code, élèves max,
+  **nouveau code**) via `PATCH /api/classes/[id]`, désormais ouvert à l'enseignant·e **propriétaire** (rôle relu en
+  base) et plus seulement à l'admin. `?classe=<id>` présélectionne une classe.
+- **Corrigés au passage** : la page classe de l'enseignant·e plantait (elle lisait `data.name`/`data.members` alors
+  que `/stats` renvoie `{ class, stats, students, devoirs }`) ; la création de devoir envoyait `action`, refusé par le
+  schéma (400) ; l'export était enregistré en `.json` (c'est du CSV) ; `/stats` calculait le total d'exercices au
+  hasard (il utilise `totalExerciseCount()`) ; l'enseignant·e ne pouvait retirer personne (`removeMember` était
+  réservé à l'admin : il accepte maintenant le ou la propriétaire, pour des élèves seulement) ; l'élève ne savait pas
+  quels devoirs il avait rendus (`GET /api/devoirs` ajoute `submitted` pour un élève). Le formulaire « ajouter un
+  membre » vide de la page enseignant a été retiré (l'ajout reste un geste d'admin).
+- Vérifié dans Chromium (Playwright, **API simulée** avec `page.route`, rien dans MongoDB) : ordinateur et 390 px,
+  clair et sombre, onglets, rendus d'un devoir, alertes de confirmation et de saisie, zéro erreur console. **Pas**
+  vérifiés avec des données : `/admin` et `/admin/eleve/[id]` (rendu serveur qui lit MongoDB), et les nouvelles
+  écritures serveur (PATCH classe, retrait par l'enseignant·e, `submitted`) n'ont pas tourné contre une base.
 
 ## Mishka, la créatrice de Kya (2026-12-11/12)
 
