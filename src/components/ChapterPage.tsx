@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
 import { findChapterEntry, isChapterUnlocked, langKeyFor, nextChapterAfter, prevChapterBefore, firstUnfinishedChapterId } from "@/lib/progress";
 import { highlightCode } from "@/lib/highlight";
@@ -25,7 +25,6 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   const checkingAccount = gate.checking(chapterId);
   const mustSignIn = gate.mustSignIn(chapterId);
   const blocked = checkingAccount || mustSignIn;
-  const [showStory, setShowStory] = useState(false);
   // Example output, tagged with its chapter: switching chapters hides it without a reset effect.
   const [exampleRun, setExampleRun] = useState<{ chapterId: string; lines?: string[]; err?: string } | null>(null);
   const exampleOutput = exampleRun?.chapterId === chapterId ? exampleRun : null;
@@ -43,11 +42,9 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
       return;
     }
     if (entry?.chapter.story && !storySeen[entry.chapter.id]) {
+      // Plus de fenêtre en début de chapitre (demande de l'utilisateur, 2026-12-13) : l'histoire
+      // reste affichée dans la page, on la note seulement comme lue.
       markStorySeen(entry.chapter.id);
-      // Show-once event, tied to the store write just above: it can't be derived from state
-      // (storySeen is already true on the next render), so the effect is the right place.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setShowStory(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chapterId, blocked]);
@@ -89,32 +86,6 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
 
   return (
     <div>
-      <AnimatePresence>
-        {showStory && chapter.story && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[110] flex items-center justify-center p-5"
-            style={{ background: "rgba(20,18,28,0.45)" }}
-            onClick={() => setShowStory(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 300, damping: 24 }}
-              className="rounded-2xl border p-7 max-w-[440px] w-full text-center"
-              style={{ background: "var(--paper)", borderColor: "var(--line)", boxShadow: "var(--shadow-lg)" }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex justify-center mb-2.5"><Mascot mood="happy" size={80} interactive={false} /></div>
-              <span className="block font-mono text-[10.5px] uppercase tracking-wide mb-2" style={{ color: "var(--accent)" }}>L&apos;histoire continue</span>
-              <div className="text-left text-[14.5px] leading-relaxed mb-5" style={{ color: "var(--ink-soft)" }} dangerouslySetInnerHTML={{ __html: chapter.story }} />
-              {chapter.important && (
-                <div className="lesson-important text-left text-[14px] leading-relaxed mb-5" dangerouslySetInnerHTML={{ __html: chapter.important }} />
-              )}
-              <button className="btn-primary btn-sm" onClick={() => setShowStory(false)}>C&apos;est parti</button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       <div className="flex items-center justify-between gap-3 mb-7 text-[13px]" style={{ color: "var(--ink-faint)" }}>
         <span>{phase.label} · <b style={{ color: "var(--ink-soft)", fontWeight: 600 }}>{chapter.title}</b></span>

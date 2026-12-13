@@ -8,6 +8,16 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.8.0",
+    date: "2026-12-13",
+    title: "Bienvenue, et à bientôt !",
+    items: [
+      { emoji: "🪪", text: "À ta première connexion, Kya t’aide à remplir ton profil pas à pas : prénom, nom, pays et code de classe." },
+      { emoji: "👋", text: "En te déconnectant, Kya et Mishka te disent au revoir depuis leur labo, avec une astuce pour réviser." },
+      { emoji: "⚡", text: "L’appli démarre plus vite, et plus de fenêtre qui s’ouvre au début de chaque chapitre." },
+    ],
+  },
+  {
     version: "1.7.0",
     date: "2026-12-13",
     title: "Ta classe fait peau neuve",

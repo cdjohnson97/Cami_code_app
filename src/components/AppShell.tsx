@@ -1,27 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
 import { useAuthStore } from "@/store/useAuthStore";
+import { cloudEnabled } from "@/lib/cloud/config";
 import { isNewcomer, STORY_PATH } from "@/lib/landing";
 import { HOME, routeFromPath, titleFor, STORY_VIEWS, type View } from "@/lib/routes";
 import { Sidebar } from "./Sidebar";
 import { HomePage } from "./HomePage";
 import { ChapterPage } from "./ChapterPage";
-import { JourneyMapPage } from "./JourneyMapPage";
-import { GlossaryPage } from "./GlossaryPage";
-import { StatsPage } from "./StatsPage";
-import { SandboxPage } from "./SandboxPage";
-import { CertificatePage } from "./CertificatePage";
-import { BadgesPage } from "./BadgesPage";
-import { AtelierPage } from "./AtelierPage";
-import { SettingsPage } from "./SettingsPage";
-import { KyaStoryPage, StoryPlayer } from "./kyaStory/KyaStoryPage";
-import { PSEUDO_SCENES } from "./grandO/scenesPseudo";
-import { PYTHON_SCENES } from "./grandO/scenesPython";
-import { markVoyageSeen } from "@/lib/grandO/seen";
 import { NotificationCenter } from "./NotificationCenter";
 import { ChapterTravelOverlay } from "./ChapterTravelOverlay";
 import { detectWebgl, Mascot } from "./Mascot";
@@ -31,11 +20,59 @@ import { UpdatePrompt } from "./UpdatePrompt";
 import { WhatsNew, useWhatsNewOpen } from "./WhatsNew";
 import { BackButton } from "./BackButton";
 import { WelcomeKya } from "./WelcomeKya";
+import { ProfileOnboarding, useNeedsProfile } from "./ProfileOnboarding";
 import { SketchCameo } from "./sketch/CitySketch";
 import { MishkaCameo } from "./mishka/MishkaCameo";
 import { MISHKA_READY } from "@/lib/mishkaAssets";
 import { SplashScreen, shouldShowSplash } from "./SplashScreen";
 import { registerServiceWorker } from "@/lib/pwa";
+
+// Chargement différé (2026-12-13) : seules l'accueil et les chapitres sont dans le premier paquet ;
+// les autres vues arrivent à la demande, puis sont toutes préchargées quand le navigateur est libre
+// (le service worker les garde alors pour le hors-ligne).
+const loaders = {
+  JourneyMapPage: () => import("./JourneyMapPage").then((m) => ({ default: m.JourneyMapPage })),
+  GlossaryPage: () => import("./GlossaryPage").then((m) => ({ default: m.GlossaryPage })),
+  StatsPage: () => import("./StatsPage").then((m) => ({ default: m.StatsPage })),
+  SandboxPage: () => import("./SandboxPage").then((m) => ({ default: m.SandboxPage })),
+  CertificatePage: () => import("./CertificatePage").then((m) => ({ default: m.CertificatePage })),
+  BadgesPage: () => import("./BadgesPage").then((m) => ({ default: m.BadgesPage })),
+  AtelierPage: () => import("./AtelierPage").then((m) => ({ default: m.AtelierPage })),
+  SettingsPage: () => import("./SettingsPage").then((m) => ({ default: m.SettingsPage })),
+  KyaStoryPage: () => import("./kyaStory/KyaStoryPage").then((m) => ({ default: m.KyaStoryPage })),
+  PseudoVoyage: () =>
+    Promise.all([import("./kyaStory/KyaStoryPage"), import("./grandO/scenesPseudo"), import("@/lib/grandO/seen")]).then(([k, sc, seen]) => ({
+      default: function PseudoVoyage() {
+        return <k.StoryPlayer scenes={sc.PSEUDO_SCENES} exitTo="a-complexite" onOpen={() => seen.markVoyageSeen("a-complexite")} />;
+      },
+    })),
+  PythonVoyage: () =>
+    Promise.all([import("./kyaStory/KyaStoryPage"), import("./grandO/scenesPython"), import("@/lib/grandO/seen")]).then(([k, sc, seen]) => ({
+      default: function PythonVoyage() {
+        return <k.StoryPlayer scenes={sc.PYTHON_SCENES} exitTo="p-complexite" onOpen={() => seen.markVoyageSeen("p-complexite")} />;
+      },
+    })),
+};
+const JourneyMapPage = lazy(loaders.JourneyMapPage);
+const GlossaryPage = lazy(loaders.GlossaryPage);
+const StatsPage = lazy(loaders.StatsPage);
+const SandboxPage = lazy(loaders.SandboxPage);
+const CertificatePage = lazy(loaders.CertificatePage);
+const BadgesPage = lazy(loaders.BadgesPage);
+const AtelierPage = lazy(loaders.AtelierPage);
+const SettingsPage = lazy(loaders.SettingsPage);
+const KyaStoryPage = lazy(loaders.KyaStoryPage);
+const PseudoVoyage = lazy(loaders.PseudoVoyage);
+const PythonVoyage = lazy(loaders.PythonVoyage);
+
+/** Pendant qu'une vue arrive : Kya qui patiente, sans secousse de mise en page. */
+function ViewLoading() {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-label="Chargement">
+      <div className="h-10 w-10 animate-spin rounded-full border-[3px]" style={{ borderColor: "var(--line)", borderTopColor: "var(--accent)" }} />
+    </div>
+  );
+}
 
 export function AppShell() {
   const hydrated = useAppStore((s) => s.hydrated);
@@ -48,8 +85,22 @@ export function AppShell() {
   const [splash, setSplash] = useState(shouldShowSplash);
   const reducedMotion = !!useReducedMotion();
   const whatsNewOpen = useWhatsNewOpen();
+  const needsProfile = useNeedsProfile();
+  // Compte connecté (ou session pas encore connue) : le prénom vient du compte ou du profil pas à pas,
+  // pas de la fenêtre de bienvenue.
+  const signedInOrChecking = useAuthStore((a) => cloudEnabled && (a.authLoading || !!a.user));
   const landedOnStory = useRef(false);
   const endSplash = useCallback(() => setSplash(false), []);
+
+  // Les vues chargées à la demande sont toutes préchargées quand le navigateur est libre : la navigation
+  // reste instantanée, et le service worker les a en cache pour le hors-ligne.
+  useEffect(() => {
+    if (!hydrated) return;
+    const t = window.setTimeout(() => {
+      for (const load of Object.values(loaders)) void load().catch(() => {});
+    }, 2500);
+    return () => window.clearTimeout(t);
+  }, [hydrated]);
 
   // Mishka's 3D files, loaded once the app is idle: her visits and the chapter journey then start smoothly
   useEffect(() => {
@@ -158,13 +209,13 @@ export function AppShell() {
         {MISHKA_READY && !story && !splash && !whatsNewOpen && <MishkaCameo reduced={reducedMotion} />}
         {story ? (
           !splash &&
-          (route.view === "complexite" ? (
-            <StoryPlayer scenes={PSEUDO_SCENES} exitTo="a-complexite" onOpen={() => markVoyageSeen("a-complexite")} />
+          <Suspense fallback={<ViewLoading />}>{(route.view === "complexite" ? (
+            <PseudoVoyage />
           ) : route.view === "complexite-python" ? (
-            <StoryPlayer scenes={PYTHON_SCENES} exitTo="p-complexite" onOpen={() => markVoyageSeen("p-complexite")} />
+            <PythonVoyage />
           ) : (
             <KyaStoryPage />
-          ))
+          ))}</Suspense>
         ) : (
         <>
         <Sidebar />
@@ -181,6 +232,7 @@ export function AppShell() {
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.22 }}
               >
+                <Suspense fallback={<ViewLoading />}>
                 {route.view === "home" && <HomePage />}
                 {route.view === "chapter" && <ChapterPage chapterId={route.chapterId} />}
                 {route.view === "carte" && <JourneyMapPage />}
@@ -191,6 +243,7 @@ export function AppShell() {
                 {route.view === "badges" && <BadgesPage />}
                 {route.view === "reglages" && <SettingsPage />}
                 {route.view === "atelier" && <AtelierPage />}
+                </Suspense>
               </motion.div>
             </AnimatePresence>
           )}
@@ -198,7 +251,8 @@ export function AppShell() {
         </>
         )}
         {/* the story asks for the name itself */}
-        {!story && <WelcomeKya />}
+        {!story && !needsProfile && !signedInOrChecking && <WelcomeKya />}
+        {!story && <ProfileOnboarding />}
         <NotificationCenter />
         <ChapterTravelOverlay />
         <CloudSync />

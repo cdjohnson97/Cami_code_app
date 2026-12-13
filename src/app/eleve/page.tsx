@@ -263,7 +263,7 @@ export default function ElevePage() {
                 <EmptyState title="Pas encore de badge" mood="victory" />
               </Card>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                 {badges.map((b, i) => (
                   <motion.div key={b.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} whileHover={{ y: -3, rotate: -1 }} transition={{ duration: 0.3, delay: i * 0.05, ease }}>
                     <Card className="flex items-center gap-3 p-4">

@@ -38,6 +38,9 @@ export const PREFERENCE_KEYS = [
   "mishkaLook",
   "sandboxLang",
   "classId",
+  "lastName",
+  "country",
+  "profileDone",
 ] as const satisfies readonly (keyof AppState)[];
 
 export type ProgressData = Pick<AppState, (typeof PROGRESS_KEYS)[number]>;
@@ -159,6 +162,9 @@ const PREFERENCES_SCHEMA: Record<keyof PreferencesData, Check> = {
   mishkaLook: isMishkaLook,
   sandboxLang: oneOf("pseudo", "python"),
   classId: nullable(isString(24)),
+  lastName: nullable(isString(40)),
+  country: nullable(isString(60)),
+  profileDone: isBool,
 };
 
 type Validated<T> = { ok: true; value: Partial<T> } | { ok: false; field: string };

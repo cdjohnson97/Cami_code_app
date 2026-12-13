@@ -255,12 +255,12 @@ export function StaffSettings({ area }: { area: "admin" | "teacher" }) {
                     onClick={() => persistTheme(t.key)}
                     whileHover={{ y: -2 }}
                     whileTap={{ scale: 0.97 }}
-                    className="relative rounded-[16px] border p-2 text-left transition-colors"
+                    className="relative min-w-0 rounded-[16px] border p-2 text-left transition-colors"
                     style={{ borderColor: active ? "var(--accent)" : "var(--line)", background: active ? "var(--accent-soft)" : "var(--bg)" }}
                   >
                     <ThemeSwatch theme={t.key} />
-                    <span className="mt-2 flex items-center justify-between gap-1">
-                      <span className="text-[13px] font-semibold">{t.label}</span>
+                    <span className="mt-2 flex min-w-0 items-center justify-between gap-1">
+                      <span className="min-w-0 truncate text-[12px] font-semibold sm:text-[13px]">{t.label}</span>
                       <AnimatePresence>
                         {active && (
                           <motion.span
@@ -268,7 +268,7 @@ export function StaffSettings({ area }: { area: "admin" | "teacher" }) {
                             animate={{ scale: 1 }}
                             exit={{ scale: 0 }}
                             transition={spring}
-                            className="flex h-5 w-5 items-center justify-center rounded-full"
+                            className="flex h-5 w-5 flex-none items-center justify-center rounded-full"
                             style={{ background: "var(--accent)", color: "var(--accent-ink)" }}
                           >
                             <Icon name="check" size={12} strokeWidth={2.6} />
@@ -344,8 +344,8 @@ export function StaffSettings({ area }: { area: "admin" | "teacher" }) {
                     Chargement…
                   </p>
                 ) : (
-                  <div className="grid gap-6 md:grid-cols-[1fr_auto]">
-                    <form key={settings.id + settings.name + settings.codeExpiresAt + settings.maxStudents} onSubmit={saveClass} className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-6 md:grid-cols-[1fr_auto]">
+                    <form key={settings.id + settings.name + settings.codeExpiresAt + settings.maxStudents} onSubmit={saveClass} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <Field label="Nom de la classe" className="sm:col-span-2">
                         <input name="name" required maxLength={60} defaultValue={settings.name} className={fieldCls} style={fieldStyle} />
                       </Field>
