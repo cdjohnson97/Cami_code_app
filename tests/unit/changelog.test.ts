@@ -22,12 +22,18 @@ describe("les notes de version", () => {
 });
 
 describe("la carte « Quoi de neuf » au lancement", () => {
+  const all = RELEASES.map((r) => ({ ...r, major: true }));
   it("ne montre rien à un tout nouveau visiteur, la dernière version à un élève déjà venu", () => {
-    expect(releasesToShow(null, false)).toEqual([]);
-    expect(releasesToShow(null, true).map((r) => r.version)).toEqual([APP_RELEASE]);
+    expect(releasesToShow(null, false, all)).toEqual([]);
+    expect(releasesToShow(null, true, all).map((r) => r.version)).toEqual([APP_RELEASE]);
   });
   it("montre ce qui est sorti depuis la dernière version vue, rien si elle est à jour", () => {
-    expect(releasesToShow(APP_RELEASE, true)).toEqual([]);
-    expect(releasesToShow(RELEASES[2].version, true).map((r) => r.version)).toEqual([RELEASES[0].version, RELEASES[1].version]);
+    expect(releasesToShow(APP_RELEASE, true, all)).toEqual([]);
+    expect(releasesToShow(RELEASES[2].version, true, all).map((r) => r.version)).toEqual([RELEASES[0].version, RELEASES[1].version]);
+  });
+  it("n'annonce que les versions majeures", () => {
+    const mixed = [{ ...RELEASES[0], major: false }, { ...RELEASES[1], major: true }, { ...RELEASES[2] }];
+    expect(releasesToShow(RELEASES[3].version, true, mixed).map((r) => r.version)).toEqual([RELEASES[1].version]);
+    expect(releasesToShow(null, true, mixed)).toEqual([]);
   });
 });

@@ -4,9 +4,19 @@
 // montre après la mise à jour. Écrit pour l'élève : simple, concret, tutoiement.
 
 export type ReleaseItem = { emoji: string; text: string };
-export type Release = { version: string; date: string; title: string; items: ReleaseItem[] };
+/** `major` : seule une version majeure est annoncée au lancement (carte « Quoi de neuf »). Les autres restent
+ *  dans Réglages → Application → « Voir les nouveautés ». La demande de mise à jour, elle, apparaît toujours. */
+export type Release = { version: string; date: string; title: string; items: ReleaseItem[]; major?: boolean };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.14.0",
+    date: "2026-12-14",
+    title: "Le tableau de bord des enseignant·e·s",
+    items: [
+      { emoji: "📊", text: "Pour les enseignant·e·s : un tableau de bord en direct de leurs classes, avec des graphiques à explorer d’un clic." },
+    ],
+  },
   {
     version: "1.13.0",
     date: "2026-12-14",
@@ -133,8 +143,8 @@ export function compareVersions(a: string, b: string): number {
 }
 
 /** Les versions sorties après `seen` (la plus récente d'abord), 3 au plus. */
-export function newReleasesSince(seen: string): Release[] {
-  return RELEASES.filter((r) => compareVersions(r.version, seen) > 0).slice(0, 3);
+export function newReleasesSince(seen: string, list: Release[] = RELEASES): Release[] {
+  return list.filter((r) => compareVersions(r.version, seen) > 0).slice(0, 3);
 }
 
 /** « 13 décembre 2026 ». */
@@ -146,9 +156,10 @@ export function formatReleaseDate(date: string): string {
 /**
  * Ce que la carte « Quoi de neuf » montre au lancement. `seen` = dernière version vue sur cet
  * appareil (null : jamais). Un appareil sans trace mais déjà utilisé (`knownUser`) voit la dernière
- * version ; un tout nouveau visiteur ne voit rien (tout est nouveau pour lui).
+ * version ; un tout nouveau visiteur ne voit rien (tout est nouveau pour lui). Depuis le 2026-12-14
+ * (décision de l'utilisateur), seules les versions `major` sont annoncées.
  */
-export function releasesToShow(seen: string | null, knownUser: boolean): Release[] {
-  if (seen === null) return knownUser ? RELEASES.slice(0, 1) : [];
-  return newReleasesSince(seen);
+export function releasesToShow(seen: string | null, knownUser: boolean, list: Release[] = RELEASES): Release[] {
+  const shown = seen === null ? (knownUser ? list.slice(0, 1) : []) : newReleasesSince(seen, list);
+  return shown.filter((r) => r.major);
 }

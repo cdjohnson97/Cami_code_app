@@ -1,0 +1,105 @@
+import { ObjectId } from "mongodb";
+import { auth } from "@/auth";
+import { cloudEnabled } from "@/lib/cloud/config";
+import { collections } from "@/lib/cloud/mongo";
+import { liveCard, type Live } from "@/lib/classLive";
+import { exerciseStats, hardestExercises, exerciseStatus, type LearnerProgress } from "@/lib/adminStats";
+import { completedCount, totalExerciseCount, flatChapters } from "@/lib/progress";
+import { findExerciseEntry } from "@/lib/staffExercises";
+import type { Dashboard, DashHard } from "@/lib/teacherDashboard";
+
+// GET /api/enseignant/tableau : tout l'accueil enseignant d'un coup (classes du ou de la propriétaire,
+// élèves en direct, réussites et lectures des 14 derniers jours, exercices où ça bloque, devoirs).
+// Rôle relu en base. Le filtre par classe est fait dans le navigateur (lib/teacherDashboard.ts).
+
+const DAY = 86_400_000;
+const error = (status: number, message: string) => Response.json({ error: message }, { status });
+
+export async function GET() {
+  if (!cloudEnabled) return error(404, "Comptes désactivés");
+  const me = (await auth())?.user?.id;
+  if (!me || !ObjectId.isValid(me)) return error(401, "Non connecté");
+  const meId = new ObjectId(me);
+  const { users, classes, progress, preferences, devoirs, liveNotes } = collections();
+  const viewer = await users.findOne({ _id: meId }, { projection: { role: 1 } });
+  if (viewer?.role !== "teacher" && viewer?.role !== "admin") return error(403, "Réservé aux enseignant·e·s");
+
+  const now = Date.now();
+  const cls = await classes.find({ teacherId: meId }).sort({ createdAt: 1 }).toArray();
+  const classOf = new Map<string, string[]>();
+  for (const c of cls) {
+    for (const m of c.members ?? []) {
+      if (m.role !== "student") continue;
+      const k = m.userId.toHexString();
+      classOf.set(k, [...(classOf.get(k) ?? []), c._id.toHexString()]);
+    }
+  }
+  const ids = [...classOf.keys()].map((k) => new ObjectId(k));
+  const [u, prog, pref, devs, reads] = await Promise.all([
+    users.find({ _id: { $in: ids } }, { projection: { name: 1, live: 1 } }).toArray(),
+    progress.find({ _id: { $in: ids } }, { projection: { completed: 1, completedAt: 1, code: 1, passAttempts: 1, usedSolution: 1, usedPaste: 1 } }).toArray(),
+    preferences.find({ _id: { $in: ids } }, { projection: { name: 1 } }).toArray(),
+    devoirs.find({ classId: { $in: cls.map((c) => c._id) } }).sort({ dueDate: 1, createdAt: -1 }).limit(40).toArray(),
+    liveNotes.find({ teacherId: meId, readAt: { $gte: new Date(now - 14 * DAY) } }).sort({ readAt: -1 }).limit(100).toArray(),
+  ]);
+  const progById = new Map(prog.map((p) => [p._id.toHexString(), p]));
+  const nameById = new Map(pref.map((p) => [p._id.toHexString(), p.name]));
+  const total = totalExerciseCount();
+
+  const students = u.map((doc) => {
+    const id = doc._id.toHexString();
+    const p = progById.get(id);
+    const completed = (p?.completed ?? {}) as Record<string, boolean>;
+    const name = nameById.get(id) || doc.name || "Élève";
+    const done = completedCount(completed);
+    return { id, name, classIds: classOf.get(id) ?? [], done, pct: total ? Math.round((done / total) * 100) : 0, card: liveCard({ id, name, live: (doc.live as Live | undefined) ?? null, completed }, now) };
+  });
+
+  const recent: Dashboard["recent"] = [];
+  for (const p of prog) {
+    for (const [exId, at] of Object.entries((p.completedAt ?? {}) as Record<string, number>)) {
+      if (typeof at !== "number" || now - at > 14 * DAY) continue;
+      recent.push({ at, studentId: p._id.toHexString(), exerciseId: exId, title: findExerciseEntry(exId)?.exerciseTitle ?? exId });
+    }
+  }
+  recent.sort((a, b) => b.at - a.at);
+
+  const hard = (studentIds: string[]): DashHard[] => {
+    const learners = studentIds.map((id) => (progById.get(id) ?? {}) as LearnerProgress);
+    return hardestExercises(exerciseStats(learners), 5)
+      .filter((s) => s.stuck > 0)
+      .map((s) => {
+        const ex = flatChapters().find((f) => f.chapter.id === s.chapterId)?.chapter.exercises.find((e) => e.id === s.id);
+        const stuckIds = ex ? studentIds.filter((id) => exerciseStatus(progById.get(id) as LearnerProgress, ex) === "started") : [];
+        return { id: s.id, title: s.title, chapterTitle: s.chapterTitle, stuck: s.stuck, started: s.started, studentIds: stuckIds };
+      });
+  };
+  const hardest: Dashboard["hardest"] = { all: hard(students.map((s) => s.id)) };
+  for (const c of cls) {
+    const k = c._id.toHexString();
+    hardest[k] = hard(students.filter((s) => s.classIds.includes(k)).map((s) => s.id));
+  }
+
+  const body: Dashboard = {
+    now,
+    classes: cls.map((c) => ({ id: c._id.toHexString(), name: c.name, code: c.code })),
+    students,
+    recent: recent.slice(0, 500),
+    reads: reads.map((n) => ({ at: n.readAt!.getTime(), studentId: n.studentId.toHexString(), text: n.text })),
+    hardest,
+    devoirs: devs.map((d) => {
+      const k = d.classId.toHexString();
+      const inClass = students.filter((s) => s.classIds.includes(k));
+      return {
+        id: d._id.toHexString(),
+        classId: k,
+        title: d.title,
+        exerciseTitle: findExerciseEntry(d.exerciseId)?.exerciseTitle ?? "",
+        dueDate: d.dueDate ? d.dueDate.getTime() : null,
+        total: inClass.length,
+        done: inClass.filter((s) => (progById.get(s.id)?.completed as Record<string, boolean> | undefined)?.[d.exerciseId]).length,
+      };
+    }),
+  };
+  return Response.json(body, { headers: { "cache-control": "no-store" } });
+}
