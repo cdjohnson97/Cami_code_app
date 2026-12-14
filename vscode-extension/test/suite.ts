@@ -86,4 +86,15 @@ export async function run() {
     await wait(900);
     assert.equal(vscode.languages.getDiagnostics(other.uri).filter((d) => d.source === "KyaCode").length, 0);
   });
+
+  await step("un bloc arrivé d'un coup sans presse-papiers compte comme un collage", async () => {
+    await vscode.commands.executeCommand("kyacode.openExercise", py.exercise.id);
+    const ed = vscode.window.activeTextEditor!;
+    await vscode.env.clipboard.writeText("autre chose");
+    const before = api.progress().pasteTimes.length;
+    await ed.edit((b) => b.insert(ed.document.positionAt(ed.document.getText().length), "\nfor i in range(10):\n    if i % 2 == 0:\n        print(i)\n"));
+    await wait(600);
+    assert.equal(api.progress().usedPaste[py.exercise.id], true);
+    assert.equal(api.progress().pasteTimes.length, before + 1);
+  });
 }

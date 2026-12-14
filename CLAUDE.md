@@ -711,6 +711,20 @@ reprend **le cours, le moteur et les correcteurs du site** sans les recopier : e
   `--extensionTestsPath`) : 7 vérifications (ouverture, erreur en direct, suggestions, Vérifier refuse/valide, code
   gardé, autres `.py` non touchés). `tests/unit/appToken.test.ts` pour le jeton. **Pas testé** : l'aller-retour complet
   de connexion (il écrirait dans Atlas) et le panneau à l'œil (le clic en arrière-plan dans VS Code ne marche pas).
+- **Panneau vivant (0.2.0, 2026-12-14)** : le panneau est une petite appli React (`webview/main.tsx`, assemblée par
+  `build.mjs` en `dist/webview.js`) qui réutilise **les vrais composants du site** : `Mascot` (Kya 3D), `Mishka3D`,
+  `Confetti`, `sfx`. Les fichiers de Mishka sont copiés dans `media/mishka/` (l'extension pèse ~4 Mo) et
+  `@/lib/mishkaAssets` est remplacé à l'assemblage par `webview/mishkaAssets.ts` (adresse donnée par VS Code). Messages
+  extension ↔ panneau : `src/protocol.ts`. Réussite → fenêtre « Exercice réussi ! » + confettis, puis l'exercice suivant
+  s'ouvre seul après 3 s (`nextExercise`, « Rester ici » pour annuler ; « Chapitre terminé ! » à la fin d'un chapitre).
+  Collage → Mishka entre en marchant avec sa bulle (plus une simple notification VS Code). Kya code pendant la frappe,
+  s'endort après 1 min. Le thème suit VS Code (`vscode-light`/`vscode-dark` sur `<body>`).
+- **Contre la triche** : (1) un **bloc inséré d'un coup sans presse-papiers** (suggestion d'assistant acceptée avec Tab)
+  compte comme un collage (`isBlockInsert`, ≥ 30 caractères hors espaces ; les blocs proposés par KyaCode et « Énoncé de
+  départ » ne comptent pas) ; (2) **le serveur revérifie chaque nouvelle réussite** (`lib/cloud/verifyCompletions.ts`,
+  appelé par `PUT /api/me`, site **et** extension) : le correcteur du cours est relancé sur le code enregistré, une
+  réussite qui ne passe pas est retirée et renvoyée dans `rejected` (l'extension la retire aussi chez elle). 93 exercices
+  revérifiés en ~0,2 s. Ce qui reste possible : recopier une réponse à la main.
 - Paquet : `npm run package` → `kyacode-<version>.vsix` (publieur `kyacode`, pas encore sur le Marketplace : il faut un
   compte éditeur Microsoft à l'utilisateur).
 

@@ -1,4 +1,5 @@
 import { userIdFromRequest } from "@/lib/app/requestUser";
+import { verifyNewCompletions } from "@/lib/cloud/verifyCompletions";
 import { collections } from "@/lib/cloud/mongo";
 import { isPlainObject, validatePreferences, validateProgress } from "@/lib/cloud/shape";
 
@@ -51,10 +52,19 @@ export async function PUT(request: Request) {
   const updatedAt = new Date();
   const writes: Promise<unknown>[] = [];
 
+  let rejected: string[] = [];
   if (body.progress !== undefined) {
     const result = validateProgress(body.progress);
     if (!result.ok) return error(400, "Champ invalide", { field: `progress.${result.field}` });
-    writes.push(progress.updateOne({ _id: userId }, { $set: { ...result.value, updatedAt } }, { upsert: true }));
+    // Une nouvelle réussite n'est gardée que si le code enregistré passe le correcteur du cours.
+    let value = result.value as Record<string, unknown>;
+    if (value.completed !== undefined) {
+      const saved = await progress.findOne({ _id: userId }, { projection: { completed: 1, code: 1 } });
+      const checked = verifyNewCompletions(value, (saved?.completed ?? {}) as Record<string, unknown>, (saved?.code ?? {}) as Record<string, unknown>);
+      value = checked.progress;
+      rejected = checked.rejected;
+    }
+    writes.push(progress.updateOne({ _id: userId }, { $set: { ...value, updatedAt } }, { upsert: true }));
   }
 
   if (body.preferences !== undefined) {
@@ -64,5 +74,5 @@ export async function PUT(request: Request) {
   }
 
   await Promise.all(writes);
-  return Response.json({ ok: true, updatedAt: updatedAt.toISOString() });
+  return Response.json({ ok: true, updatedAt: updatedAt.toISOString(), ...(rejected.length ? { rejected } : {}) });
 }
