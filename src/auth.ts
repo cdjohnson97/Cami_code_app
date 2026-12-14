@@ -3,9 +3,9 @@ import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import { MongoDBAdapter } from "@auth/mongodb-adapter";
 import { ObjectId } from "mongodb";
-import crypto from "crypto";
 import { getMongoClient, MONGODB_DB, collections } from "@/lib/cloud/mongo";
 import { isValidEmail, normalizeEmail, passwordProblem, PASSWORD_MAX } from "@/lib/credentials";
+import { comparePassword, hashPassword, makePasswordSalt } from "@/lib/passwordHash";
 import { clientIp, rateLimit } from "@/lib/rateLimit";
 
 // Auth.js (next-auth v5). Google lit AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET, Auth.js lit AUTH_SECRET.
@@ -18,18 +18,6 @@ import { clientIp, rateLimit } from "@/lib/rateLimit";
 //   • Google (OAuth) — AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET requis
 //   • Email / mot de passe (provider Credentials) — les mots de passe sont hashés (pbkdf2, 100k itérations)
 //     dans la collection `users` (champs passwordHash / passwordSalt).
-function makePasswordSalt() {
-  return crypto.randomBytes(16).toString("hex");
-}
-function hashPassword(password: string, salt: string) {
-  return crypto.pbkdf2Sync(password, salt, 100_000, 64, "sha512").toString("hex");
-}
-function comparePassword(password: string, storedHash: string, storedSalt: string) {
-  const computed = Buffer.from(hashPassword(password, storedSalt), "hex");
-  const stored = Buffer.from(storedHash, "hex");
-  // Comparaison à temps constant : ne pas révéler par le temps de réponse combien d'octets concordent.
-  return computed.length === stored.length && crypto.timingSafeEqual(computed, stored);
-}
 
 /**
  * Erreur de connexion « attendue ». Auth.js la transmet au client sous la forme

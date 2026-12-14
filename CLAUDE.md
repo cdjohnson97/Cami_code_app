@@ -1238,6 +1238,18 @@ mais n'est plus appelée.
 - Vérifié dans Chromium avec l'API simulée (création à plusieurs exercices, suivi, case → code, vue élève). Pas contre
   une base.
 
+## Créer un compte enseignant depuis l'admin (2026-12-14)
+
+`/admin/enseignants` (onglet « Enseignants » de l'admin, `components/staff/AdminTeachers.tsx`) : l'admin crée directement
+un compte email/mot de passe au rôle `teacher` (`POST /api/admin/enseignants`, `checkAdminAccess`). Sans mot de passe
+choisi, le serveur en génère un lisible (`generatePassword`, `lib/passwordHash.ts`, ex. `k7mr-q2xe-9hpa`), renvoyé **une
+seule fois** et affiché avec un message prêt à copier (adresse de connexion, email, mot de passe). Email déjà inscrit →
+409, puis confirmation et `{ email, promote: true }` (le rôle devient `teacher`, le mot de passe ne change pas). La liste
+montre classes et élèves ; ✕ remet le rôle `student` (route existante `PATCH /api/admin/users/[id]/role`). Le hachage
+(pbkdf2) a été sorti d'`auth.ts` vers `lib/passwordHash.ts` (testé), sans changement. Vérifié dans Chromium avec l'API
+simulée (le contrôle admin étant fait au rendu serveur, le composant a été monté sur une page d'essai supprimée ensuite).
+Pas contre une base.
+
 ## Commandes utiles
 
 ```bash
