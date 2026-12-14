@@ -76,6 +76,7 @@ const AREAS: Record<Area, { label: string; nav: NavItem[] }> = {
     nav: [
       { href: "/admin", label: "Suivi", icon: "chart" },
       { href: "/admin/classes", label: "Classes", icon: "school" },
+      { href: "/admin/enseignants", label: "Enseignants", icon: "user" },
       { href: "/admin/parametres", label: "Paramètres", icon: "settings" },
     ],
   },
