@@ -250,9 +250,26 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             </AppLink>
           </motion.div>
         ))}
+        <StaffLink />
         <SignOutItem onNavigate={onNavigate} />
       </div>
     </>
+  );
+}
+
+/** Lien vers l'espace enseignant ou admin (hors du parcours : vrai lien), visible seulement pour ces rôles. */
+function StaffLink() {
+  const role = useAuthStore((s) => s.role);
+  if (role !== "teacher" && role !== "admin") return null;
+  return (
+    <a
+      href={role === "admin" ? "/admin" : "/enseignant"}
+      className="flex items-center gap-2.5 w-full text-left px-2 py-2 rounded-[9px] no-underline text-[14.5px] font-semibold"
+      style={{ color: "var(--accent)", background: "var(--accent-soft)" }}
+    >
+      <span className="w-5 text-center">🏫</span>
+      <span>{role === "admin" ? "Espace admin" : "Mon espace enseignant"}</span>
+    </a>
   );
 }
 
