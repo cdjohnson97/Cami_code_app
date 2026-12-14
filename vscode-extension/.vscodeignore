@@ -7,3 +7,4 @@ build.mjs
 **/*.map
 dist-test/**
 run-tests.sh
+webview/**

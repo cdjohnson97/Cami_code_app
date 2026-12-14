@@ -108,3 +108,38 @@ export function mergeWithAccount(local: LocalProgress, account: unknown): LocalP
     usedPaste: { ...pick(a.usedPaste, isTrue), ...local.usedPaste },
   };
 }
+
+/** L'exercice à ouvrir après `id` : le suivant du chapitre, sinon le premier du chapitre suivant (s'il est ouvert). */
+export function nextExercise(id: string, local: LocalProgress): { id: string; title: string } | null {
+  const chapters = phases().flatMap((p) => p.chapters);
+  const ci = chapters.findIndex((c) => c.exercises.some((e) => e.id === id));
+  if (ci < 0) return null;
+  const list = chapters[ci].exercises;
+  const after = list.slice(list.findIndex((e) => e.id === id) + 1);
+  const pick = after.find((e) => !local.completed[e.id]) ?? after[0];
+  if (pick) return { id: pick.id, title: pick.title };
+  const next = chapters[ci + 1];
+  if (!next || !isChapterUnlocked(next.id, local.completed)) return null;
+  return { id: next.exercises[0].id, title: next.exercises[0].title };
+}
+
+/** Le titre du chapitre de `id` s'il vient d'être entièrement réussi, sinon null. */
+export function finishedChapter(id: string, local: LocalProgress): string | null {
+  const f = findExercise(id);
+  return f && f.chapter.exercises.every((e) => local.completed[e.id]) ? f.chapter.title : null;
+}
+
+/** Le texte sans espaces : sert à reconnaître un bloc même quand VS Code a refait son indentation. */
+export const squash = (text: string) => text.replace(/\s+/g, "");
+
+/**
+ * Un bloc de code arrivé d'un coup sans passer par le presse-papiers : typiquement une suggestion
+ * d'assistant (Copilot…) acceptée avec Tab. Les blocs proposés par KyaCode (`own`, sans espaces) ne comptent pas,
+ * ni un retour à la ligne avec son indentation.
+ */
+export function isBlockInsert(inserted: string, own: ReadonlySet<string>): boolean {
+  const body = squash(inserted);
+  if (body.length < 30) return false;
+  if (!inserted.includes("\n") && inserted.trim().length < 40) return false;
+  return !own.has(body);
+}

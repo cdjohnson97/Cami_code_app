@@ -3,10 +3,10 @@ import { getCompletions, type Completion } from "@/lib/completions";
 import { diagnose } from "@/lib/diagnostics";
 import { PASTE_LIMIT, pasteStatus, withPaste } from "@/lib/pasteQuota";
 import {
-  emptyLocal, exerciseFileName, findExercise, mergeWithAccount, recordPass, runCode, treeOf, verdictFor,
-  type FoundExercise, type LocalProgress,
+  emptyLocal, exerciseFileName, findExercise, finishedChapter, isBlockInsert, mergeWithAccount, squash, nextExercise, recordPass, runCode,
+  treeOf, verdictFor, type FoundExercise, type LocalProgress,
 } from "./core";
-import { renderPanel, type PanelState } from "./panel";
+import type { FromPanel, ToPanel } from "./protocol";
 
 const STATE_KEY = "kyacode.progress";
 const TOKEN_KEY = "kyacode.token";
@@ -17,8 +17,10 @@ let root: vscode.Uri;
 const output = vscode.window.createOutputChannel("KyaCode");
 const diagnostics = vscode.languages.createDiagnosticCollection("kyacode");
 const failedThisSession: Record<string, number> = {};
-const panelState: Record<string, PanelState> = {};
 let panel: vscode.WebviewPanel | undefined;
+let panelReady = false;
+/** Ce que le compte dit de l'apparence de Kya et Mishka, et des sons (pull au moment de la synchro). */
+let prefs: { kyaLook?: unknown; mishkaLook?: unknown; soundOn?: boolean } = {};
 let panelExercise: string | undefined;
 let signedIn = false;
 
@@ -134,7 +136,7 @@ function run() {
   if (!a) return;
   const res = runCode(a.found, a.doc.getText());
   showOutput(res.success ? res.output : null, res.success ? null : errorLine(res));
-  updatePanel(a.found.exercise.id, { kya: res.success ? "run" : "error", output: res.success ? res.output : null, error: res.success ? null : errorLine(res) });
+  post({ type: "result", kind: res.success ? "run" : "error", output: res.success ? res.output : null, error: res.success ? null : errorLine(res) });
 }
 
 function check() {
@@ -143,21 +145,18 @@ function check() {
   const id = a.found.exercise.id;
   const v = verdictFor(a.found, a.doc.getText());
   showOutput(v.result.success ? v.result.output : null, v.result.success ? null : errorLine(v.result));
+  const output = v.result.success ? v.result.output : null;
   if (v.pass) {
     const first = !local.completed[id];
     local = recordPass(local, id, failedThisSession[id] ?? 0, Date.now());
     saveLocal();
-    if (first) void vscode.window.showInformationMessage(`Bravo, « ${a.found.exercise.title} » est validé ! 🌟`);
     schedulePush(0);
+    if (!panel) showPanel(a.found);
+    post({ type: "pass", message: v.message, output, next: nextExercise(id, local), chapterDone: first ? finishedChapter(id, local) : null });
   } else {
     failedThisSession[id] = (failedThisSession[id] ?? 0) + 1;
+    post({ type: "result", kind: "fail", message: v.message, output, error: v.result.success ? null : errorLine(v.result) });
   }
-  updatePanel(id, {
-    kya: v.pass ? "pass" : "fail",
-    verdict: { pass: v.pass, message: v.message },
-    output: v.result.success ? v.result.output : null,
-    error: v.result.success ? null : errorLine(v.result),
-  });
 }
 
 async function reset() {
@@ -167,52 +166,95 @@ async function reset() {
   if (ok !== "Remettre") return;
   const edit = new vscode.WorkspaceEdit();
   edit.replace(a.doc.uri, new vscode.Range(0, 0, a.doc.lineCount, 0), a.found.exercise.starter);
-  await vscode.workspace.applyEdit(edit);
+  resetting = true;
+  try {
+    await vscode.workspace.applyEdit(edit);
+  } finally {
+    resetting = false;
+  }
 }
 
-// ---------- panneau de Kya ----------
+// ---------- panneau de Kya (webview/main.tsx) ----------
+
+function post(m: ToPanel) {
+  if (panel && panelReady) void panel.webview.postMessage(m);
+}
+
+function postExercise() {
+  const found = panelExercise ? findExercise(panelExercise) : null;
+  if (!panel || !found) return;
+  panel.title = `Kya · ${found.exercise.title}`;
+  post({
+    type: "exercise",
+    signedIn,
+    sound: prefs.soundOn ?? true,
+    kyaLook: prefs.kyaLook,
+    mishkaLook: prefs.mishkaLook,
+    exercise: {
+      id: found.exercise.id,
+      title: found.exercise.title,
+      chapter: found.chapter.title,
+      lang: found.lang,
+      instr: found.exercise.instr,
+      hints: found.exercise.hints,
+      done: !!local.completed[found.exercise.id],
+    },
+  });
+}
+
+function panelHtml(webview: vscode.Webview): string {
+  const uri = (...p: string[]) => webview.asWebviewUri(vscode.Uri.joinPath(ctx.extensionUri, ...p)).toString();
+  const nonce = Array.from({ length: 24 }, () => Math.random().toString(36)[2]).join("");
+  const src = webview.cspSource;
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${src} data: blob:; style-src ${src} 'unsafe-inline'; script-src 'nonce-${nonce}'; connect-src ${src} data: blob:; worker-src blob:; media-src ${src};">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="${uri("dist", "webview.css")}">
+</head><body><div id="root"></div>
+<script nonce="${nonce}">window.KYA_MEDIA = ${JSON.stringify(uri("media"))};</script>
+<script nonce="${nonce}" src="${uri("dist", "webview.js")}"></script>
+</body></html>`;
+}
 
 function showPanel(found: FoundExercise) {
+  const changed = panelExercise !== found.exercise.id;
   panelExercise = found.exercise.id;
   if (!panel) {
     panel = vscode.window.createWebviewPanel("kyacode.panel", "Kya", { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, {
       enableScripts: true,
-      localResourceRoots: [vscode.Uri.joinPath(ctx.extensionUri, "media")],
+      retainContextWhenHidden: true,
+      localResourceRoots: [vscode.Uri.joinPath(ctx.extensionUri, "media"), vscode.Uri.joinPath(ctx.extensionUri, "dist")],
     });
     panel.iconPath = vscode.Uri.joinPath(ctx.extensionUri, "media", "icon.png");
-    panel.onDidDispose(() => { panel = undefined; });
-    panel.webview.onDidReceiveMessage((m: { type: string }) => {
-      if (m.type === "run") run();
+    panelReady = false;
+    panel.onDidDispose(() => { panel = undefined; panelReady = false; });
+    panel.webview.onDidReceiveMessage((m: FromPanel) => {
+      if (m.type === "ready") { panelReady = true; postExercise(); }
+      else if (m.type === "run") run();
       else if (m.type === "check") check();
       else if (m.type === "reset") void reset();
-      else if (m.type === "hint" && panelExercise) {
-        const s = panelState[panelExercise] ?? { hints: 0 };
-        updatePanel(panelExercise, { hints: s.hints + 1, kya: "hint" });
-      } else if (m.type === "signIn") void signIn();
+      else if (m.type === "signIn") void signIn();
+      else if (m.type === "next") void openExercise(m.id);
     });
-  } else panel.reveal(vscode.ViewColumn.Beside, true);
-  render();
+    panel.webview.html = panelHtml(panel.webview);
+    return;
+  }
+  panel.reveal(vscode.ViewColumn.Beside, true);
+  if (changed) postExercise();
 }
 
-function updatePanel(id: string, patch: Partial<PanelState>) {
-  panelState[id] = { ...{ hints: 0 }, ...panelState[id], ...patch };
-  if (panelExercise === id) render();
+/** Mishka arrive dans le panneau ; sans panneau ouvert, une simple alerte de VS Code. */
+function mishkaSays(text: string, stern: boolean) {
+  if (panel && panelReady) post({ type: "mishka", text, stern });
+  else void (stern ? vscode.window.showWarningMessage(`Mishka : ${text}`) : vscode.window.showInformationMessage(`Mishka : ${text}`));
 }
 
-function render() {
-  if (!panel || !panelExercise) return;
-  const found = findExercise(panelExercise);
-  if (!found) return;
-  panel.title = `Kya · ${found.exercise.title}`;
-  const head = panel.webview.asWebviewUri(vscode.Uri.joinPath(ctx.extensionUri, "media", "kya-head.svg"));
-  panel.webview.html = renderPanel({
-    found,
-    state: panelState[found.exercise.id] ?? { hints: 0 },
-    done: !!local.completed[found.exercise.id],
-    signedIn,
-    kyaSrc: head.toString(),
-    cspSource: panel.webview.cspSource,
-  });
+let lastTyping = 0;
+function notifyTyping() {
+  const now = Date.now();
+  if (now - lastTyping < 3000) return;
+  lastTyping = now;
+  post({ type: "typing" });
 }
 
 // ---------- erreurs en direct et suggestions ----------
@@ -244,6 +286,10 @@ const KIND: Record<Completion["kind"], vscode.CompletionItemKind> = {
  * Une suggestion du cours en snippet VS Code. Mêmes règles qu'`applyCompletion` (lib/completions.ts), sauf
  * l'indentation de la ligne, que VS Code ajoute lui-même aux lignes suivantes.
  */
+/** Les blocs proposés par KyaCode (sans espaces) : les accepter n'est pas « insérer un bloc d'ailleurs ». */
+const ownBlocks = new Set<string>();
+let resetting = false;
+
 function toSnippet(code: string, to: number, item: Completion): vscode.SnippetString {
   let insert = item.insert;
   if (insert.endsWith("($0)") && code[to] === "(") insert = insert.slice(0, -4) + "$0";
@@ -254,6 +300,8 @@ function toSnippet(code: string, to: number, item: Completion): vscode.SnippetSt
       return (i === 0 ? "" : "    ".repeat(levels)) + l.slice(levels);
     })
     .join("\n");
+  ownBlocks.add(squash(text.replace("$0", "")));
+  if (ownBlocks.size > 400) ownBlocks.clear();
   const [before, after = ""] = text.split("$0");
   const esc = (s: string) => s.replace(/[\\$}]/g, "\\$&");
   return new vscode.SnippetString(esc(before) + (text.includes("$0") ? "$0" : "") + esc(after));
@@ -280,26 +328,34 @@ const completionProvider: vscode.CompletionItemProvider = {
 };
 
 // ---------- collages limités (comme sur le site) ----------
+// Un collage = texte inséré identique au presse-papiers. Un gros bloc arrivé d'un coup sans presse-papiers
+// (suggestion d'un assistant d'intelligence artificielle acceptée avec Tab) compte aussi comme un collage.
 
 async function onPaste(e: vscode.TextDocumentChangeEvent, found: FoundExercise) {
-  if (e.contentChanges.length !== 1) return;
+  if (e.contentChanges.length !== 1 || resetting) return;
+  if (e.reason === vscode.TextDocumentChangeReason.Undo || e.reason === vscode.TextDocumentChangeReason.Redo) return;
   const inserted = e.contentChanges[0].text;
   if (!(inserted.includes("\n") || inserted.length > 25)) return;
   const clip = await vscode.env.clipboard.readText();
-  if (!clip || clip.replace(/\r\n/g, "\n").trim() !== inserted.replace(/\r\n/g, "\n").trim()) return; // pas un collage
+  const pasted = !!clip && clip.replace(/\r\n/g, "\n").trim() === inserted.replace(/\r\n/g, "\n").trim();
+  const block = !pasted && isBlockInsert(inserted, ownBlocks);
+  if (!pasted && !block) return;
+  const what = pasted ? "coller du code" : "insérer un bloc de code d’un coup (un assistant d’intelligence artificielle ?)";
+
   const now = Date.now();
   const st = pasteStatus(local.pasteTimes, now);
   if (!st.allowed) {
     if (vscode.window.activeTextEditor?.document === e.document) await vscode.commands.executeCommand("undo");
     const at = new Date(st.nextAt!).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-    void vscode.window.showWarningMessage(`Mishka : stop ! Tu as déjà collé du code ${PASTE_LIMIT} fois en 24 h. Prochain collage possible à ${at}. D’ici là, tape-le toi-même.`);
+    mishkaSays(`Stop ! Tu as déjà utilisé tes ${PASTE_LIMIT} collages des dernières 24 h, alors j’ai retiré ce code. Prochain collage possible à ${at}. D’ici là, tape-le toi-même : c’est comme ça qu’on apprend.`, true);
     return;
   }
   local = { ...local, pasteTimes: withPaste(local.pasteTimes, now), usedPaste: { ...local.usedPaste, [found.exercise.id]: true } };
   saveLocal();
   const left = st.left - 1;
-  void vscode.window.showWarningMessage(
-    `Mishka : je t’ai vu·e coller du code ! Ce sera noté dans ton parcours (« Code collé »). ${left ? `Il te reste ${left} collage${left > 1 ? "s" : ""} sur 24 h.` : "C’était ton dernier collage pour 24 h."}`,
+  mishkaSays(
+    `Je t’ai vu·e ${what} ! C’est noté dans ton parcours (« Code collé »). ${left ? `Il te reste ${left} collage${left > 1 ? "s" : ""} sur 24 h.` : "C’était ton dernier collage pour 24 h."}`,
+    left === 0,
   );
 }
 
@@ -316,7 +372,7 @@ async function api(path: string, init: RequestInit = {}): Promise<Response> {
 async function setSignedIn(value: boolean) {
   signedIn = value;
   await vscode.commands.executeCommand("setContext", "kyacode.signedIn", value);
-  render();
+  postExercise();
 }
 
 async function signIn() {
@@ -355,12 +411,21 @@ async function sync(announce = false) {
       return;
     }
     if (!res.ok) throw new Error(String(res.status));
-    const me = (await res.json()) as { progress?: unknown; name?: string | null };
+    const me = (await res.json()) as { progress?: unknown; preferences?: Record<string, unknown> | null; name?: string | null };
+    const p = me.preferences ?? {};
+    prefs = { kyaLook: p.kyaLook ?? undefined, mishkaLook: p.mishkaLook ?? undefined, soundOn: typeof p.soundOn === "boolean" ? p.soundOn : undefined };
     local = mergeWithAccount(local, me.progress);
     saveLocal();
     const { completed, completedAt, passAttempts, code, pasteTimes, usedPaste } = local;
     const put = await api("/api/me", { method: "PUT", body: JSON.stringify({ progress: { completed, completedAt, passAttempts, code, pasteTimes, usedPaste } }) });
     if (!put.ok) throw new Error(String(put.status));
+    // Le serveur refuse une réussite dont le code ne passe pas le correcteur : on la retire ici aussi.
+    const { rejected } = (await put.json()) as { rejected?: string[] };
+    if (rejected?.length) {
+      const drop = <T,>(m: Record<string, T>) => Object.fromEntries(Object.entries(m).filter(([k]) => !rejected.includes(k)));
+      local = { ...local, completed: drop(local.completed), completedAt: drop(local.completedAt), passAttempts: drop(local.passAttempts) };
+      saveLocal();
+    }
     if (announce) void vscode.window.showInformationMessage(`Connecté·e${me.name ? ` : ${me.name}` : ""}. Ta progression est synchronisée avec KyaCode.`);
   } catch {
     if (announce) void vscode.window.showWarningMessage("Synchronisation impossible pour l’instant (pas de réseau ?). Ta progression reste sur cet ordinateur.");
@@ -423,6 +488,7 @@ export async function activate(context: vscode.ExtensionContext) {
       if (!found || !e.contentChanges.length) return;
       scheduleDiagnose(e.document, found);
       void onPaste(e, found);
+      if (found.exercise.id === panelExercise) notifyTyping();
       local = { ...local, code: { ...local.code, [found.exercise.id]: e.document.getText() } };
       clearTimeout(saveTimer);
       saveTimer = setTimeout(saveLocal, 800);
