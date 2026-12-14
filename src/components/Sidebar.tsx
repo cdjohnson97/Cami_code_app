@@ -21,6 +21,7 @@ const NAV_ITEMS: { id: string; icon: string; label: string }[] = [
   { id: "glossaire", icon: "📖", label: "Glossaire" },
   { id: "stats", icon: "📊", label: "Mes statistiques" },
   { id: "sandbox", icon: "🧪", label: "Bac à sable" },
+  { id: "guide", icon: "⌨️", label: "Guide : éditeur et VS Code" },
   { id: "certificat", icon: "🎓", label: "Certificat" },
   { id: "reglages", icon: "⚙️", label: "Réglages" },
 ];

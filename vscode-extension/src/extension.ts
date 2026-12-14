@@ -219,6 +219,7 @@ function panelHtml(webview: vscode.Webview): string {
 function showPanel(found: FoundExercise) {
   const changed = panelExercise !== found.exercise.id;
   panelExercise = found.exercise.id;
+  if (changed) beat(true);
   if (!panel) {
     panel = vscode.window.createWebviewPanel("kyacode.panel", "Kya", { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, {
       enableScripts: true,
@@ -244,8 +245,8 @@ function showPanel(found: FoundExercise) {
 }
 
 /** Mishka arrive dans le panneau ; sans panneau ouvert, une simple alerte de VS Code. */
-function mishkaSays(text: string, stern: boolean) {
-  if (panel && panelReady) post({ type: "mishka", text, stern });
+function mishkaSays(text: string, stern: boolean, quota?: { left: number; limit: number }) {
+  if (panel && panelReady) post({ type: "mishka", text, stern, quota });
   else void (stern ? vscode.window.showWarningMessage(`Mishka : ${text}`) : vscode.window.showInformationMessage(`Mishka : ${text}`));
 }
 
@@ -347,7 +348,7 @@ async function onPaste(e: vscode.TextDocumentChangeEvent, found: FoundExercise) 
   if (!st.allowed) {
     if (vscode.window.activeTextEditor?.document === e.document) await vscode.commands.executeCommand("undo");
     const at = new Date(st.nextAt!).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-    mishkaSays(`Stop ! Tu as déjà utilisé tes ${PASTE_LIMIT} collages des dernières 24 h, alors j’ai retiré ce code. Prochain collage possible à ${at}. D’ici là, tape-le toi-même : c’est comme ça qu’on apprend.`, true);
+    mishkaSays(`Stop ! Tu as déjà utilisé tes ${PASTE_LIMIT} collages des dernières 24 h, alors j’ai retiré ce code. Prochain collage possible à ${at}. D’ici là, tape-le toi-même : c’est comme ça qu’on apprend.`, true, { left: 0, limit: PASTE_LIMIT });
     return;
   }
   local = { ...local, pasteTimes: withPaste(local.pasteTimes, now), usedPaste: { ...local.usedPaste, [found.exercise.id]: true } };
@@ -356,7 +357,20 @@ async function onPaste(e: vscode.TextDocumentChangeEvent, found: FoundExercise) 
   mishkaSays(
     `Je t’ai vu·e ${what} ! C’est noté dans ton parcours (« Code collé »). ${left ? `Il te reste ${left} collage${left > 1 ? "s" : ""} sur 24 h.` : "C’était ton dernier collage pour 24 h."}`,
     left === 0,
+    { left, limit: PASTE_LIMIT },
   );
+}
+
+// ---------- présence : le site affiche « En ce moment dans VS Code » ----------
+
+let lastPresence = 0;
+/** Signe de vie au serveur, au plus toutes les 2 minutes (ou tout de suite si l'exercice change). */
+function beat(force = false) {
+  if (!signedIn || !vscode.window.state.focused) return;
+  const now = Date.now();
+  if (!force && now - lastPresence < 2 * 60_000) return;
+  lastPresence = now;
+  void api("/api/app/presence", { method: "POST", body: JSON.stringify({ exerciseId: panelExercise ?? null }) }).catch(() => undefined);
 }
 
 // ---------- compte et synchronisation ----------
@@ -453,7 +467,10 @@ export async function activate(context: vscode.ExtensionContext) {
     void vscode.commands.executeCommand("setContext", "kyacode.isExercise", !!exerciseOf(vscode.window.activeTextEditor?.document));
 
   let saveTimer: NodeJS.Timeout | undefined;
+  const heartbeat = setInterval(() => beat(), 60_000);
   context.subscriptions.push(
+    { dispose: () => clearInterval(heartbeat) },
+    vscode.window.onDidChangeWindowState((w) => w.focused && beat()),
     output,
     diagnostics,
     vscode.window.registerTreeDataProvider("kyacode.exercices", tree),
@@ -488,7 +505,10 @@ export async function activate(context: vscode.ExtensionContext) {
       if (!found || !e.contentChanges.length) return;
       scheduleDiagnose(e.document, found);
       void onPaste(e, found);
-      if (found.exercise.id === panelExercise) notifyTyping();
+      if (found.exercise.id === panelExercise) {
+        notifyTyping();
+        beat();
+      }
       local = { ...local, code: { ...local.code, [found.exercise.id]: e.document.getText() } };
       clearTimeout(saveTimer);
       saveTimer = setTimeout(saveLocal, 800);

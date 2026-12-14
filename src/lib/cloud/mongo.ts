@@ -31,6 +31,8 @@ export type UserDoc = {
   passwordSalt?: string | null;
   /** Date de création du compte (connexion email/password). */
   createdAt?: Date | null;
+  /** Dernier signe de vie de l'extension VS Code (voir lib/app/presence.ts). */
+  vscode?: { seenAt: Date; exerciseId: string | null };
 };
 
 /** One document per user, `_id` = the user's `_id`. */
