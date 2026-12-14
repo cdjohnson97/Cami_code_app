@@ -6,7 +6,7 @@ import { liveCard, type Live } from "@/lib/classLive";
 import { exerciseStats, hardestExercises, exerciseStatus, type LearnerProgress } from "@/lib/adminStats";
 import { completedCount, totalExerciseCount, flatChapters } from "@/lib/progress";
 import { findExerciseEntry } from "@/lib/staffExercises";
-import type { Dashboard, DashHard } from "@/lib/teacherDashboard";
+import { helpOf, type Dashboard, type DashHard } from "@/lib/teacherDashboard";
 import { devoirExercises } from "@/lib/devoirs";
 
 // GET /api/enseignant/tableau : tout l'accueil enseignant d'un coup (classes du ou de la propriétaire,
@@ -60,7 +60,7 @@ export async function GET() {
   for (const p of prog) {
     for (const [exId, at] of Object.entries((p.completedAt ?? {}) as Record<string, number>)) {
       if (typeof at !== "number" || now - at > 14 * DAY) continue;
-      recent.push({ at, studentId: p._id.toHexString(), exerciseId: exId, title: findExerciseEntry(exId)?.exerciseTitle ?? exId });
+      recent.push({ at, studentId: p._id.toHexString(), exerciseId: exId, title: findExerciseEntry(exId)?.exerciseTitle ?? exId, help: helpOf(p as Parameters<typeof helpOf>[0], exId) });
     }
   }
   recent.sort((a, b) => b.at - a.at);

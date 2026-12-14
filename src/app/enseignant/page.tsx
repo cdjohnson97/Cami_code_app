@@ -24,6 +24,7 @@ import {
 import { Icon, type IconName } from "@/components/staff/icons";
 import { DailyBars, Donut, HBars, type Slice } from "@/components/staff/dashboard/charts";
 import { StudentLivePanel } from "@/components/staff/StudentLivePanel";
+import { ActivityRow, ago } from "@/components/staff/ActivityList";
 import { activityFeed, dailyCounts, liveSplit, pickClass, type Dashboard, type DashStudent } from "@/lib/teacherDashboard";
 import type { LiveState } from "@/lib/classLive";
 
@@ -47,13 +48,6 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
   { icon: "chart", title: "Pilote ta classe", text: "Réussites jour par jour, exercices où ça bloque, devoirs." },
 ];
 
-const ago = (ms: number) => {
-  const m = Math.floor(ms / 60_000);
-  if (m < 1) return "à l’instant";
-  if (m < 60) return `il y a ${m} min`;
-  const h = Math.floor(m / 60);
-  return h < 24 ? `il y a ${h} h` : `il y a ${Math.floor(h / 24)} j`;
-};
 const dateFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 
 export default function EnseignantDashboard() {
@@ -264,7 +258,7 @@ function Board({
   const split = liveSplit(view.students);
   const week = view.recent.filter((r) => data.now - r.at < 7 * DAY).length;
   const selectedDay = days.find((d) => d.start === day);
-  const feed = activityFeed(data, view.recent, view.reads, 12, selectedDay);
+  const feed = activityFeed(data, view.recent, view.reads, 8, selectedDay);
   const cls = data.classes.find((c) => c.id === classId) ?? null;
   const byId = new Map(data.students.map((s) => [s.id, s]));
   const classFor = (s: DashStudent) => (classId && s.classIds.includes(classId) ? classId : s.classIds[0]);
@@ -463,22 +457,20 @@ function Board({
             )
           }
         >
-          <Card className="p-3 md:p-4">
+          <Card className="p-2 md:p-3">
             {feed.length === 0 ? (
-              <p className="m-0 px-2 text-[14px]" style={{ color: "var(--ink-soft)" }}>{selectedDay ? "Rien ce jour-là." : "Pas encore d’activité sur les 14 derniers jours."}</p>
+              <p className="m-0 px-2 py-1 text-[14px]" style={{ color: "var(--ink-soft)" }}>{selectedDay ? "Rien ce jour-là." : "Pas encore d’activité sur les 14 derniers jours."}</p>
             ) : (
-              <ul className="m-0 flex list-none flex-col p-0">
+              // Hauteur bornée : avec beaucoup d'élèves, le fil complet est sur sa propre page.
+              <div className="max-h-[340px] overflow-y-auto pr-1">
                 {feed.map((f) => (
-                  <li key={`${f.kind}-${f.studentId}-${f.at}`} className="flex items-start gap-3 px-2 py-1.5 text-[14px]">
-                    <span aria-hidden className="mt-0.5">{f.kind === "pass" ? "✅" : "👀"}</span>
-                    <span className="min-w-0 flex-1">
-                      <b>{f.studentName}</b> {f.kind === "pass" ? <>a réussi « {f.text} »</> : <>a lu ton mot : « {f.text} »</>}
-                      <span className="block text-[12px]" style={{ color: "var(--ink-faint)" }}>{f.className} · {ago(data.now - f.at)}</span>
-                    </span>
-                  </li>
+                  <ActivityRow key={`${f.kind}-${f.studentId}-${f.at}`} f={f} now={data.now} onOpen={(x) => { const s = data.students.find((y) => y.id === x.studentId); if (s) openStudent(s.id, classFor(s), x.exerciseId); }} />
                 ))}
-              </ul>
+              </div>
             )}
+            <Link href={`/enseignant/activite${classId ? `?classe=${classId}` : ""}`} className="mt-1 flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[13.5px] font-semibold no-underline" style={{ color: "var(--accent)", background: "var(--accent-soft)" }}>
+              Toute l’activité en direct <Icon name="arrowRight" size={15} />
+            </Link>
           </Card>
         </Panel>
       </div>

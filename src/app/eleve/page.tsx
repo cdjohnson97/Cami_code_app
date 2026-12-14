@@ -17,11 +17,12 @@ import {
   ease,
   formatDate,
 } from "@/components/staff/kit";
+import { devoirWhen } from "@/lib/devoirs";
 import { Icon } from "@/components/staff/icons";
 
 type Annonce = { id: string; title: string; content: string; createdAt: string };
 type DevoirExercise = { id: string; title: string; chapterId: string | null; chapterTitle: string; status?: "passed" | "started" | "todo"; late?: boolean };
-type Devoir = { id: string; exerciseId: string; exercises?: DevoirExercise[]; title: string; dueDate: string | null; createdAt: string; passed?: number; total?: number; state?: "done" | "in_progress" | "todo" };
+type Devoir = { id: string; exerciseId: string; exercises?: DevoirExercise[]; title: string; dueDate: string | null; startAt?: string | null; endAt?: string | null; createdAt: string; passed?: number; total?: number; state?: "done" | "in_progress" | "todo" };
 type Badge = { id: string; name: string; description: string; icon: string };
 type Me = { role: string; classId: string | null; name: string | null; email: string | null; preferences?: { name?: string | null } | null };
 
@@ -49,6 +50,8 @@ export default function ElevePage() {
   const [error, setError] = useState<string | null>(null);
   const [annonces, setAnnonces] = useState<Annonce[]>([]);
   const [devoirs, setDevoirs] = useState<Devoir[]>([]);
+  // Heure lue une fois par affichage de la page (règle de pureté du rendu).
+  const [now] = useState(() => Date.now());
   const [badges, setBadges] = useState<Badge[]>([]);
   const [classe, setClasse] = useState<{ id: string; code: string; name: string } | null>(null);
 
@@ -162,7 +165,14 @@ export default function ElevePage() {
               <AnimatePresence initial={false}>
                 {devoirs.map((d, i) => {
                   const done = d.state === "done";
-                  const due = done ? { text: "Fini 🎉", tone: "success" as const } : dueLabel(d.dueDate);
+                  const when = devoirWhen(d, now);
+                  const due = done
+                    ? { text: "Fini 🎉", tone: "success" as const }
+                    : d.endAt
+                      ? { text: `📝 ${when.text}`, tone: when.phase === "closed" ? ("error" as const) : ("warn" as const) }
+                      : dueLabel(d.dueDate);
+                  // Examen pas encore commencé : on voit l'heure, pas encore les exercices à ouvrir.
+                  const locked = when.phase === "upcoming";
                   const exercises = d.exercises ?? [];
                   return (
                     <motion.div key={d.id} layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: i * 0.05, ease }}>
@@ -193,7 +203,7 @@ export default function ElevePage() {
                             );
                             return (
                               <li key={e.id}>
-                                {e.chapterId && e.status !== "passed" ? (
+                                {e.chapterId && e.status !== "passed" && !locked ? (
                                   <Link href={`/chapitre/${e.chapterId}`} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[14px] no-underline hover:bg-[color-mix(in_srgb,var(--accent)_8%,transparent)]" style={{ color: "var(--ink)" }}>
                                     {body}
                                     <Icon name="arrowRight" size={14} />

@@ -50,11 +50,11 @@ export async function GET(request: Request) {
   const docs = await devoirs.find(filter).sort({ createdAt: -1 }).toArray();
   // Pour un·e élève : où il ou elle en est sur chaque exercice (réussi / essayé / pas fait), calculé
   // depuis sa progression (lib/devoirs.ts). Plus de « rendu » manuel.
-  const myProgress = role === "student" && docs.length ? await collections().progress.findOne({ _id: me.id }, { projection: { completed: 1, completedAt: 1, code: 1 } }) : null;
+  const myProgress = role === "student" && docs.length ? await collections().progress.findOne({ _id: me.id }, { projection: { completed: 1, completedAt: 1, code: 1, usedSolution: 1, usedPaste: 1 } }) : null;
   return Response.json({
     devoirs: docs.map((d) => {
       const ids = devoirExercises(d);
-      const row = role === "student" ? devoirRow(myProgress as Parameters<typeof devoirRow>[0], ids, d.dueDate?.getTime() ?? null) : null;
+      const row = role === "student" ? devoirRow(myProgress as Parameters<typeof devoirRow>[0], ids, d.dueDate?.getTime() ?? null, { startAt: d.startAt?.getTime() ?? null, endAt: d.endAt?.getTime() ?? null }) : null;
       return {
         id: d._id.toHexString(),
         classId: d.classId.toHexString(),
@@ -65,6 +65,8 @@ export async function GET(request: Request) {
         }),
         title: d.title,
         dueDate: d.dueDate?.toISOString() ?? null,
+        startAt: d.startAt?.toISOString() ?? null,
+        endAt: d.endAt?.toISOString() ?? null,
         createdBy: d.createdBy.toHexString(),
         createdAt: d.createdAt.toISOString(),
         ...(row ? { passed: row.passed, total: row.total, state: row.state } : {}),
@@ -101,12 +103,21 @@ export async function POST(request: Request) {
   const result = validateDevoir(body);
   if (!result.ok) return error(400, `Champ invalide: ${result.field}`);
 
-  const { classId, exerciseId, title, dueDate } = result.value as {
+  const { classId, exerciseId, title, dueDate, startAt, endAt } = result.value as {
     classId: string;
     exerciseId: string;
     title: string;
     dueDate: string | null;
+    startAt?: string | null;
+    endAt?: string | null;
   };
+  // Examen : début et fin ensemble, dans le bon ordre.
+  const instant = (v: string | null | undefined) => (v ? new Date(v) : null);
+  const start = instant(startAt);
+  const end = instant(endAt);
+  if ((start && Number.isNaN(start.getTime())) || (end && Number.isNaN(end.getTime()))) return error(400, "Heure de l'examen invalide.");
+  if (!!start !== !!end) return error(400, "Un examen a une heure de début et une heure de fin.");
+  if (start && end && end <= start) return error(400, "L'heure de fin doit être après l'heure de début.");
 
   if (!ObjectId.isValid(classId)) return error(400, "ID de classe invalide");
 
@@ -124,7 +135,9 @@ export async function POST(request: Request) {
     exerciseId,
     exerciseIds: exerciseIds ?? [exerciseId],
     title,
-    dueDate: dueDate ? new Date(dueDate) : null,
+    dueDate: dueDate ? new Date(dueDate) : end,
+    startAt: start,
+    endAt: end,
     createdBy: me.id,
     createdAt: now,
   });

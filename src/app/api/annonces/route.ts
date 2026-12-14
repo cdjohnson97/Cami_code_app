@@ -10,7 +10,9 @@ async function currentUser() {
   if (!cloudEnabled) return null;
   const session = await auth();
   const id = session?.user?.id;
-  return id && ObjectId.isValid(id) ? new ObjectId(id) : null;
+  // Renvoie { id } : un ObjectId nu a lui aussi une propriété `.id` (ses octets), et `me.id` sur un
+  // ObjectId ne trouvait jamais le compte (tout le monde était « élève » : bug corrigé le 2026-12-14).
+  return id && ObjectId.isValid(id) ? { id: new ObjectId(id) } : null;
 }
 
 // GET /api/annonces — annonces de mes classes (enseignant) ou de ma classe (élève)
@@ -96,7 +98,7 @@ export async function POST(request: Request) {
     classId: new ObjectId(classId as string),
     title,
     content,
-    createdBy: me.id as unknown as ObjectId,
+    createdBy: me.id,
     createdAt: now,
   });
 

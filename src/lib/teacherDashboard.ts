@@ -6,7 +6,16 @@ import type { LiveCard, LiveState } from "./classLive";
 
 export type DashClass = { id: string; name: string; code: string };
 export type DashStudent = { id: string; name: string; classIds: string[]; pct: number; done: number; card: LiveCard };
-export type DashSuccess = { at: number; studentId: string; exerciseId: string; title: string };
+/** Aide utilisée pour réussir : solution affichée, code collé, ou les deux (null = seul·e). */
+export type Help = "solution" | "paste" | "both" | null;
+export type DashSuccess = { at: number; studentId: string; exerciseId: string; title: string; help?: Help };
+
+/** L'aide notée dans la progression d'un·e élève pour un exercice. */
+export function helpOf(p: { usedSolution?: Record<string, boolean>; usedPaste?: Record<string, boolean> }, exerciseId: string): Help {
+  const sol = !!p.usedSolution?.[exerciseId];
+  const paste = !!p.usedPaste?.[exerciseId];
+  return sol && paste ? "both" : sol ? "solution" : paste ? "paste" : null;
+}
 export type DashRead = { at: number; studentId: string; text: string };
 export type DashHard = { id: string; title: string; chapterTitle: string; stuck: number; started: number; studentIds: string[] };
 export type DashDevoir = { id: string; classId: string; title: string; exerciseTitle: string; dueDate: number | null; done: number; total: number };
@@ -65,7 +74,7 @@ export function liveSplit(students: DashStudent[]): Record<LiveState, number> {
   return split;
 }
 
-export type FeedItem = { kind: "pass" | "read"; at: number; studentId: string; studentName: string; className: string; text: string };
+export type FeedItem = { kind: "pass" | "read"; at: number; studentId: string; studentName: string; className: string; text: string; exerciseId?: string; help?: Help };
 
 /** Réussites et commentaires lus, le plus récent d'abord ; seulement ceux du jour `day` s'il est donné. */
 export function activityFeed(d: Dashboard, recent: DashSuccess[], reads: DashRead[], limit = 12, day?: Day): FeedItem[] {
@@ -73,8 +82,22 @@ export function activityFeed(d: Dashboard, recent: DashSuccess[], reads: DashRea
   const className = (id: string) => d.classes.find((c) => byId.get(id)?.classIds[0] === c.id)?.name ?? "";
   const inDay = (at: number) => !day || (at >= day.start && at < day.end);
   const items: FeedItem[] = [
-    ...recent.filter((r) => inDay(r.at)).map((r) => ({ kind: "pass" as const, at: r.at, studentId: r.studentId, studentName: byId.get(r.studentId)?.name ?? "Élève", className: className(r.studentId), text: r.title })),
+    ...recent.filter((r) => inDay(r.at)).map((r) => ({ kind: "pass" as const, at: r.at, studentId: r.studentId, studentName: byId.get(r.studentId)?.name ?? "Élève", className: className(r.studentId), text: r.title, exerciseId: r.exerciseId, help: r.help ?? null })),
     ...reads.filter((r) => inDay(r.at)).map((r) => ({ kind: "read" as const, at: r.at, studentId: r.studentId, studentName: byId.get(r.studentId)?.name ?? "Élève", className: className(r.studentId), text: r.text })),
   ];
   return items.sort((a, b) => b.at - a.at).slice(0, limit);
+}
+
+export type FeedFilter = "all" | "passes" | "helped" | "reads";
+const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** Le fil filtré : type d'activité et nom d'élève (recherche sans accents). */
+export function filterFeed(feed: FeedItem[], kind: FeedFilter, query: string): FeedItem[] {
+  const q = fold(query.trim());
+  return feed.filter((f) => {
+    if (kind === "passes" && f.kind !== "pass") return false;
+    if (kind === "helped" && !(f.kind === "pass" && f.help)) return false;
+    if (kind === "reads" && f.kind !== "read") return false;
+    return !q || fold(f.studentName).includes(q);
+  });
 }

@@ -193,6 +193,8 @@ const DEVOIR_SCHEMA: Record<string, Check> = {
   exerciseId: isString(64),
   title: isString(100),
   dueDate: nullable(isString(40)),
+  startAt: nullable(isString(40)),
+  endAt: nullable(isString(40)),
 };
 
 const DEVOIR_SOUMIS_SCHEMA: Record<string, Check> = {

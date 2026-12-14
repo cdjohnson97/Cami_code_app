@@ -25,7 +25,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const ids = (cls.members ?? []).filter((m) => m.role === "student").map((m) => m.userId);
   const [u, prog, pref] = await Promise.all([
     users.find({ _id: { $in: ids } }, { projection: { name: 1 } }).toArray(),
-    progress.find({ _id: { $in: ids } }, { projection: { completed: 1, completedAt: 1, code: 1 } }).toArray(),
+    progress.find({ _id: { $in: ids } }, { projection: { completed: 1, completedAt: 1, code: 1, usedSolution: 1, usedPaste: 1 } }).toArray(),
     preferences.find({ _id: { $in: ids } }, { projection: { name: 1 } }).toArray(),
   ]);
   const exIds = devoirExercises(devoir);
@@ -35,7 +35,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       const sid = doc._id.toHexString();
       const p = prog.find((x) => x._id.equals(doc._id));
       const name = pref.find((x) => x._id.equals(doc._id))?.name || doc.name || "Élève";
-      return { id: sid, name, ...devoirRow(p as Parameters<typeof devoirRow>[0], exIds, due) };
+      return { id: sid, name, ...devoirRow(p as Parameters<typeof devoirRow>[0], exIds, due, { startAt: devoir.startAt?.getTime() ?? null, endAt: devoir.endAt?.getTime() ?? null }) };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "fr"));
   return Response.json(
