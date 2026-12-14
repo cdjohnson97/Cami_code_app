@@ -14,11 +14,17 @@ export function devoirExercises(d: { exerciseId?: string; exerciseIds?: string[]
 }
 
 /** Liste reçue du formulaire : exercices connus du cours, sans doublon, 1 à 20 ; sinon null. */
+/** Un exercice écrit par un·e prof, dans un devoir : `custom:<id Mongo>` (lib/customExercise.ts). */
+export const isCustomId = (id: unknown): id is string => typeof id === "string" && /^custom:[0-9a-f]{24}$/.test(id);
+export const customObjectId = (id: string) => id.slice("custom:".length);
+/** Où en est un·e élève sur un exercice de prof (collection custom_submissions, corrigé par le serveur). */
+export type CustomState = { passed: boolean; passedAt: number | null; started: boolean; pasted: boolean };
+
 export function cleanExerciseIds(v: unknown): string[] | null {
   if (!Array.isArray(v)) return null;
   const ids = [...new Set(v)];
   if (!ids.length || ids.length > MAX_DEVOIR_EXERCISES) return null;
-  return ids.every((id) => typeof id === "string" && !!findExerciseEntry(id)) ? (ids as string[]) : null;
+  return ids.every((id) => isCustomId(id) || (typeof id === "string" && !!findExerciseEntry(id))) ? (ids as string[]) : null;
 }
 
 type Progress = { completed?: Record<string, boolean>; completedAt?: Record<string, number>; code?: Record<string, string>; usedSolution?: Record<string, boolean>; usedPaste?: Record<string, boolean> };
@@ -34,10 +40,17 @@ const starterOf = (id: string) => {
 };
 
 /** Où en est un·e élève sur un devoir. En retard = réussi après la fin du jour de la date limite. */
-export function devoirRow(p: Progress | null | undefined, exerciseIds: string[], dueDate: number | null, exam: ExamWindow = {}): DevoirRow {
+export function devoirRow(p: Progress | null | undefined, exerciseIds: string[], dueDate: number | null, exam: ExamWindow = {}, custom: Record<string, CustomState> = {}): DevoirRow {
   const deadline = exam.endAt ?? (dueDate === null ? null : endOfDay(dueDate));
   const start = exam.startAt ?? null;
-  const cells = exerciseIds.map((id) => {
+  const cells = exerciseIds.map((id): DevoirCell => {
+    if (isCustomId(id)) {
+      const c = custom[id];
+      const status: ExerciseStatus = c?.passed ? "passed" : c?.started ? "started" : "todo";
+      const at = c?.passedAt;
+      const timed = status === "passed" && typeof at === "number";
+      return { exerciseId: id, status, late: timed && deadline !== null && at > deadline, help: c?.pasted ? "paste" : null, early: timed && start !== null && at < start };
+    }
     const status = exerciseStatus(p ?? {}, { id, starter: starterOf(id) });
     const at = p?.completedAt?.[id];
     return { exerciseId: id, status, late: status === "passed" && deadline !== null && typeof at === "number" && at > deadline, help: helpOf(p ?? {}, id), early: status === "passed" && start !== null && typeof at === "number" && at < start };

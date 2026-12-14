@@ -7,7 +7,8 @@ import { exerciseStats, hardestExercises, exerciseStatus, type LearnerProgress }
 import { completedCount, totalExerciseCount, flatChapters } from "@/lib/progress";
 import { findExerciseEntry } from "@/lib/staffExercises";
 import { helpOf, type Dashboard, type DashHard } from "@/lib/teacherDashboard";
-import { devoirExercises } from "@/lib/devoirs";
+import { devoirExercises, isCustomId } from "@/lib/devoirs";
+import { customStates, customTitles, exerciseLabel } from "@/lib/cloud/customs";
 
 // GET /api/enseignant/tableau : tout l'accueil enseignant d'un coup (classes du ou de la propriétaire,
 // élèves en direct, réussites et lectures des 14 derniers jours, exercices où ça bloque, devoirs).
@@ -44,6 +45,10 @@ export async function GET() {
     liveNotes.find({ teacherId: meId, readAt: { $gte: new Date(now - 14 * DAY) } }).sort({ readAt: -1 }).limit(100).toArray(),
   ]);
   const progById = new Map(prog.map((p) => [p._id.toHexString(), p]));
+  const devIds = devs.flatMap((d) => devoirExercises(d));
+  const [customDone, customNames] = await Promise.all([customStates(devIds, ids), customTitles(devIds)]);
+  const passedEx = (studentId: string, x: string) =>
+    isCustomId(x) ? !!customDone.get(studentId)?.[x]?.passed : !!(progById.get(studentId)?.completed as Record<string, boolean> | undefined)?.[x];
   const nameById = new Map(pref.map((p) => [p._id.toHexString(), p.name]));
   const total = totalExerciseCount();
 
@@ -95,11 +100,11 @@ export async function GET() {
         id: d._id.toHexString(),
         classId: k,
         title: d.title,
-        exerciseTitle: devoirExercises(d).length > 1 ? `${devoirExercises(d).length} exercices` : findExerciseEntry(d.exerciseId)?.exerciseTitle ?? "",
+        exerciseTitle: devoirExercises(d).length > 1 ? `${devoirExercises(d).length} exercices` : exerciseLabel(d.exerciseId, customNames).title,
         dueDate: d.dueDate ? d.dueDate.getTime() : null,
         total: inClass.length,
         // Fini = tous les exercices du devoir réussis.
-        done: inClass.filter((s) => devoirExercises(d).every((x) => (progById.get(s.id)?.completed as Record<string, boolean> | undefined)?.[x])).length,
+        done: inClass.filter((s) => devoirExercises(d).every((x) => passedEx(s.id, x))).length,
       };
     }),
   };

@@ -4,7 +4,8 @@ import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { validateDevoir } from "@/lib/cloud/shape";
 import { cleanExerciseIds, devoirExercises, devoirRow } from "@/lib/devoirs";
-import { findExerciseEntry } from "@/lib/staffExercises";
+import { customObjectId, isCustomId } from "@/lib/devoirs";
+import { customStates, customTitles, exerciseLabel } from "@/lib/cloud/customs";
 
 const error = (status: number, message: string) => Response.json({ error: message }, { status });
 
@@ -51,17 +52,22 @@ export async function GET(request: Request) {
   // Pour un·e élève : où il ou elle en est sur chaque exercice (réussi / essayé / pas fait), calculé
   // depuis sa progression (lib/devoirs.ts). Plus de « rendu » manuel.
   const myProgress = role === "student" && docs.length ? await collections().progress.findOne({ _id: me.id }, { projection: { completed: 1, completedAt: 1, code: 1, usedSolution: 1, usedPaste: 1 } }) : null;
+  const allIds = docs.flatMap((d) => devoirExercises(d));
+  const titles = await customTitles(allIds);
+  const myCustom = role === "student" ? ((await customStates(allIds, [me.id])).get(me.id.toHexString()) ?? {}) : {};
   return Response.json({
     devoirs: docs.map((d) => {
       const ids = devoirExercises(d);
-      const row = role === "student" ? devoirRow(myProgress as Parameters<typeof devoirRow>[0], ids, d.dueDate?.getTime() ?? null, { startAt: d.startAt?.getTime() ?? null, endAt: d.endAt?.getTime() ?? null }) : null;
+      const row = role === "student" ? devoirRow(myProgress as Parameters<typeof devoirRow>[0], ids, d.dueDate?.getTime() ?? null, { startAt: d.startAt?.getTime() ?? null, endAt: d.endAt?.getTime() ?? null }, myCustom) : null;
       return {
         id: d._id.toHexString(),
         classId: d.classId.toHexString(),
         exerciseId: d.exerciseId,
         exercises: ids.map((id, i) => {
-          const e = findExerciseEntry(id);
-          return { id, title: e?.exerciseTitle ?? id, chapterId: e?.chapterId ?? null, chapterTitle: e?.chapterTitle ?? "", ...(row ? { status: row.cells[i].status, late: row.cells[i].late } : {}) };
+          const e = exerciseLabel(id, titles);
+          // Où l'ouvrir : le chapitre du cours, ou la page de l'exercice du prof.
+          const href = e.custom ? `/eleve/exercice/${encodeURIComponent(id)}` : e.chapterId ? `/chapitre/${e.chapterId}` : null;
+          return { id, title: e.title, chapterId: e.chapterId, chapterTitle: e.chapterTitle, custom: e.custom, href, ...(row ? { status: row.cells[i].status, late: row.cells[i].late } : {}) };
         }),
         title: d.title,
         dueDate: d.dueDate?.toISOString() ?? null,
@@ -98,6 +104,12 @@ export async function POST(request: Request) {
     const { exerciseIds: raw, ...rest } = body as Record<string, unknown>;
     exerciseIds = cleanExerciseIds(raw);
     if (!exerciseIds) return error(400, "Choisis entre 1 et 20 exercices du parcours.");
+    // Exercices de prof : seulement les siens (un admin peut utiliser ceux de tout le monde).
+    const customs = exerciseIds.filter(isCustomId);
+    if (customs.length) {
+      const owned = await collections().customExercises.countDocuments({ _id: { $in: customs.map((x) => new ObjectId(customObjectId(x))) }, ...(role === "admin" ? {} : { teacherId: me.id }) });
+      if (owned !== customs.length) return error(400, "Un des exercices choisis n’existe plus ou n’est pas à toi.");
+    }
     body = { ...rest, exerciseId: exerciseIds[0] };
   }
   const result = validateDevoir(body);

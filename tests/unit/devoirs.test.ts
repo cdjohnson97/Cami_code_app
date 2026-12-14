@@ -69,4 +69,16 @@ describe("les devoirs riches", () => {
     expect(devoirWhen(d, new Date(2026, 11, 11, 9).getTime())).toMatchObject({ phase: "closed", text: "Terminé le 10 déc." });
     expect(devoirWhen({ dueDate: null }, 0)).toMatchObject({ phase: "open", text: "Sans date limite" });
   });
+
+  it("un exercice de prof (custom:…) : accepté dans un devoir, suivi depuis le travail rendu", () => {
+    const x = "custom:" + "a".repeat(24);
+    const y = "custom:" + "b".repeat(24);
+    expect(cleanExerciseIds([a, x])).toEqual([a, x]);
+    expect(cleanExerciseIds(["custom:pas-un-id"])).toBeNull();
+    const row = devoirRow({}, [x, y], due, {}, { [x]: { passed: true, passedAt: due + 3 * 86_400_000, started: true, pasted: true } });
+    expect(row.cells[0]).toMatchObject({ status: "passed", late: true, help: "paste" });
+    expect(row.cells[1]).toMatchObject({ status: "todo", help: null });
+    expect(devoirRow({}, [y], null, {}, { [y]: { passed: false, passedAt: null, started: true, pasted: false } }).cells[0].status).toBe("started");
+  });
 });
+

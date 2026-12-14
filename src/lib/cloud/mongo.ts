@@ -121,6 +121,33 @@ export type LiveNoteDoc = {
   readAt: Date | null;
 };
 
+/** Exercice écrit par un·e prof (lib/customExercise.ts). Référencé dans un devoir par `custom:<_id>`. */
+export type CustomExerciseDoc = {
+  _id: ObjectId;
+  teacherId: ObjectId;
+  title: string;
+  instr: string;
+  lang: "pseudo" | "python";
+  starter: string;
+  solution: string;
+  tests: { call: string; expected: string; hidden: boolean }[];
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+/** Le travail d'un·e élève sur un exercice de prof ; `_id` = `<exerciseId>:<studentId>`. Corrigé par le serveur. */
+export type CustomSubmissionDoc = {
+  _id: string;
+  exerciseId: ObjectId;
+  studentId: ObjectId;
+  code: string;
+  passed: boolean;
+  passedAt: Date | null;
+  attempts: number;
+  pasted: boolean;
+  updatedAt: Date;
+};
+
 export function collections() {
   const db = getMongoClient().db(MONGODB_DB);
   return {
@@ -134,5 +161,7 @@ export function collections() {
     classBadges: db.collection<ClassBadgeDoc>("class_badges"),
     appCodes: db.collection<AppCodeDoc>("app_codes"),
     liveNotes: db.collection<LiveNoteDoc>("live_notes"),
+    customExercises: db.collection<CustomExerciseDoc>("custom_exercises"),
+    customSubmissions: db.collection<CustomSubmissionDoc>("custom_submissions"),
   };
 }

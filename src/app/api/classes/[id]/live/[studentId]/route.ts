@@ -7,6 +7,8 @@ import { cleanNote } from "@/lib/liveNotes";
 import { liveCard } from "@/lib/classLive";
 import { findChapterEntry, langKeyFor } from "@/lib/progress";
 import { findExerciseEntry } from "@/lib/staffExercises";
+import { customObjectId, isCustomId } from "@/lib/devoirs";
+import { textToHtml } from "@/lib/customExercise";
 import { rateLimit } from "@/lib/rateLimit";
 
 // Le code d'un élève en direct (lecture seule) et les commentaires de l'enseignant·e sur ses lignes.
@@ -38,6 +40,23 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     preferences.findOne({ _id: a.student }, { projection: { name: 1 } }),
   ]);
   const asked = new URL(request.url).searchParams.get("exercice");
+  // Exercice écrit par le ou la prof : énoncé et code depuis custom_submissions.
+  if (isCustomId(asked)) {
+    const { customExercises, customSubmissions } = collections();
+    const doc = await customExercises.findOne({ _id: new ObjectId(customObjectId(asked)) });
+    const sub = doc ? await customSubmissions.findOne({ _id: `${doc._id.toHexString()}:${a.student.toHexString()}` }) : null;
+    const name = pref?.name || u?.name || "Élève";
+    return Response.json(
+      {
+        now: Date.now(),
+        card: liveCard({ id: a.student.toHexString(), name, live: u?.live ?? null, completed: (prog?.completed ?? {}) as Record<string, boolean> }, Date.now()),
+        exercise: doc ? { id: asked, title: doc.title, chapter: "Exercice de ton prof", instr: textToHtml(doc.instr), lang: doc.lang, starter: doc.starter, custom: true } : null,
+        code: doc ? sub?.code ?? doc.starter : null,
+        notes: [],
+      },
+      { headers: { "cache-control": "no-store" } },
+    );
+  }
   const exerciseId = asked && findExerciseEntry(asked) ? asked : u?.live?.exerciseId ?? null;
   const entry = exerciseId ? findExerciseEntry(exerciseId) : undefined;
   const flat = entry ? findChapterEntry(entry.chapterId) : undefined;
