@@ -7,6 +7,7 @@ import { exerciseStats, hardestExercises, exerciseStatus, type LearnerProgress }
 import { completedCount, totalExerciseCount, flatChapters } from "@/lib/progress";
 import { findExerciseEntry } from "@/lib/staffExercises";
 import type { Dashboard, DashHard } from "@/lib/teacherDashboard";
+import { devoirExercises } from "@/lib/devoirs";
 
 // GET /api/enseignant/tableau : tout l'accueil enseignant d'un coup (classes du ou de la propriétaire,
 // élèves en direct, réussites et lectures des 14 derniers jours, exercices où ça bloque, devoirs).
@@ -94,10 +95,11 @@ export async function GET() {
         id: d._id.toHexString(),
         classId: k,
         title: d.title,
-        exerciseTitle: findExerciseEntry(d.exerciseId)?.exerciseTitle ?? "",
+        exerciseTitle: devoirExercises(d).length > 1 ? `${devoirExercises(d).length} exercices` : findExerciseEntry(d.exerciseId)?.exerciseTitle ?? "",
         dueDate: d.dueDate ? d.dueDate.getTime() : null,
         total: inClass.length,
-        done: inClass.filter((s) => (progById.get(s.id)?.completed as Record<string, boolean> | undefined)?.[d.exerciseId]).length,
+        // Fini = tous les exercices du devoir réussis.
+        done: inClass.filter((s) => devoirExercises(d).every((x) => (progById.get(s.id)?.completed as Record<string, boolean> | undefined)?.[x])).length,
       };
     }),
   };

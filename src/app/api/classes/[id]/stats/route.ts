@@ -1,4 +1,6 @@
 import { ObjectId } from "mongodb";
+import { devoirExercises } from "@/lib/devoirs";
+import { findExerciseEntry } from "@/lib/staffExercises";
 import { auth } from "@/auth";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
@@ -81,6 +83,7 @@ export async function GET(
     id: d._id.toHexString(),
     title: d.title,
     exerciseId: d.exerciseId,
+    exercises: devoirExercises(d).map((x) => ({ id: x, title: findExerciseEntry(x)?.exerciseTitle ?? x, chapterTitle: findExerciseEntry(x)?.chapterTitle ?? "" })),
     dueDate: d.dueDate?.toISOString() ?? null,
     createdAt: d.createdAt.toISOString(),
   }));

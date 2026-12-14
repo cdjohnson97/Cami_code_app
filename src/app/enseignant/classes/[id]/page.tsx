@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { use, useCallback, useEffect, useMemo, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { alertError, confirmAction, toast } from "@/lib/swal";
 import { QrCode } from "@/components/QrCode";
 import { classJoinUrl } from "@/lib/classJoin";
-import { flatChapters } from "@/lib/progress";
 import {
   Avatar,
   Button,
@@ -33,12 +32,12 @@ import {
 } from "@/components/staff/kit";
 import { Icon } from "@/components/staff/icons";
 import { LiveBoard } from "@/components/staff/LiveBoard";
+import { DevoirsTab, type DevoirItem } from "@/components/staff/DevoirsTab";
 
 type Student = { id: string; name: string | null; email: string | null; completed: number; total: number; pct: number; streak: number; lastVisitDay: string | null };
-type Devoir = { id: string; title: string; exerciseId: string; dueDate: string | null; createdAt: string };
+type Devoir = DevoirItem;
 type Annonce = { id: string; title: string; content: string; createdAt: string };
 type Badge = { id: string; name: string; description: string; icon: string };
-type Soumis = { id: string; userId: string; name: string | null; email: string | null; status: string; submittedAt: string | null; note: string | null };
 type ClassInfo = { id: string; code: string; name: string; memberCount: number; codeExpiresAt: string | null; maxStudents: number | null };
 type StatsResponse = {
   class: ClassInfo;
@@ -51,19 +50,6 @@ type TabKey = "live" | "eleves" | "devoirs" | "annonces" | "badges" | "partage";
 
 const BACK = { href: "/enseignant", label: "Mes classes" };
 const BADGE_ICONS = ["🏅", "⭐", "🚀", "🧠", "💡", "🔥", "🎯", "🏆", "🌟", "💪"];
-
-/** Every exercise of the course, grouped by chapter, for the homework picker. */
-function useExerciseIndex() {
-  return useMemo(() => {
-    const groups = flatChapters().map(({ phase, chapter }) => ({
-      label: `${phase.shortLabel} · ${chapter.title}`,
-      exercises: chapter.exercises.map((ex) => ({ id: ex.id, title: ex.title })),
-    }));
-    const titles = new Map<string, string>();
-    for (const g of groups) for (const ex of g.exercises) titles.set(ex.id, `${ex.title} (${g.label})`);
-    return { groups, titles };
-  }, []);
-}
 
 async function send(url: string, method: string, body?: object) {
   const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
@@ -83,12 +69,9 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
     const asked = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("onglet") : null;
     return (["live", "eleves", "devoirs", "annonces", "badges", "partage"] as const).find((k) => k === asked) ?? "live";
   });
-  const [openDevoir, setOpenDevoir] = useState<string | null>(null);
-  const [soumis, setSoumis] = useState<Record<string, Soumis[]>>({});
   const [badgeIcon, setBadgeIcon] = useState("🏅");
   const [busy, setBusy] = useState(false);
   const [joinUrl, setJoinUrl] = useState("");
-  const { groups, titles } = useExerciseIndex();
 
   const load = useCallback(async () => {
     try {
@@ -116,41 +99,6 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
     // eslint-disable-next-line react-hooks/set-state-in-effect -- first load from the API
     void load();
   }, [load]);
-
-  async function handleCreateDevoir(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const fd = new FormData(form);
-    const title = String(fd.get("title") ?? "").trim();
-    const exerciseId = String(fd.get("exerciseId") ?? "");
-    const dueDate = String(fd.get("dueDate") ?? "") || null;
-    if (!title || !exerciseId) return void alertError("Donne un titre et choisis un exercice.");
-    setBusy(true);
-    const r = await send("/api/devoirs", "POST", { classId: id, exerciseId, title, dueDate });
-    setBusy(false);
-    if (!r.ok) return void alertError(r.error ?? "Impossible de créer le devoir.");
-    form.reset();
-    void toast("Devoir créé");
-    void load();
-  }
-
-  async function handleDeleteDevoir(d: Devoir) {
-    const ok = await confirmAction({ title: "Supprimer ce devoir ?", text: `« ${d.title} » disparaîtra de l'espace des élèves.`, confirm: "Supprimer", danger: true });
-    if (!ok) return;
-    const r = await send(`/api/devoirs/${d.id}`, "DELETE");
-    if (!r.ok) return void alertError(r.error ?? "Impossible de supprimer le devoir.");
-    void toast("Devoir supprimé");
-    void load();
-  }
-
-  async function toggleSoumis(devoirId: string) {
-    if (openDevoir === devoirId) return setOpenDevoir(null);
-    setOpenDevoir(devoirId);
-    const r = await fetch(`/api/devoirs/${devoirId}/soumis`);
-    if (!r.ok) return void alertError("Impossible de charger les rendus.");
-    const d = await r.json();
-    setSoumis((s) => ({ ...s, [devoirId]: d.soumis ?? [] }));
-  }
 
   async function handleCreateAnnonce(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -350,120 +298,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
             </TableCard>
           ))}
 
-        {tab === "devoirs" && (
-          <>
-            <Card className="mb-5 p-4 md:p-5">
-              <form onSubmit={handleCreateDevoir} className="grid grid-cols-1 gap-3 md:grid-cols-[1.2fr_1.6fr_0.9fr_auto] md:items-end">
-                <Field label="Titre du devoir">
-                  <input name="title" required maxLength={100} placeholder="Ex. : Boucles — à rendre lundi" className={fieldCls} style={fieldStyle} />
-                </Field>
-                <Field label="Exercice du parcours">
-                  <select name="exerciseId" required defaultValue="" className={fieldCls} style={fieldStyle}>
-                    <option value="" disabled>
-                      Choisir un exercice…
-                    </option>
-                    {groups.map((g) => (
-                      <optgroup key={g.label} label={g.label}>
-                        {g.exercises.map((ex) => (
-                          <option key={ex.id} value={ex.id}>
-                            {ex.title}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Date limite">
-                  <input name="dueDate" type="date" className={fieldCls} style={fieldStyle} />
-                </Field>
-                <Button type="submit" icon="plus" disabled={busy}>
-                  Créer
-                </Button>
-              </form>
-            </Card>
-            {devoirs.length === 0 ? (
-              <Card>
-                <EmptyState title="Aucun devoir pour l'instant" text="Choisis un exercice du parcours ci-dessus, avec une date limite si tu veux." mood="idea" />
-              </Card>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {devoirs.map((d, i) => {
-                  const late = d.dueDate ? new Date(d.dueDate) < new Date() : false;
-                  const rendus = soumis[d.id];
-                  return (
-                    <motion.div key={d.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: i * 0.04, ease }}>
-                      <Card className="overflow-hidden">
-                        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                          <div className="min-w-0 flex-1">
-                            <p className="font-semibold">{d.title}</p>
-                            <p className="truncate text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
-                              {titles.get(d.exerciseId) ?? d.exerciseId}
-                            </p>
-                          </div>
-                          <span
-                            className="flex-none rounded-full px-2.5 py-1 text-[12px] font-semibold"
-                            style={{
-                              background: !d.dueDate ? "var(--accent-soft)" : late ? "var(--error-soft)" : "var(--warn-soft)",
-                              color: !d.dueDate ? "var(--accent)" : late ? "var(--error)" : "var(--warn)",
-                            }}
-                          >
-                            {d.dueDate ? `${late ? "Échu le" : "Pour le"} ${formatDate(d.dueDate)}` : "Sans date limite"}
-                          </span>
-                          <div className="flex flex-none gap-2">
-                            <Button size="sm" variant={openDevoir === d.id ? "primary" : "ghost"} icon="check" onClick={() => void toggleSoumis(d.id)}>
-                              Rendus
-                            </Button>
-                            <Button size="sm" variant="danger" icon="trash" title={`Supprimer ${d.title}`} onClick={() => void handleDeleteDevoir(d)} />
-                          </div>
-                        </div>
-                        <AnimatePresence initial={false}>
-                          {openDevoir === d.id && (
-                            <motion.div
-                              initial={{ height: 0, opacity: 0 }}
-                              animate={{ height: "auto", opacity: 1 }}
-                              exit={{ height: 0, opacity: 0 }}
-                              transition={{ duration: 0.3, ease }}
-                              className="overflow-hidden border-t"
-                              style={{ borderColor: "var(--line)", background: "var(--bg)" }}
-                            >
-                              <div className="p-4">
-                                {!rendus ? (
-                                  <p className="text-[13px]" style={{ color: "var(--ink-faint)" }}>
-                                    Chargement…
-                                  </p>
-                                ) : (
-                                  <>
-                                    <p className="mb-2 text-[13px] font-semibold" style={{ color: "var(--ink-soft)" }}>
-                                      {rendus.length}/{stats.totalStudents} élève{stats.totalStudents > 1 ? "s ont" : " a"} rendu ce devoir
-                                    </p>
-                                    {rendus.length > 0 && (
-                                      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-                                        {rendus.map((s) => (
-                                          <li key={s.id} className="flex flex-wrap items-center gap-2 text-[13px]">
-                                            <Avatar name={s.name || s.email || "?"} size={26} />
-                                            <span className="font-semibold">{s.name || s.email || "(sans nom)"}</span>
-                                            <span style={{ color: "var(--ink-faint)" }}>
-                                              {s.status === "termine" ? `rendu le ${formatDate(s.submittedAt)}` : "en cours"}
-                                            </span>
-                                            {s.note && <span style={{ color: "var(--ink-soft)" }}>· « {s.note} »</span>}
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    )}
-                                  </>
-                                )}
-                              </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </Card>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            )}
-          </>
-        )}
+        {tab === "devoirs" && <DevoirsTab classId={id} devoirs={devoirs} reload={() => void load()} />}
 
         {tab === "annonces" && (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.2fr]">
