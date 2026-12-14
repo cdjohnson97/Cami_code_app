@@ -78,7 +78,11 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
   const [badges, setBadges] = useState<Badge[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<TabKey>("live");
+  // ?onglet=devoirs (lien du tableau de bord) ouvre directement cet onglet.
+  const [tab, setTab] = useState<TabKey>(() => {
+    const asked = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("onglet") : null;
+    return (["live", "eleves", "devoirs", "annonces", "badges", "partage"] as const).find((k) => k === asked) ?? "live";
+  });
   const [openDevoir, setOpenDevoir] = useState<string | null>(null);
   const [soumis, setSoumis] = useState<Record<string, Soumis[]>>({});
   const [badgeIcon, setBadgeIcon] = useState("🏅");
