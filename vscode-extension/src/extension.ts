@@ -364,13 +364,13 @@ async function onPaste(e: vscode.TextDocumentChangeEvent, found: FoundExercise) 
 // ---------- présence : le site affiche « En ce moment dans VS Code » ----------
 
 let lastPresence = 0;
-/** Signe de vie au serveur, au plus toutes les 2 minutes (ou tout de suite si l'exercice change). */
+/** Signe de vie au serveur, au plus une fois par minute (ou tout de suite si l'exercice change). */
 function beat(force = false) {
   if (!signedIn || !vscode.window.state.focused) return;
   const now = Date.now();
-  if (!force && now - lastPresence < 2 * 60_000) return;
+  if (!force && now - lastPresence < 60_000) return;
   lastPresence = now;
-  void api("/api/app/presence", { method: "POST", body: JSON.stringify({ exerciseId: panelExercise ?? null }) }).catch(() => undefined);
+  void api("/api/app/presence", { method: "POST", body: JSON.stringify({ exerciseId: panelExercise ?? null, fails: panelExercise ? failedThisSession[panelExercise] ?? 0 : 0 }) }).catch(() => undefined);
 }
 
 // ---------- compte et synchronisation ----------

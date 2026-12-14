@@ -33,6 +33,8 @@ export type UserDoc = {
   createdAt?: Date | null;
   /** Dernier signe de vie de l'extension VS Code (voir lib/app/presence.ts). */
   vscode?: { seenAt: Date; exerciseId: string | null };
+  /** Dernier signe de vie, site ou VS Code, pour l'onglet « En direct » de la classe (lib/classLive.ts). */
+  live?: import("@/lib/classLive").Live;
 };
 
 /** One document per user, `_id` = the user's `_id`. */

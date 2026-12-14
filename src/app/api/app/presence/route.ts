@@ -5,6 +5,7 @@ import { collections } from "@/lib/cloud/mongo";
 import { bearerToken, verifyAppToken } from "@/lib/app/token";
 import { cleanExerciseId, presenceView } from "@/lib/app/presence";
 import { rateLimit } from "@/lib/rateLimit";
+import { recordBeat } from "@/lib/cloud/live";
 
 // POST (extension VS Code, jeton d'appareil) : « je suis là, sur cet exercice ».
 // GET (site, session) : où en est l'élève dans VS Code, pour l'afficher.
@@ -18,12 +19,16 @@ export async function POST(request: Request) {
   if (!id || !ObjectId.isValid(id)) return Response.json({ error: "Non connecté" }, { status: 401 });
   if (!rateLimit(`presence:${id}`, 30, 10 * 60_000)) return Response.json({ error: "Trop d'appels" }, { status: 429 });
   let exerciseId: string | null = null;
+  let fails = 0;
   try {
-    exerciseId = cleanExerciseId((await request.json())?.exerciseId);
+    const body = await request.json();
+    exerciseId = cleanExerciseId(body?.exerciseId);
+    fails = typeof body?.fails === "number" && Number.isFinite(body.fails) ? Math.min(999, Math.max(0, body.fails)) : 0;
   } catch {
     // corps vide : un simple signe de vie
   }
   await collections().users.updateOne({ _id: new ObjectId(id) }, { $set: { vscode: { seenAt: new Date(), exerciseId } } });
+  await recordBeat(new ObjectId(id), { exerciseId, fails, via: "vscode" });
   return Response.json({ ok: true });
 }
 

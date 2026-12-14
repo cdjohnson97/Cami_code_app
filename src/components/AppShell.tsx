@@ -29,6 +29,7 @@ import { NotificationCenter } from "./NotificationCenter";
 import { ChapterTravelOverlay } from "./ChapterTravelOverlay";
 import { detectWebgl, Mascot } from "./Mascot";
 import { CloudSync } from "./CloudSync";
+import { LiveBeat } from "./LiveBeat";
 import { InstallBanner } from "./InstallBanner";
 import { UpdatePrompt } from "./UpdatePrompt";
 import { WhatsNew, useWhatsNewOpen } from "./WhatsNew";
@@ -219,6 +220,7 @@ export function AppShell() {
         <NotificationCenter />
         <ChapterTravelOverlay />
         <CloudSync />
+        <LiveBeat />
         {!story && <InstallBanner />}
         <UpdatePrompt />
         {!story && !splash && <WhatsNew />}
