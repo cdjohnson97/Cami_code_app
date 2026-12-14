@@ -1174,6 +1174,23 @@ concrets, formules, courbes animées et code à écrire. Design : `docs/superpow
 PR, y est testée (en local pour l'instant), puis `dev` → `main` par PR. Le serveur de dev (Cloud Run) et sa base
 `cami_dev` sont **à faire plus tard** : voir « Branches et préproduction » dans `DEPLOY.md`.
 
+## La classe en direct (2026-12-14)
+
+Première des quatre parties du programme classes (suivent : code d'un élève en direct + commentaire, devoirs riches,
+défi de la semaine). Design : `docs/superpowers/specs/2026-12-14-classe-en-direct-design.md`.
+- **Onglet « En direct »**, premier et ouvert par défaut, dans `/enseignant/classes/[id]` (`components/staff/LiveBoard.tsx`) :
+  une carte par élève, rafraîchie toutes les 10 s (page visible). Bloqué·e (orange, en haut) = actif, exercice pas
+  réussi, et plus de 10 min dessus **ou** plus de 5 essais ratés ; actif = signe de vie de moins de 2 min. Règles pures et
+  testées dans `lib/classLive.ts` (`tests/unit/classLive.test.ts`).
+- **Signe de vie** : `LiveBeat` (monté par `AppShell`) → `POST /api/presence` toutes les 30 s si connecté, page visible et
+  action dans les 2 dernières minutes (exercice = `lastPlace`, essais = `failedAttempts`). L'extension VS Code : son signe
+  de vie existant (`POST /api/app/presence`, au plus une fois par minute) envoie aussi `fails`. Les deux écrivent
+  `users.live` via `recordBeat` (`lib/cloud/live.ts`), **seulement si l'élève a une classe** ; `since` est gardé tant
+  que l'exercice ne change pas.
+- `GET /api/classes/[id]/live` : propriétaire ou admin (rôle relu en base).
+- Vérifié : Playwright avec l'API **simulée** (ordre des cartes, états, VS Code, ordinateur et 390 px, zéro erreur).
+  **Pas** exécuté contre une base : les écritures `users.live` n'ont pas tourné sur MongoDB.
+
 ## Commandes utiles
 
 ```bash
