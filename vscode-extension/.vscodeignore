@@ -1,0 +1,9 @@
+src/**
+node_modules/**
+test/**
+tsconfig.json
+build.mjs
+.gitignore
+**/*.map
+dist-test/**
+run-tests.sh

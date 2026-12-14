@@ -95,6 +95,9 @@ export type ClassBadgeDoc = {
   createdAt: Date;
 };
 
+/** Code à usage unique (2 min) qui ramène un jeton d'appareil vers VS Code. `_id` = le code. */
+export type AppCodeDoc = { _id: string; userId: ObjectId; expiresAt: Date };
+
 export function collections() {
   const db = getMongoClient().db(MONGODB_DB);
   return {
@@ -106,5 +109,6 @@ export function collections() {
     devoirsSoumis: db.collection<DevoirSoumisDoc>("devoirs_soumis"),
     annonces: db.collection<AnnonceDoc>("annonces"),
     classBadges: db.collection<ClassBadgeDoc>("class_badges"),
+    appCodes: db.collection<AppCodeDoc>("app_codes"),
   };
 }

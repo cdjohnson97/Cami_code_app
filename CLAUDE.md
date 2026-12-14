@@ -686,6 +686,34 @@ valeurs** (`y: [0, -18, 0]`) lève une erreur qui **bloque toutes les animations
 page ; donner une transition `tween` à cette valeur. Design :
 `docs/superpowers/specs/2026-12-09-histoire-de-kya-design.md`.
 
+## Extension VS Code (2026-12-14)
+
+Dossier `vscode-extension/` (projet npm à part : esbuild, `@types/vscode`, `@vscode/vsce`, TypeScript). L'extension
+reprend **le cours, le moteur et les correcteurs du site** sans les recopier : esbuild les assemble depuis `../src`
+(alias `@`). Le `tsconfig.json` racine et le `.dockerignore` excluent ce dossier ; ESLint ignore `dist*/`.
+- `src/core.ts` (pur, testé par `tests/unit/vscodeCore.test.ts`) : arbre du parcours (verrous du site), verdict,
+  progression locale, fusion avec le compte (comme `mergeProgress` : réussite d'un côté = réussie, date la plus ancienne).
+- `src/extension.ts` : arbre « Parcours », fichiers d'exercice `<chapitre>/<exercice>.algo|.py` dans le stockage de
+  l'extension, Exécuter / Vérifier (Ctrl+Entrée, Ctrl+Maj+Entrée), erreurs en direct (`diagnose`), suggestions
+  (`getCompletions` → snippets VS Code), collages (5 / 24 h, `pasteTimes` partagé avec le site : un collage = texte
+  inséré identique au presse-papiers ; refusé → `undo`), connexion et synchro. Langage `kyacode-pseudo` (`.algo`) :
+  grammaire TextMate + `language-configuration.json`. `src/panel.ts` : panneau de Kya (webview, CSP avec nonce).
+- **Piège** : `context.globalStorageUri` est en `vscode-userdata:` ; les documents ouverts sont en `file:`. Le dossier
+  des exercices est donc reconstruit avec `Uri.file(...fsPath)`, sinon l'extension ne reconnaît pas ses fichiers.
+- **Connexion** : « Se connecter » ouvre `/app-connexion?retour=vscode://kyacode.kyacode/auth` dans le navigateur ;
+  la page (connexion habituelle d'abord) crée un **code à usage unique de 2 min** (collection `app_codes`,
+  `lib/app/codes.ts`) et renvoie vers VS Code ; l'extension l'échange (`POST /api/app/jeton`, limité par IP) contre un
+  **jeton d'appareil de 90 jours** (`lib/app/token.ts` : JWE avec `AUTH_SECRET`, autre sel que le cookie, `kind: "app"`),
+  rangé dans le coffre de VS Code (`secrets`). `/api/me` accepte la session **ou** ce jeton (`userIdFromRequest`,
+  `lib/app/requestUser.ts`). Retours permis : `vscode://`, `vscode-insiders://kyacode.kyacode/auth`, `kyacode://auth`
+  (`safeAppReturn`). Les applis PC / Android réutiliseront ce mécanisme. Pas de révocation d'un jeton avant 90 jours.
+- Tests : `vscode-extension/run-tests.sh` lance `test/suite.ts` **dans** une copie isolée de VS Code (profil à part,
+  `--extensionTestsPath`) : 7 vérifications (ouverture, erreur en direct, suggestions, Vérifier refuse/valide, code
+  gardé, autres `.py` non touchés). `tests/unit/appToken.test.ts` pour le jeton. **Pas testé** : l'aller-retour complet
+  de connexion (il écrirait dans Atlas) et le panneau à l'œil (le clic en arrière-plan dans VS Code ne marche pas).
+- Paquet : `npm run package` → `kyacode-<version>.vsix` (publieur `kyacode`, pas encore sur le Marketplace : il faut un
+  compte éditeur Microsoft à l'utilisateur).
+
 ## Éditeur CodeMirror 6 (2026-12-14)
 
 `CodeEditor.tsx` est maintenant un **CodeMirror 6** (paquets `@codemirror/*` + `@lezer/highlight`, embarqués : pas de
