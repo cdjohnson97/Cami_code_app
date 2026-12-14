@@ -102,6 +102,19 @@ export type ClassBadgeDoc = {
 /** Code à usage unique (2 min) qui ramène un jeton d'appareil vers VS Code. `_id` = le code. */
 export type AppCodeDoc = { _id: string; userId: ObjectId; expiresAt: Date };
 
+/** Un commentaire de l'enseignant·e sur une ligne du code d'un élève (lib/liveNotes.ts). */
+export type LiveNoteDoc = {
+  _id: ObjectId;
+  classId: ObjectId;
+  studentId: ObjectId;
+  teacherId: ObjectId;
+  exerciseId: string;
+  line: number;
+  text: string;
+  createdAt: Date;
+  readAt: Date | null;
+};
+
 export function collections() {
   const db = getMongoClient().db(MONGODB_DB);
   return {
@@ -114,5 +127,6 @@ export function collections() {
     annonces: db.collection<AnnonceDoc>("annonces"),
     classBadges: db.collection<ClassBadgeDoc>("class_badges"),
     appCodes: db.collection<AppCodeDoc>("app_codes"),
+    liveNotes: db.collection<LiveNoteDoc>("live_notes"),
   };
 }

@@ -5,7 +5,7 @@ import { collections } from "@/lib/cloud/mongo";
 import { bearerToken, verifyAppToken } from "@/lib/app/token";
 import { cleanExerciseId, presenceView } from "@/lib/app/presence";
 import { rateLimit } from "@/lib/rateLimit";
-import { recordBeat } from "@/lib/cloud/live";
+import { notesFor, recordBeat } from "@/lib/cloud/live";
 
 // POST (extension VS Code, jeton d'appareil) : « je suis là, sur cet exercice ».
 // GET (site, session) : où en est l'élève dans VS Code, pour l'afficher.
@@ -28,8 +28,8 @@ export async function POST(request: Request) {
     // corps vide : un simple signe de vie
   }
   await collections().users.updateOne({ _id: new ObjectId(id) }, { $set: { vscode: { seenAt: new Date(), exerciseId } } });
-  await recordBeat(new ObjectId(id), { exerciseId, fails, via: "vscode" });
-  return Response.json({ ok: true });
+  const inClass = await recordBeat(new ObjectId(id), { exerciseId, fails, via: "vscode" });
+  return Response.json({ ok: true, notes: inClass ? await notesFor(new ObjectId(id)) : [] });
 }
 
 export async function GET() {

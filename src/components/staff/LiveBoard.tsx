@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { LiveCard, LiveState } from "@/lib/classLive";
 import { Avatar, Card, EmptyState, spring } from "./kit";
+import { StudentLivePanel } from "./StudentLivePanel";
 
 // L'onglet « En direct » d'une classe : une carte par élève, les bloqué·e·s en haut, rafraîchi toutes les
 // 10 s tant que l'onglet est affiché et la page visible. Voir lib/classLive.ts pour les règles.
@@ -25,7 +26,7 @@ function duration(ms: number): string {
   return h < 24 ? `${h} h ${String(min % 60).padStart(2, "0")}` : `${Math.floor(h / 24)} j`;
 }
 
-function StudentCard({ c, now }: { c: LiveCard; now: number }) {
+function StudentCard({ c, now, onOpen }: { c: LiveCard; now: number; onOpen: () => void }) {
   const look = LOOK[c.state];
   const on = c.state === "stuck" || c.state === "active";
   return (
@@ -35,7 +36,12 @@ function StudentCard({ c, now }: { c: LiveCard; now: number }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
       transition={spring}
-      className="list-none rounded-(--radius) border p-4"
+      className="list-none cursor-pointer rounded-(--radius) border p-4 transition-transform hover:-translate-y-0.5"
+      role="button"
+      tabIndex={0}
+      aria-label={`Voir le code de ${c.name}`}
+      onClick={onOpen}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen())}
       style={{
         background: "var(--paper)",
         borderColor: c.state === "stuck" ? look.color : "var(--line)",
@@ -88,6 +94,7 @@ export function LiveBoard({ classId }: { classId: string }) {
   const [at, setAt] = useState<{ server: number; local: number } | null>(null);
   const [tick, setTick] = useState(() => Date.now());
   const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
     let stop = false;
@@ -145,14 +152,16 @@ export function LiveBoard({ classId }: { classId: string }) {
       <ul className="m-0 grid grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
         <AnimatePresence initial={false}>
           {cards.map((c) => (
-            <StudentCard key={c.id} c={c} now={now} />
+            <StudentCard key={c.id} c={c} now={now} onOpen={() => setOpen(c.id)} />
           ))}
         </AnimatePresence>
       </ul>
       <p className="m-0 text-[12.5px]" style={{ color: "var(--ink-soft)" }}>
         Bloqué·e ? = sur le même exercice depuis plus de 10 minutes, ou plus de 5 essais ratés, sans l’avoir réussi.
         Un·e élève est actif·ve s’il ou elle a agi sur KyaCode (site ou VS Code) dans les 2 dernières minutes.
+        Clique sur un·e élève pour voir son code en direct et lui laisser un commentaire.
       </p>
+      <AnimatePresence>{open && <StudentLivePanel key={open} classId={classId} studentId={open} onClose={() => setOpen(null)} />}</AnimatePresence>
     </div>
   );
 }

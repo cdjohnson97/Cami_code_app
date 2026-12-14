@@ -4,10 +4,12 @@ import { useEffect } from "react";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { useAppStore } from "@/store/useAppStore";
 import { useAuthStore } from "@/store/useAuthStore";
+import { receiveNotes } from "@/lib/teacherNotes";
+import type { TeacherNote } from "@/lib/liveNotes";
 
 // Signe de vie pour l'onglet « En direct » de la classe : toutes les 30 s, si un compte est connecté, la
 // page visible et qu'il y a eu une action (clavier, souris, toucher) dans les 2 dernières minutes. Le
-// serveur n'écrit rien si l'élève n'a pas de classe.
+// serveur n'écrit rien si l'élève n'a pas de classe. La réponse rapporte les commentaires du prof.
 
 const EVERY_MS = 30_000;
 const IDLE_MS = 120_000;
@@ -28,7 +30,10 @@ export function LiveBeat() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ exerciseId, fails: exerciseId ? s.failedAttempts[exerciseId] ?? 0 : 0 }),
         keepalive: true,
-      }).catch(() => undefined);
+      })
+        .then((r) => (r.ok ? (r.json() as Promise<{ notes?: TeacherNote[] }>) : null))
+        .then((d) => d?.notes && receiveNotes(d.notes))
+        .catch(() => undefined);
     };
     const onAction = () => {
       const wasIdle = Date.now() - lastAction > IDLE_MS || Date.now() - lastSent > EVERY_MS;
