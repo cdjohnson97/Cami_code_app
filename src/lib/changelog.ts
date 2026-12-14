@@ -8,6 +8,16 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.9.0",
+    date: "2026-12-14",
+    title: "Un vrai éditeur de code",
+    items: [
+      { emoji: "⌨️", text: "Nouvel éditeur : Ctrl+F pour chercher et remplacer, Ctrl+D pour modifier plusieurs mots d’un coup, et Ctrl+Z qui marche à tous les coups." },
+      { emoji: "▾", text: "Replie une boucle ou une fonction d’un clic dans la marge, pour y voir plus clair." },
+      { emoji: "📱", text: "Sur téléphone, la sélection et le défilement du code sont plus agréables au doigt." },
+    ],
+  },
+  {
     version: "1.8.0",
     date: "2026-12-13",
     title: "Bienvenue, et à bientôt !",

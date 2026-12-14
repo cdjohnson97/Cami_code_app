@@ -686,6 +686,26 @@ valeurs** (`y: [0, -18, 0]`) lève une erreur qui **bloque toutes les animations
 page ; donner une transition `tween` à cette valeur. Design :
 `docs/superpowers/specs/2026-12-09-histoire-de-kya-design.md`.
 
+## Éditeur CodeMirror 6 (2026-12-14)
+
+`CodeEditor.tsx` est maintenant un **CodeMirror 6** (paquets `@codemirror/*` + `@lezer/highlight`, embarqués : pas de
+CDN, hors-ligne OK). Mêmes props qu'avant (`value`, `onChange`, `lang`, `onPasteCode`, `prelude`, `tall`) : exercices,
+bac à sable et atelier n'ont pas changé. Ce qui est gardé : barre de symboles, « Ligne · Col », message d'erreur
+cliquable, `data-code-editor` (Mishka), limite de collages (`domEventHandlers.paste`), pas de ligatures.
+- Langage : `lib/editor/kyaLanguage.ts` (`StreamLanguage`, même découpage que `highlight.ts`, couleurs `--editor-*`) et
+  repli des blocs par indentation (`blockFolding`, ouvreurs de `opensBlock`). Test : `tests/unit/kyaLanguage.test.ts`.
+- Suggestions : `getCompletions` sert de source unique (`override`, `filter: false`) ; `applyCompletion` applique le bloc.
+- Erreurs : `linter` (450 ms) appelle `diagnose` et remplit aussi le message sous l'éditeur ; rien avant la 1re frappe.
+- Touches : Entrée, Tab/Maj+Tab, Retour arrière, Ctrl+/ et paires automatiques passent par `editorKeys.ts`
+  (`applyEdit` ne remplace que la partie changée) — **un seul curseur** ; avec plusieurs curseurs, CodeMirror gère.
+  En plus : Ctrl+F (recherche, panneau en bas), Ctrl+D, Alt+glisser, repli (marge).
+- L'éditeur est recréé si `lang`, `prelude` ou `tall` change ; un `value` changé de l'extérieur remplace le texte
+  sans compter comme une frappe (pas d'`onChange`, pas d'erreur affichée).
+- Piège de test : taper plusieurs caractères d'un coup (`insertText`) ne passe pas par les paires automatiques ;
+  tester touche par touche. Et cliquer dans `.cm-content` avant de taper (le focus n'y est pas par défaut).
+- Les sections ci-dessous décrivent l'ancien textarea : leurs règles de comportement (vocabulaire, graphies, blocs,
+  erreurs) restent vraies, les détails de DOM (`execCommand`, `<pre>` superposé, hauteur du textarea) ne le sont plus.
+
 ## Éditeur de code — suggestions et erreurs en direct
 
 Ajoutés le 2026-10-15 à la demande de l'utilisateur ; l'ancienne version (fichier HTML) n'était

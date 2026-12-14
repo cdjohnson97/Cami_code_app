@@ -1,46 +1,40 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { highlightCode } from "@/lib/highlight";
+// L'éditeur de code des exercices, du bac à sable et de l'atelier, sur CodeMirror 6 (2026-12-14).
+// Ce que l'élève connaissait reste : barre de symboles (téléphone), « Ligne · Col », message d'erreur
+// cliquable, suggestions et blocs du cours (`completions.ts`), erreurs en direct (`diagnostics.ts`),
+// Entrée / Tab / Retour arrière / Ctrl+/ intelligents (`editorKeys.ts`), limite de collages.
+// CodeMirror ajoute : historique d'annulation fiable, Ctrl+F (chercher / remplacer), plusieurs
+// curseurs (Ctrl+D, Alt+clic), repli des blocs, sélection et défilement propres au doigt.
+import { useEffect, useRef, useState } from "react";
+import { EditorSelection, EditorState, type Extension } from "@codemirror/state";
 import {
-  applyCompletion,
-  getCompletions,
-  isIdentChar,
-  type Completion,
-  type CompletionKind,
-  type CompletionResult,
-} from "@/lib/completions";
+  EditorView,
+  keymap,
+  lineNumbers,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  drawSelection,
+  rectangularSelection,
+  crosshairCursor,
+  highlightSpecialChars,
+} from "@codemirror/view";
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { HighlightStyle, syntaxHighlighting, bracketMatching, codeFolding, foldGutter, foldKeymap, indentUnit } from "@codemirror/language";
+import { autocompletion, acceptCompletion, completionStatus, type Completion as CmCompletion, type CompletionContext } from "@codemirror/autocomplete";
+import { linter, type Diagnostic as CmDiagnostic } from "@codemirror/lint";
+import { search, searchKeymap, highlightSelectionMatches } from "@codemirror/search";
+import { tags } from "@lezer/highlight";
+import { applyCompletion, getCompletions, type CompletionKind } from "@/lib/completions";
 import { diagnose, type Diagnostic } from "@/lib/diagnostics";
-import { autoPair, caretPosition, indentSelection, smartBackspace, smartEnter, toggleComment, type Edit } from "@/lib/editorKeys";
+import { autoPair, indentSelection, smartBackspace, smartEnter, toggleComment, type Edit } from "@/lib/editorKeys";
+import { blockFolding, kyaLanguage } from "@/lib/editor/kyaLanguage";
 
-// Must match the textarea/pre padding classes below (px-4 / py-3.5).
-const PAD_X = 16;
-const PAD_Y = 14;
-const POPUP_WIDTH = 300;
-const POPUP_MAX_HEIGHT = 236;
-// Pause after the last keystroke before re-checking the code for errors.
+// Pause après la dernière frappe avant de revérifier le code.
 const DIAGNOSE_DELAY_MS = 450;
 
-type Popup = CompletionResult & {
-  selected: number;
-  manual: boolean;
-  left: number;
-  /** Viewport y of the caret line's top / bottom edge — the list opens below, or above if no room. */
-  lineTop: number;
-  lineBottom: number;
-};
-
-const KIND_BADGE: Record<CompletionKind, { glyph: string; color: string; name: string }> = {
-  variable: { glyph: "x", color: "var(--editor-num)", name: "variable" },
-  function: { glyph: "ƒ", color: "var(--editor-fn)", name: "fonction" },
-  snippet: { glyph: "{}", color: "var(--editor-str)", name: "bloc" },
-  keyword: { glyph: "k", color: "var(--editor-kw)", name: "mot-clé" },
-  method: { glyph: "m", color: "var(--editor-fn)", name: "méthode" },
-};
-
-// Symbol bar: the characters beginners hunt for on a phone keyboard (or an AZERTY one). Openers
-// insert their closing pair with the caret inside, or wrap the selection.
+// Barre de symboles : les caractères qu'un débutant cherche sur un clavier de téléphone (ou AZERTY).
+// Les ouvrants insèrent leur fermant avec le curseur au milieu, ou entourent la sélection.
 type SymbolKey = { insert: string; label?: string; name: string };
 const PAIRS: Record<string, string> = { "(": ")", "[": "]", "{": "}", '"': '"', "'": "'" };
 const INDENT_KEY: SymbolKey = { insert: "    ", label: "⇥", name: "Indenter (4 espaces)" };
@@ -66,26 +60,127 @@ const SYMBOLS: Record<string, SymbolKey[]> = {
   ],
 };
 
-let measureCanvas: HTMLCanvasElement | null = null;
+// Petite pastille devant chaque suggestion (même code couleur qu'avant).
+const KIND_TYPE: Record<CompletionKind, string> = {
+  variable: "variable",
+  function: "function",
+  snippet: "kya-snippet",
+  keyword: "keyword",
+  method: "method",
+};
 
-/** Viewport coordinates of character offset `pos` in the textarea (monospace, no wrapping). */
-function caretCoords(ta: HTMLTextAreaElement, pos: number) {
-  const style = getComputedStyle(ta);
-  const lineHeight = parseFloat(style.lineHeight);
-  measureCanvas ??= document.createElement("canvas");
-  const ctx = measureCanvas.getContext("2d")!;
-  ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  const charWidth = ctx.measureText("M").width;
+const highlightStyle = HighlightStyle.define([
+  { tag: tags.keyword, color: "var(--editor-kw)", fontWeight: "600" },
+  { tag: tags.string, color: "var(--editor-str)" },
+  { tag: tags.number, color: "var(--editor-num)" },
+  { tag: tags.comment, color: "var(--editor-com)", fontStyle: "italic" },
+  { tag: tags.function(tags.variableName), color: "var(--editor-fn)" },
+]);
 
-  const before = ta.value.slice(0, pos);
-  const lineIndex = before.split("\n").length - 1;
-  const col = pos - (before.lastIndexOf("\n") + 1);
-  const rect = ta.getBoundingClientRect();
-  const lineTop = rect.top + PAD_Y + lineIndex * lineHeight;
-  return {
-    left: rect.left + PAD_X + col * charWidth - ta.scrollLeft,
-    lineTop,
-    lineBottom: lineTop + lineHeight,
+function editorTheme(tall: boolean): Extension {
+  const size = tall ? "14.5px" : "13.5px";
+  return EditorView.theme(
+    {
+      "&": {
+        color: "var(--editor-ink)",
+        backgroundColor: "transparent",
+        fontSize: size,
+        minHeight: tall ? "300px" : "100px",
+        maxHeight: tall ? "72vh" : "60vh",
+      },
+      "&.cm-focused": { outline: "none" },
+      ".cm-scroller": {
+        fontFamily: "var(--font-mono), ui-monospace, monospace",
+        lineHeight: "1.65",
+        overscrollBehavior: "contain",
+        scrollbarWidth: "thin",
+        scrollbarColor: "var(--editor-ink-soft) transparent",
+      },
+      // Pas de ligatures : JetBrains Mono dessinerait « != » comme « ≠ ».
+      ".cm-content": { padding: "14px 0", caretColor: "var(--editor-ink)", fontVariantLigatures: "none" },
+      ".cm-line": { padding: "0 16px 0 6px" },
+      ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--editor-ink)", borderLeftWidth: "2px" },
+      "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection": {
+        backgroundColor: "color-mix(in srgb, var(--editor-kw) 28%, transparent) !important",
+      },
+      ".cm-activeLine": { backgroundColor: "rgba(236, 232, 245, 0.055)" },
+      ".cm-gutters": { backgroundColor: "transparent", color: "var(--editor-ink-soft)", border: "none" },
+      ".cm-lineNumbers .cm-gutterElement": { padding: "0 4px 0 14px", minWidth: "34px" },
+      ".cm-activeLineGutter": { backgroundColor: "transparent", color: "var(--editor-ink)", fontWeight: "600" },
+      ".cm-foldGutter .cm-gutterElement": { padding: "0 4px", cursor: "pointer", opacity: "0.7" },
+      ".cm-foldPlaceholder": { backgroundColor: "rgba(236, 232, 245, 0.10)", border: "none", color: "var(--editor-ink-soft)", padding: "0 6px" },
+      ".cm-matchingBracket": { backgroundColor: "rgba(236, 232, 245, 0.14)", outline: "1px solid rgba(236, 232, 245, 0.25)" },
+      ".cm-selectionMatch": { backgroundColor: "rgba(236, 232, 245, 0.08)" },
+      // Erreur en direct : vague rouge sous la ligne fautive.
+      ".cm-lintRange-error": {
+        backgroundImage: "none",
+        textDecoration: "underline wavy var(--editor-err)",
+        textDecorationSkipInk: "none",
+        textUnderlineOffset: "4px",
+      },
+      // Bulles (suggestions, erreur au survol) et panneau de recherche, aux couleurs de l'éditeur.
+      ".cm-tooltip": {
+        backgroundColor: "var(--editor-bg)",
+        color: "var(--editor-ink)",
+        border: "1px solid var(--editor-line)",
+        borderRadius: "8px",
+        boxShadow: "0 10px 30px rgba(0,0,0,0.35)",
+        overflow: "hidden",
+      },
+      ".cm-tooltip-autocomplete > ul": { fontFamily: "var(--font-mono), ui-monospace, monospace", fontSize: "13px", maxHeight: "236px" },
+      ".cm-tooltip-autocomplete > ul > li": { padding: "3px 8px !important", lineHeight: "1.5" },
+      ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "rgba(236, 232, 245, 0.12)", color: "var(--editor-ink)" },
+      ".cm-completionDetail": { color: "var(--editor-ink-soft)", fontStyle: "normal", fontFamily: "var(--font-body, system-ui)", fontSize: "11.5px", marginLeft: "10px" },
+      ".cm-completionMatchedText": { textDecoration: "none", color: "var(--editor-kw)", fontWeight: "700" },
+      ".cm-completionIcon": { width: "22px", padding: "0", marginRight: "8px", textAlign: "center", fontSize: "11px", fontWeight: "700", borderRadius: "4px", opacity: "0.9" },
+      ".cm-completionIcon-variable": { color: "var(--editor-num)", border: "1px solid var(--editor-num)" },
+      ".cm-completionIcon-variable:after": { content: "'x'" },
+      ".cm-completionIcon-function": { color: "var(--editor-fn)", border: "1px solid var(--editor-fn)" },
+      ".cm-completionIcon-function:after": { content: "'ƒ'" },
+      ".cm-completionIcon-method": { color: "var(--editor-fn)", border: "1px solid var(--editor-fn)" },
+      ".cm-completionIcon-method:after": { content: "'m'" },
+      ".cm-completionIcon-keyword": { color: "var(--editor-kw)", border: "1px solid var(--editor-kw)" },
+      ".cm-completionIcon-keyword:after": { content: "'k'" },
+      ".cm-completionIcon-kya-snippet": { color: "var(--editor-str)", border: "1px solid var(--editor-str)" },
+      ".cm-completionIcon-kya-snippet:after": { content: "'{}'" },
+      ".cm-diagnostic-error": { borderLeft: "3px solid var(--editor-err)", color: "var(--editor-ink)", fontFamily: "var(--font-mono), monospace", fontSize: "12.5px" },
+      ".cm-panels": { backgroundColor: "var(--editor-bg)", color: "var(--editor-ink)", borderColor: "var(--editor-line)" },
+      ".cm-panels-bottom": { borderTop: "1px solid var(--editor-line)" },
+      ".cm-search": { fontSize: "13px", padding: "6px 10px" },
+      ".cm-search input, .cm-search button": { fontSize: "13px" },
+      ".cm-textfield": { backgroundColor: "rgba(236, 232, 245, 0.06)", color: "var(--editor-ink)", border: "1px solid var(--editor-line)", borderRadius: "6px", padding: "3px 6px" },
+      ".cm-button": { backgroundImage: "none", backgroundColor: "rgba(236, 232, 245, 0.08)", color: "var(--editor-ink)", border: "1px solid var(--editor-line)", borderRadius: "6px" },
+      ".cm-searchMatch": { backgroundColor: "color-mix(in srgb, var(--editor-num) 30%, transparent)" },
+      ".cm-searchMatch-selected": { backgroundColor: "color-mix(in srgb, var(--editor-num) 55%, transparent)" },
+    },
+    { dark: true }
+  );
+}
+
+/** Applique une modification calculée sur tout le texte, en ne remplaçant que la partie qui change
+ *  (une seule entrée dans l'historique d'annulation, curseurs et repli préservés ailleurs). */
+function applyEdit(view: EditorView, edit: Edit, userEvent = "input") {
+  const old = view.state.doc.toString();
+  const next = edit.value;
+  let a = 0;
+  while (a < old.length && a < next.length && old[a] === next[a]) a++;
+  let b = 0;
+  while (b < old.length - a && b < next.length - a && old[old.length - 1 - b] === next[next.length - 1 - b]) b++;
+  view.dispatch({
+    changes: next === old ? undefined : { from: a, to: old.length - b, insert: next.slice(a, next.length - b) },
+    selection: { anchor: edit.start, head: edit.end },
+    scrollIntoView: true,
+    userEvent,
+  });
+  return true;
+}
+
+/** Les touches « intelligentes » du cours, seulement avec un seul curseur (sinon, CodeMirror gère). */
+function withMainSelection(run: (view: EditorView, doc: string, from: number, to: number) => boolean) {
+  return (view: EditorView) => {
+    if (view.state.selection.ranges.length > 1) return false;
+    const { from, to } = view.state.selection.main;
+    return run(view, view.state.doc.toString(), from, to);
   };
 }
 
@@ -107,368 +202,228 @@ export function CodeEditor({
   /** A bigger editor (the workshop): more room, a larger font. */
   tall?: boolean;
 }) {
-  const taRef = useRef<HTMLTextAreaElement>(null);
-  const preRef = useRef<HTMLPreElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-  const listId = useId();
-  const lineCount = value.split("\n").length;
-
-  const [popup, setPopup] = useState<Popup | null>(null);
-  // Caret, for the current-line highlight and the "Ligne · Col" readout.
-  const [caret, setCaret] = useState(0);
-  const caretPos = caretPosition(value, Math.min(caret, value.length));
-  // Errors only show up once the learner has typed something — a pristine starter that doesn't
-  // run yet (blanks to fill in) shouldn't greet them in red.
-  const [touched, setTouched] = useState(false);
-  const [diagnostic, setDiagnostic] = useState<Diagnostic | null>(null);
-
-  // Lines don't wrap (see the `wrap="off"` textarea below), so a line long enough to overflow
-  // horizontally makes the textarea scroll sideways on its own — natively, a textarea always
-  // owns its own horizontal scroll regardless of CSS. The highlighted <pre> underneath needs its
-  // scrollLeft mirrored to match, and re-synced after every re-render (re-highlighting resets
-  // the <pre>'s own scrollLeft to 0, same as it would for scrollTop). Vertical scroll doesn't
-  // need this: the textarea's `rows` is kept equal to the line count so it's always exactly as
-  // tall as its content and never scrolls vertically on its own in the first place.
-  // …except that `rows` doesn't count the horizontal scrollbar: once a line overflows, the
-  // scrollbar ate the last line's room and the textarea scrolled vertically after all — the caret
-  // then blinked a line off the highlighted text. So its height is set to content + scrollbar, and
-  // scrollTop is mirrored too, just in case.
-  function syncScrollX() {
-    const ta = taRef.current;
-    const pre = preRef.current;
-    if (!ta || !pre) return;
-    pre.scrollLeft = ta.scrollLeft;
-    pre.scrollTop = ta.scrollTop;
-  }
-  useLayoutEffect(() => {
-    const ta = taRef.current;
-    if (ta) {
-      ta.style.height = "auto";
-      const bar = ta.offsetHeight - ta.clientHeight; // horizontal scrollbar (0 if none)
-      ta.style.height = `${ta.scrollHeight + bar}px`;
-      ta.scrollTop = 0;
-    }
-    syncScrollX();
-  });
-
-  // ---- Live errors ----
+  const hostRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<EditorView | null>(null);
+  // Les rappels changent à chaque rendu : l'éditeur, créé une fois, les lit ici.
+  const onChangeRef = useRef(onChange);
+  const onPasteRef = useRef(onPasteCode);
   useEffect(() => {
-    if (!touched) return;
-    const timer = setTimeout(() => setDiagnostic(diagnose(value, lang, prelude)), DIAGNOSE_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [value, lang, touched, prelude]);
-
+    onChangeRef.current = onChange;
+    onPasteRef.current = onPasteCode;
+  });
+  // Les erreurs n'apparaissent qu'une fois que l'élève a tapé : un énoncé de départ à trous ne doit
+  // pas l'accueillir en rouge.
+  const touchedRef = useRef(false);
+  const [caret, setCaret] = useState({ line: 1, col: 1 });
+  const [diagnostic, setDiagnostic] = useState<Diagnostic | null>(null);
   const errorLine = diagnostic?.line ?? null;
 
-  const highlighted = useMemo(() => {
-    const lines = highlightCode(value, lang).split("\n");
-    const i = errorLine ? errorLine - 1 : -1;
-    if (i >= 0 && i < lines.length) {
-      // Squiggle the line's content, not its indentation. highlightCode emits one line per "\n"
-      // with tags never spanning lines, so wrapping a single line's HTML is safe.
-      const [, indent, rest] = lines[i].match(/^([ \t]*)([\s\S]*)$/)!;
-      if (rest.trim()) lines[i] = `${indent}<span class="diag-squiggle">${rest}</span>`;
-    }
-    return lines.join("\n");
-  }, [value, lang, errorLine]);
+  // ---- Création de l'éditeur (refaite si le langage, le prélude ou la taille change) ----
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
 
-  // ---- Suggestions ----
-  function openPopup(code: string, cursor: number, manual: boolean) {
-    const ta = taRef.current;
-    const result = ta ? getCompletions(code, cursor, lang, manual) : null;
-    if (!ta || !result) {
-      setPopup(null);
-      return;
-    }
-    const coords = caretCoords(ta, result.from);
-    setPopup({ ...result, ...coords, selected: 0, manual });
-  }
+    const completionSource = (ctx: CompletionContext) => {
+      const code = ctx.state.doc.toString();
+      const res = getCompletions(code, ctx.pos, lang, ctx.explicit);
+      if (!res) return null;
+      return {
+        from: res.from,
+        to: res.to,
+        filter: false,
+        options: res.items.map(
+          (item): CmCompletion => ({
+            label: item.label,
+            detail: item.detail,
+            type: KIND_TYPE[item.kind],
+            apply: (view, _c, from, to) => {
+              const next = applyCompletion(view.state.doc.toString(), { from, to, items: [] }, item);
+              applyEdit(view, { value: next.code, start: next.cursor, end: next.cursor }, "input.complete");
+            },
+          })
+        ),
+      };
+    };
 
-  function accept(item: Completion) {
-    if (!popup) return;
-    const next = applyCompletion(value, popup, item);
-    setPopup(null);
-    setTouched(true);
-    onChange(next.code);
-    const ta = taRef.current;
-    requestAnimationFrame(() => {
-      if (ta) ta.selectionStart = ta.selectionEnd = next.cursor;
+    const lintSource = (view: EditorView): CmDiagnostic[] => {
+      if (!touchedRef.current) return [];
+      const d = diagnose(view.state.doc.toString(), lang, prelude);
+      setDiagnostic(d);
+      if (!d?.line || d.line > view.state.doc.lines) return [];
+      const line = view.state.doc.line(d.line);
+      const indent = line.text.match(/^[ \t]*/)![0].length;
+      const from = Math.min(line.from + indent, line.to);
+      return [{ from, to: Math.max(line.to, from), severity: "error", message: d.message }];
+    };
+
+    const view = new EditorView({
+      parent: host,
+      state: EditorState.create({
+        doc: value,
+        extensions: [
+          lineNumbers(),
+          foldGutter({ openText: "▾", closedText: "▸" }),
+          highlightActiveLineGutter(),
+          highlightSpecialChars(),
+          history(),
+          codeFolding(),
+          drawSelection(),
+          EditorState.allowMultipleSelections.of(true),
+          rectangularSelection(),
+          crosshairCursor(),
+          highlightActiveLine(),
+          highlightSelectionMatches(),
+          bracketMatching(),
+          indentUnit.of("    "),
+          EditorState.tabSize.of(4),
+          kyaLanguage(lang),
+          blockFolding(lang),
+          syntaxHighlighting(highlightStyle),
+          autocompletion({ override: [completionSource], icons: true, closeOnBlur: true, maxRenderedOptions: 12 }),
+          linter(lintSource, { delay: DIAGNOSE_DELAY_MS }),
+          search({ top: false }),
+          keymap.of([
+            { key: "Tab", run: (v) => completionStatus(v.state) === "active" && acceptCompletion(v) },
+            { key: "Tab", run: withMainSelection((v, doc, from, to) => applyEdit(v, indentSelection(doc, from, to, false))) },
+            { key: "Shift-Tab", run: withMainSelection((v, doc, from, to) => applyEdit(v, indentSelection(doc, from, to, true))) },
+            { key: "Enter", run: withMainSelection((v, doc, from, to) => applyEdit(v, smartEnter(doc, from, to, lang))) },
+            {
+              key: "Backspace",
+              run: withMainSelection((v, doc, from, to) => {
+                const edit = smartBackspace(doc, from, to);
+                return edit ? applyEdit(v, edit, "delete") : false;
+              }),
+            },
+            { key: "Mod-/", run: withMainSelection((v, doc, from, to) => applyEdit(v, toggleComment(doc, from, to))) },
+            ...foldKeymap,
+            ...searchKeymap,
+            ...historyKeymap,
+            ...defaultKeymap,
+          ]),
+          // ( [ { " ' se ferment tout seuls, et taper le fermant le saute (règles de `editorKeys`).
+          EditorView.inputHandler.of((v, from, to, text) => {
+            if (text.length !== 1 || !"([{\"')]}".includes(text) || v.state.selection.ranges.length > 1) return false;
+            const edit = autoPair(v.state.doc.toString(), from, to, text);
+            return edit ? applyEdit(v, edit, "input.type") : false;
+          }),
+          EditorView.domEventHandlers({
+            paste(e) {
+              const pasted = e.clipboardData?.getData("text") ?? "";
+              if ((pasted.includes("\n") || pasted.trim().length > 25) && onPasteRef.current?.(pasted) === false) {
+                e.preventDefault();
+                return true;
+              }
+              return false;
+            },
+          }),
+          EditorView.contentAttributes.of({
+            "aria-label": lang === "pseudo" ? "Éditeur de pseudocode" : "Éditeur Python",
+            autocapitalize: "off",
+            autocorrect: "off",
+            spellcheck: "false",
+          }),
+          EditorView.updateListener.of((u) => {
+            if (u.selectionSet || u.docChanged) {
+              const head = u.state.selection.main.head;
+              const line = u.state.doc.lineAt(head);
+              setCaret({ line: line.number, col: head - line.from + 1 });
+            }
+            if (!u.docChanged) return;
+            const fromUser = u.transactions.some((t) => t.isUserEvent("input") || t.isUserEvent("delete") || t.isUserEvent("undo") || t.isUserEvent("redo") || t.isUserEvent("move"));
+            if (!fromUser) return;
+            touchedRef.current = true;
+            onChangeRef.current(u.state.doc.toString());
+          }),
+          editorTheme(tall),
+        ],
+      }),
     });
-  }
-
-  // Scrolling or resizing moves the caret; the list follows it rather than closing — on phones the
-  // page scrolls by itself while typing (keeping the caret visible, keyboard opening/closing), and
-  // a list that vanished on every such scroll would be useless there. It only closes once the
-  // caret line has left the screen. The list scrolling its own items is ignored.
-  const popupOpen = popup !== null;
-  useEffect(() => {
-    if (!popupOpen) return;
-    const follow = (e: Event) => {
-      if (e.target instanceof Node && listRef.current?.contains(e.target)) return;
-      const ta = taRef.current;
-      setPopup((p) => {
-        if (!p || !ta) return p;
-        const coords = caretCoords(ta, p.from);
-        return coords.lineBottom < 0 || coords.lineTop > window.innerHeight ? null : { ...p, ...coords };
-      });
-    };
-    window.addEventListener("scroll", follow, true);
-    window.addEventListener("resize", follow);
+    viewRef.current = view;
     return () => {
-      window.removeEventListener("scroll", follow, true);
-      window.removeEventListener("resize", follow);
+      view.destroy();
+      viewRef.current = null;
     };
-  }, [popupOpen]);
+    // `value` n'est lu qu'à la création : ensuite, l'effet ci-dessous garde le texte à jour.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang, prelude, tall]);
 
-  // Keep the highlighted suggestion visible while moving through a long list.
-  const selectedIndex = popup?.selected ?? -1;
+  // ---- Texte changé de l'extérieur (Réinitialiser, solution, changement d'exercice) ----
   useEffect(() => {
-    if (selectedIndex >= 0) listRef.current?.children[selectedIndex]?.scrollIntoView({ block: "nearest" });
-  }, [selectedIndex]);
+    const view = viewRef.current;
+    if (!view) return;
+    const current = view.state.doc.toString();
+    if (current === value) return;
+    view.dispatch({ changes: { from: 0, to: current.length, insert: value } });
+  }, [value]);
 
-  function handleChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
-    const next = e.target.value;
-    const cursor = e.target.selectionStart;
-    const typedOneChar = next.length === value.length + 1;
-    const typed = next[cursor - 1];
-    onChange(next);
-    setTouched(true);
+  // Plus d'erreur affichée quand le texte est vidé.
+  useEffect(() => {
+    if (!value.trim()) setDiagnostic(null); // eslint-disable-line react-hooks/set-state-in-effect -- suit le texte reçu
+  }, [value]);
 
-    if (typedOneChar && (isIdentChar(typed) || typed === ".")) openPopup(next, cursor, popup?.manual ?? false);
-    else if (popup && next.length < value.length) openPopup(next, cursor, popup.manual); // backspace: re-filter
-    else setPopup(null);
-  }
-
-  function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    const ta = e.currentTarget;
-
-    if (popup) {
-      const count = popup.items.length;
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        const step = e.key === "ArrowDown" ? 1 : -1;
-        setPopup({ ...popup, selected: (popup.selected + step + count) % count });
-        return;
-      }
-      if (e.key === "Enter" || e.key === "Tab") {
-        e.preventDefault();
-        accept(popup.items[popup.selected]);
-        return;
-      }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setPopup(null);
-        return;
-      }
-      if (["ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"].includes(e.key)) setPopup(null);
-    }
-
-    if (e.key === " " && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      openPopup(value, ta.selectionStart, true);
-      return;
-    }
-
-    const { selectionStart: start, selectionEnd: end } = ta;
-    const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
-    let edit: Edit | null = null;
-    if (e.key === "Tab" && !e.ctrlKey && !e.metaKey) edit = indentSelection(value, start, end, e.shiftKey);
-    else if (e.key === "Enter" && plain && !e.shiftKey) edit = smartEnter(value, start, end, lang);
-    else if (e.key === "Backspace" && plain) edit = smartBackspace(value, start, end);
-    else if (e.key === "/" && (e.ctrlKey || e.metaKey)) edit = toggleComment(value, start, end);
-    else if (plain && e.key.length === 1 && "([{\"')]}".includes(e.key)) edit = autoPair(value, start, end, e.key);
-    if (edit) {
-      e.preventDefault();
-      applyEdit(ta, edit);
-    }
-  }
-
-  /**
-   * Applies an edit through the browser's own text insertion (only the part that changed), so it
-   * lands in the native undo history (Ctrl+Z) and fires the usual input event.
-   */
-  function applyEdit(ta: HTMLTextAreaElement, edit: Edit) {
-    const old = value;
-    const next = edit.value;
-    if (next !== old) {
-      let a = 0;
-      while (a < old.length && a < next.length && old[a] === next[a]) a++;
-      let b = 0;
-      while (b < old.length - a && b < next.length - a && old[old.length - 1 - b] === next[next.length - 1 - b]) b++;
-      const replacement = next.slice(a, next.length - b);
-      ta.setSelectionRange(a, old.length - b);
-      const ok = replacement
-        ? document.execCommand?.("insertText", false, replacement)
-        : document.execCommand?.("delete", false);
-      if (!ok) {
-        onChange(next);
-        setTouched(true);
-        requestAnimationFrame(() => ta.setSelectionRange(edit.start, edit.end));
-        setCaret(edit.start);
-        return;
-      }
-    }
-    ta.setSelectionRange(edit.start, edit.end);
-    setCaret(edit.start);
-  }
-
-  /**
-   * Inserts a symbol from the bar at the caret. Goes through the browser's own text insertion
-   * (execCommand "insertText") so it lands in the native undo history (Ctrl+Z) and fires the
-   * usual input event — suggestions and live errors react exactly as if it had been typed.
-   */
+  /** Insère un symbole de la barre au curseur (ou entoure la sélection), comme s'il avait été tapé. */
   function insertSymbol(key: SymbolKey) {
-    const ta = taRef.current;
-    if (!ta) return;
-    ta.focus();
-    const { selectionStart: start, selectionEnd: end } = ta;
-    const selected = value.slice(start, end);
+    const view = viewRef.current;
+    if (!view) return;
+    view.focus();
     const close = PAIRS[key.insert];
-    const text = close ? key.insert + selected + close : key.insert;
-    // Caret after the inserted text — or right after the opener when nothing was selected.
-    const caret = close && !selected ? start + key.insert.length : start + text.length;
-
-    const inserted = document.execCommand?.("insertText", false, text);
-    if (!inserted) {
-      // Fallback (very old browsers): direct update, no undo entry.
-      onChange(value.slice(0, start) + text + value.slice(end));
-      setTouched(true);
-      requestAnimationFrame(() => { ta.selectionStart = ta.selectionEnd = caret; });
-      return;
-    }
-    ta.selectionStart = ta.selectionEnd = caret;
+    view.dispatch(
+      view.state.changeByRange((range) => {
+        const selected = view.state.sliceDoc(range.from, range.to);
+        const text = close ? key.insert + selected + close : key.insert;
+        const caretAt = close && !selected ? range.from + key.insert.length : range.from + text.length;
+        return { changes: { from: range.from, to: range.to, insert: text }, range: EditorSelection.cursor(caretAt) };
+      }),
+      { scrollIntoView: true, userEvent: "input.type" }
+    );
   }
 
-  /** Clicking the error message puts the caret at the start of the faulty line. */
+  /** Cliquer sur le message d'erreur met le curseur au début de la ligne fautive. */
   function goToErrorLine() {
-    const ta = taRef.current;
-    if (!ta || !errorLine) return;
-    const lines = value.split("\n");
-    const lineIndex = Math.min(errorLine, lines.length) - 1;
-    let pos = 0;
-    for (let i = 0; i < lineIndex; i++) pos += lines[i].length + 1;
-    pos += lines[lineIndex].match(/^[ \t]*/)![0].length;
-    ta.focus();
-    ta.selectionStart = ta.selectionEnd = pos;
+    const view = viewRef.current;
+    if (!view || !errorLine) return;
+    const line = view.state.doc.line(Math.min(errorLine, view.state.doc.lines));
+    const pos = line.from + line.text.match(/^[ \t]*/)![0].length;
+    view.focus();
+    view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
   }
-
-  const activeId = popup ? `${listId}-${popup.selected}` : undefined;
-  const placeAbove = popup ? popup.lineBottom + POPUP_MAX_HEIGHT + 8 > window.innerHeight && popup.lineTop > POPUP_MAX_HEIGHT : false;
 
   return (
-    // No font ligatures: JetBrains Mono would draw "!=" as "≠" and "==" as one long bar — a
-    // beginner must see exactly the characters to type.
     <div data-code-editor="" className="rounded-[11px] overflow-hidden border [font-variant-ligatures:none]" style={{ borderColor: "var(--editor-line)", background: "var(--editor-bg)" }}>
-      {/*
-        Line numbers, the highlighted overlay and the (invisible-text) textarea all sit at their
-        natural content height here — none of them scrolls on its own. Only THIS wrapper scrolls,
-        as one unit, past max-height. Previously the textarea had a fixed height and scrolled
-        internally while the gutter/highlight overlay grew to full content height instead — so
-        the caret (inside the textarea's own small scrolled viewport) and the visible highlighted
-        text (unscrolled, showing everything) drifted apart the moment the code got taller than
-        that fixed height. A single shared scroll container removes the two-scroll-positions
-        problem entirely instead of trying to keep them in sync via JS.
-      */}
-      <div className={`flex overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-width:thin] ${tall ? "min-h-[300px] max-h-[72vh]" : "min-h-[100px] max-h-[60vh]"}`}>
-        <div
-          aria-hidden="true"
-          className={`flex-none py-3.5 pr-2.5 pl-3.5 text-right select-none font-mono leading-[1.65] ${tall ? "text-[14.5px]" : "text-[13.5px]"}`}
-          style={{ color: "var(--editor-ink-soft)" }}
-        >
-          {Array.from({ length: lineCount }, (_, i) => (
-            <div
-              key={i}
-              style={
-                i + 1 === errorLine
-                  ? { color: "var(--editor-err)", fontWeight: 700 }
-                  : i + 1 === caretPos.line
-                    ? { color: "var(--editor-ink)", fontWeight: 600 }
-                    : undefined
-              }
-            >
-              {i + 1}
-            </div>
-          ))}
-        </div>
-        <div className="relative flex-1 min-w-0">
-          <div
-            aria-hidden="true"
-            className="absolute left-0 right-0 pointer-events-none"
-            style={{
-              top: PAD_Y + (caretPos.line - 1) * (tall ? 14.5 : 13.5) * 1.65,
-              height: (tall ? 14.5 : 13.5) * 1.65,
-              background: "rgba(236, 232, 245, 0.055)",
-            }}
-          />
-          <pre
-            ref={preRef}
-            aria-hidden="true"
-            className={`m-0 py-3.5 px-4 font-mono leading-[1.65] whitespace-pre overflow-hidden absolute inset-0 pointer-events-none ${tall ? "text-[14.5px]" : "text-[13.5px]"}`}
-            style={{ color: "var(--editor-ink)" }}
-            dangerouslySetInnerHTML={{ __html: highlighted }}
-          />
-          <textarea
-            ref={taRef}
-            value={value}
-            onChange={handleChange}
-            onScroll={syncScrollX}
-            onKeyDown={handleKeyDown}
-            onPaste={(e) => {
-              const pasted = e.clipboardData.getData("text");
-              if ((pasted.includes("\n") || pasted.trim().length > 25) && onPasteCode?.(pasted) === false) {
-                e.preventDefault();
-              }
-            }}
-            onClick={() => setPopup(null)}
-            onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
-            onBlur={() => setPopup(null)}
-            spellCheck={false}
-            autoComplete="off"
-            autoCapitalize="off"
-            wrap="off"
-            rows={lineCount}
-            aria-autocomplete="list"
-            aria-controls={popup ? listId : undefined}
-            aria-activedescendant={activeId}
-            aria-invalid={diagnostic ? true : undefined}
-            className={`relative block m-0 py-3.5 px-4 font-mono leading-[1.65] whitespace-pre w-full resize-none outline-none border-none bg-transparent overflow-y-hidden [scrollbar-width:thin] ${tall ? "text-[14.5px]" : "text-[13.5px]"}`}
-            style={{ color: "transparent", caretColor: "var(--editor-ink)", scrollbarColor: "var(--editor-ink-soft) transparent" }}
-          />
-        </div>
-      </div>
+      <div ref={hostRef} />
 
-      {/* Symbol bar: at the bottom of the editor, right under the code — above the error message,
-          which comes and goes while typing and would otherwise make the buttons jump. */}
+      {/* Barre de symboles : en bas de l'éditeur, sous le code, au-dessus du message d'erreur (qui
+          apparaît et disparaît et ferait sauter les boutons sinon). */}
       <div
         role="toolbar"
         aria-label="Symboles"
-        // preventDefault keeps the focus (and the phone keyboard) in the editor.
+        // preventDefault garde le focus (et le clavier du téléphone) dans l'éditeur.
         onMouseDown={(e) => e.preventDefault()}
         className="flex items-center border-t"
         style={{ borderColor: "var(--editor-line)" }}
       >
         <div className="flex flex-1 min-w-0 gap-1 overflow-x-auto px-2 py-1.5 [scrollbar-width:none]">
-        {(SYMBOLS[lang] ?? SYMBOLS.python).map((key) => (
-          <button
-            key={key.insert}
-            type="button"
-            tabIndex={-1}
-            onClick={() => insertSymbol(key)}
-            title={key.name}
-            aria-label={key.name}
-            className="flex-none min-w-[34px] h-[30px] px-2 rounded-md font-mono text-[14px] cursor-pointer border"
-            style={{ color: "var(--editor-ink)", borderColor: "var(--editor-line)", background: "rgba(236, 232, 245, 0.05)" }}
-          >
-            {key.label ?? key.insert}
-          </button>
-        ))}
+          {(SYMBOLS[lang] ?? SYMBOLS.python).map((key) => (
+            <button
+              key={key.insert}
+              type="button"
+              tabIndex={-1}
+              onClick={() => insertSymbol(key)}
+              title={key.name}
+              aria-label={key.name}
+              className="flex-none min-w-[34px] h-[30px] px-2 rounded-md font-mono text-[14px] cursor-pointer border"
+              style={{ color: "var(--editor-ink)", borderColor: "var(--editor-line)", background: "rgba(236, 232, 245, 0.05)" }}
+            >
+              {key.label ?? key.insert}
+            </button>
+          ))}
         </div>
         <span
           className="hidden sm:inline flex-none border-l px-2.5 font-mono text-[11.5px] whitespace-nowrap"
           style={{ color: "var(--editor-ink-soft)", borderColor: "var(--editor-line)" }}
-          title="Raccourcis : Tab / Maj+Tab pour indenter, Ctrl+/ pour commenter, Ctrl+Espace pour les suggestions, Ctrl+Z pour annuler"
+          title="Raccourcis : Tab / Maj+Tab pour indenter, Ctrl+/ pour commenter, Ctrl+Espace pour les suggestions, Ctrl+F pour chercher, Ctrl+D pour sélectionner le mot suivant, Ctrl+Z pour annuler"
         >
-          Ligne {caretPos.line} · Col {caretPos.col}
+          Ligne {caret.line} · Col {caret.col}
         </span>
       </div>
 
@@ -489,61 +444,6 @@ export function CodeEditor({
           </button>
         )}
       </div>
-
-      {popup &&
-        createPortal(
-          <ul
-            ref={listRef}
-            id={listId}
-            role="listbox"
-            aria-label="Suggestions"
-            onMouseDown={(e) => e.preventDefault() /* keep focus (and the caret) in the editor */}
-            className="fixed z-[200] m-0 p-1 list-none overflow-y-auto rounded-lg border font-mono text-[13px]"
-            style={{
-              left: Math.max(8, Math.min(popup.left - 4, window.innerWidth - POPUP_WIDTH - 8)),
-              ...(placeAbove ? { bottom: window.innerHeight - popup.lineTop + 2 } : { top: popup.lineBottom + 2 }),
-              width: POPUP_WIDTH,
-              maxWidth: "calc(100vw - 16px)",
-              maxHeight: POPUP_MAX_HEIGHT,
-              background: "var(--editor-bg)",
-              borderColor: "var(--editor-line)",
-              color: "var(--editor-ink)",
-              boxShadow: "0 10px 30px rgba(0,0,0,0.35)",
-            }}
-          >
-            {popup.items.map((item, i) => {
-              const badge = KIND_BADGE[item.kind];
-              const selected = i === popup.selected;
-              return (
-                <li
-                  key={`${item.label}-${i}`}
-                  id={`${listId}-${i}`}
-                  role="option"
-                  aria-selected={selected}
-                  onMouseEnter={() => setPopup((p) => (p ? { ...p, selected: i } : p))}
-                  onClick={() => accept(item)}
-                  className="flex items-center gap-2 rounded-md px-2 py-1 cursor-pointer"
-                  style={selected ? { background: "rgba(236, 232, 245, 0.10)" } : undefined}
-                >
-                  <span
-                    aria-label={badge.name}
-                    className="flex-none w-[22px] text-center text-[11px] font-bold rounded"
-                    style={{ color: badge.color, border: `1px solid ${badge.color}`, opacity: 0.9 }}
-                  >
-                    {badge.glyph}
-                  </span>
-                  <span className="whitespace-nowrap">{item.label}</span>
-                  {item.detail && (
-                    <span className="ml-auto pl-2 truncate font-body text-[11.5px]" style={{ color: "var(--editor-ink-soft)" }}>
-                      {item.detail}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>,
-          document.body
-        )}
     </div>
   );
 }
