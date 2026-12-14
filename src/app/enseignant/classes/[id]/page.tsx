@@ -32,6 +32,7 @@ import {
   formatDate,
 } from "@/components/staff/kit";
 import { Icon } from "@/components/staff/icons";
+import { LiveBoard } from "@/components/staff/LiveBoard";
 
 type Student = { id: string; name: string | null; email: string | null; completed: number; total: number; pct: number; streak: number; lastVisitDay: string | null };
 type Devoir = { id: string; title: string; exerciseId: string; dueDate: string | null; createdAt: string };
@@ -46,7 +47,7 @@ type StatsResponse = {
   devoirs: Devoir[];
 };
 
-type TabKey = "eleves" | "devoirs" | "annonces" | "badges" | "partage";
+type TabKey = "live" | "eleves" | "devoirs" | "annonces" | "badges" | "partage";
 
 const BACK = { href: "/enseignant", label: "Mes classes" };
 const BADGE_ICONS = ["🏅", "⭐", "🚀", "🧠", "💡", "🔥", "🎯", "🏆", "🌟", "💪"];
@@ -77,7 +78,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
   const [badges, setBadges] = useState<Badge[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<TabKey>("eleves");
+  const [tab, setTab] = useState<TabKey>("live");
   const [openDevoir, setOpenDevoir] = useState<string | null>(null);
   const [soumis, setSoumis] = useState<Record<string, Soumis[]>>({});
   const [badgeIcon, setBadgeIcon] = useState("🏅");
@@ -275,6 +276,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
         value={tab}
         onChange={setTab}
         tabs={[
+          { key: "live", label: "En direct", icon: "clock" },
           { key: "eleves", label: "Élèves", icon: "users", count: students.length },
           { key: "devoirs", label: "Devoirs", icon: "calendar", count: devoirs.length },
           { key: "annonces", label: "Annonces", icon: "megaphone", count: annonces.length },
@@ -284,6 +286,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
       />
 
       <TabPanel k={tab}>
+        {tab === "live" && <LiveBoard classId={id} />}
         {tab === "eleves" &&
           (students.length === 0 ? (
             <Card>

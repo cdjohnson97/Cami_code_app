@@ -8,6 +8,15 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.12.0",
+    date: "2026-12-14",
+    title: "La classe en direct",
+    items: [
+      { emoji: "🟢", text: "Si tu es dans une classe, ton enseignant·e voit sur quel exercice tu travailles, pour venir t’aider plus vite si tu bloques." },
+      { emoji: "💻", text: "Ça marche aussi quand tu travailles dans VS Code." },
+    ],
+  },
+  {
     version: "1.11.0",
     date: "2026-12-14",
     title: "Le guide du codeur",
