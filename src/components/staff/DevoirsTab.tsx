@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { flatChapters } from "@/lib/progress";
 import { MAX_DEVOIR_EXERCISES, devoirWhen, type DevoirRow } from "@/lib/devoirs";
@@ -24,9 +24,24 @@ const CELL = {
 } as const;
 
 function ExercisePicker({ selected, onChange }: { selected: string[]; onChange: (ids: string[]) => void }) {
+  // Les exercices écrits par le ou la prof (« Mes exercices ») passent en premier.
+  const [mine, setMine] = useState<{ id: string; title: string }[]>([]);
+  useEffect(() => {
+    let live = true;
+    void fetch("/api/exercices-profs", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { exercises: [] }))
+      .then((d: { exercises?: { id: string; title: string }[] }) => live && setMine((d.exercises ?? []).map((e) => ({ id: e.id, title: e.title }))))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
   const groups = useMemo(
-    () => flatChapters().map(({ phase, chapter }) => ({ id: chapter.id, label: `${phase.shortLabel} · ${chapter.title}`, exercises: chapter.exercises.map((e) => ({ id: e.id, title: e.title })) })),
-    [],
+    () => [
+      ...(mine.length ? [{ id: "mes-exercices", label: "✏️ Mes exercices", exercises: mine }] : []),
+      ...flatChapters().map(({ phase, chapter }) => ({ id: chapter.id, label: `${phase.shortLabel} · ${chapter.title}`, exercises: chapter.exercises.map((e) => ({ id: e.id, title: e.title })) })),
+    ],
+    [mine],
   );
   const titleOf = useMemo(() => new Map(groups.flatMap((g) => g.exercises.map((e) => [e.id, e.title] as const))), [groups]);
   const [openGroup, setOpenGroup] = useState<string | null>(null);

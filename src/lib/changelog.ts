@@ -10,6 +10,16 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.16.0",
+    date: "2026-12-14",
+    title: "Les exercices de ton prof",
+    items: [
+      { emoji: "✏️", text: "Ton prof peut écrire ses propres exercices et les mettre dans un devoir. KyaCode les corrige avec ses tests." },
+      { emoji: "🧪", text: "« Exécuter » essaie ton code, « Vérifier » le corrige, y compris avec des tests cachés." },
+      { emoji: "🧩", text: "Dans VS Code, le code ajouté d’un coup par un assistant ou un agent est retiré une fois tes 5 collages utilisés." },
+    ],
+  },
+  {
     version: "1.15.0",
     date: "2026-12-14",
     title: "Des devoirs à plusieurs exercices",

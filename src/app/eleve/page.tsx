@@ -21,7 +21,7 @@ import { devoirWhen } from "@/lib/devoirs";
 import { Icon } from "@/components/staff/icons";
 
 type Annonce = { id: string; title: string; content: string; createdAt: string };
-type DevoirExercise = { id: string; title: string; chapterId: string | null; chapterTitle: string; status?: "passed" | "started" | "todo"; late?: boolean };
+type DevoirExercise = { id: string; title: string; chapterId: string | null; chapterTitle: string; href?: string | null; custom?: boolean; status?: "passed" | "started" | "todo"; late?: boolean };
 type Devoir = { id: string; exerciseId: string; exercises?: DevoirExercise[]; title: string; dueDate: string | null; startAt?: string | null; endAt?: string | null; createdAt: string; passed?: number; total?: number; state?: "done" | "in_progress" | "todo" };
 type Badge = { id: string; name: string; description: string; icon: string };
 type Me = { role: string; classId: string | null; name: string | null; email: string | null; preferences?: { name?: string | null } | null };
@@ -203,8 +203,8 @@ export default function ElevePage() {
                             );
                             return (
                               <li key={e.id}>
-                                {e.chapterId && e.status !== "passed" && !locked ? (
-                                  <Link href={`/chapitre/${e.chapterId}`} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[14px] no-underline hover:bg-[color-mix(in_srgb,var(--accent)_8%,transparent)]" style={{ color: "var(--ink)" }}>
+                                {(e.href ?? (e.chapterId ? `/chapitre/${e.chapterId}` : null)) && (e.status !== "passed" || e.custom) && !locked ? (
+                                  <Link href={e.href ?? `/chapitre/${e.chapterId}`} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[14px] no-underline hover:bg-[color-mix(in_srgb,var(--accent)_8%,transparent)]" style={{ color: "var(--ink)" }}>
                                     {body}
                                     <Icon name="arrowRight" size={14} />
                                   </Link>

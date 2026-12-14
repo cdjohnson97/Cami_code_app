@@ -97,4 +97,41 @@ export async function run() {
     assert.equal(api.progress().usedPaste[py.exercise.id], true);
     assert.equal(api.progress().pasteTimes.length, before + 1);
   });
+
+  await step("après 5 collages, le code d'un agent est retiré (plusieurs morceaux, fichier en arrière-plan)", async () => {
+    await vscode.commands.executeCommand("kyacode.openExercise", py.exercise.id);
+    const doc = vscode.window.activeTextEditor!.document;
+    // Épuiser les collages restants.
+    for (let i = 0; api.progress().pasteTimes.filter((t) => Date.now() - t < 86_400_000).length < 5 && i < 8; i++) {
+      const ed = vscode.window.activeTextEditor!;
+      await ed.edit((b) => b.insert(ed.document.positionAt(ed.document.getText().length), `\nfor k${i} in range(3):\n    total_${i} = k${i} * 2 + 1\n`));
+      await wait(500);
+    }
+    const kept = doc.getText();
+    // Un autre fichier passe au premier plan : l'agent écrit dans l'exercice en arrière-plan, en deux morceaux.
+    const other = await vscode.workspace.openTextDocument({ language: "python", content: "x = 1\n" });
+    await vscode.window.showTextDocument(other);
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(doc.uri, new vscode.Position(0, 0), "def solution(liste):\n    vus = set()\n");
+    edit.insert(doc.uri, doc.positionAt(kept.length), "\n    return [x for x in liste if x in vus or vus.add(x)]\n");
+    await vscode.workspace.applyEdit(edit);
+    await wait(1200);
+    assert.equal(doc.getText(), kept);
+  });
+
+  await step("un agent qui écrit un fichier d'exercice fermé, sur le disque : le fichier est remis", async () => {
+    await vscode.commands.executeCommand("kyacode.openExercise", first.exercise.id);
+    const doc = vscode.window.activeTextEditor!.document;
+    const uri = doc.uri;
+    const kept = doc.getText();
+    await vscode.commands.executeCommand("workbench.action.files.save");
+    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+    await wait(800);
+    const agent = kept + "\nprix = 89\nnuits = 4\ntotal = prix * nuits\nAFFICHER(total)\n";
+    await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(agent));
+    await wait(2500);
+    const now = new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+    assert.equal(now.replace(/\r\n/g, "\n"), kept.replace(/\r\n/g, "\n"));
+  });
 }
+
