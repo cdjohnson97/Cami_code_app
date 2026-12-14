@@ -1222,6 +1222,22 @@ de bord vivant et cliquable. Design : `docs/superpowers/specs/2026-12-14-tableau
 - Vérifié dans Chromium avec l'API simulée (ordinateur et 390 px, sans débordement, zéro erreur console). Pas contre
   une base.
 
+## Devoirs riches (2026-12-14)
+
+Troisième partie du programme classes. Un devoir contient **1 à 20 exercices** du cours (`devoirs.exerciseIds` ;
+`exerciseId` = le premier, gardé pour les anciens devoirs à un seul exercice). **Pas de note, pas de bouton « Rendre »**
+(décision de l'utilisateur : « fait ou pas, réussi ou non ») : tout est calculé depuis la progression par
+`lib/devoirs.ts` (testé) : `devoirRow` → ✓ réussi / ✗ essayé (code différent de l'énoncé) / — pas fait, et « en
+retard » = réussi (`completedAt`) après la fin du jour de la date limite. L'ancienne route `devoirs/[id]/soumis` reste
+mais n'est plus appelée.
+- Prof : `components/staff/DevoirsTab.tsx` (sélecteur d'exercices par chapitre avec recherche et « Tout le chapitre »,
+  puis « Suivi » : tableau élèves × exercices via `GET /api/devoirs/[id]/suivi`, propriétaire ou admin ; une case
+  cliquable ouvre `StudentLivePanel` sur cet exercice).
+- Élève (`/eleve`) : `GET /api/devoirs` renvoie pour un élève l'état de chaque exercice, `passed/total` et `state`
+  (`done` / `in_progress` / `todo`) ; chaque exercice pas encore réussi est un lien vers son chapitre.
+- Vérifié dans Chromium avec l'API simulée (création à plusieurs exercices, suivi, case → code, vue élève). Pas contre
+  une base.
+
 ## Commandes utiles
 
 ```bash

@@ -61,7 +61,10 @@ export type ClassDoc = {
 export type DevoirDoc = {
   _id: ObjectId;
   classId: ObjectId;
+  /** Premier exercice (les anciens devoirs n'ont que lui). */
   exerciseId: string;
+  /** Devoirs riches (2026-12-14) : tous les exercices, dans l'ordre (lib/devoirs.ts). */
+  exerciseIds?: string[];
   title: string;
   dueDate: Date | null;
   createdBy: ObjectId;

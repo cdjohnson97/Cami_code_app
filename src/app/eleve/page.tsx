@@ -3,10 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { alertError, confirmAction, toast } from "@/lib/swal";
-import { findExerciseEntry } from "@/lib/staffExercises";
 import {
-  Button,
   Card,
   CodeChip,
   EmptyState,
@@ -23,7 +20,8 @@ import {
 import { Icon } from "@/components/staff/icons";
 
 type Annonce = { id: string; title: string; content: string; createdAt: string };
-type Devoir = { id: string; exerciseId: string; title: string; dueDate: string | null; createdAt: string; submitted?: boolean };
+type DevoirExercise = { id: string; title: string; chapterId: string | null; chapterTitle: string; status?: "passed" | "started" | "todo"; late?: boolean };
+type Devoir = { id: string; exerciseId: string; exercises?: DevoirExercise[]; title: string; dueDate: string | null; createdAt: string; passed?: number; total?: number; state?: "done" | "in_progress" | "todo" };
 type Badge = { id: string; name: string; description: string; icon: string };
 type Me = { role: string; classId: string | null; name: string | null; email: string | null; preferences?: { name?: string | null } | null };
 
@@ -53,7 +51,6 @@ export default function ElevePage() {
   const [devoirs, setDevoirs] = useState<Devoir[]>([]);
   const [badges, setBadges] = useState<Badge[]>([]);
   const [classe, setClasse] = useState<{ id: string; code: string; name: string } | null>(null);
-  const [sending, setSending] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -89,30 +86,8 @@ export default function ElevePage() {
     void load();
   }, [load]);
 
-  async function handleSubmit(d: Devoir) {
-    const ok = await confirmAction({
-      title: "Rendre ce devoir ?",
-      text: `« ${d.title} » sera marqué comme terminé pour ton enseignant·e.`,
-      confirm: "Rendre",
-      icon: "question",
-    });
-    if (!ok) return;
-    setSending(d.id);
-    const r = await fetch(`/api/devoirs/${d.id}/soumis`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "termine", note: null }),
-    });
-    setSending(null);
-    if (!r.ok) {
-      const data = await r.json().catch(() => ({}));
-      return void alertError((data as { error?: string }).error ?? "Impossible de rendre le devoir.");
-    }
-    setDevoirs((list) => list.map((x) => (x.id === d.id ? { ...x, submitted: true } : x)));
-    void toast("Devoir rendu, bravo !");
-  }
-
-  const pending = useMemo(() => devoirs.filter((d) => !d.submitted), [devoirs]);
+  // Fini = tous les exercices du devoir réussis (calculé par le serveur depuis la progression).
+  const pending = useMemo(() => devoirs.filter((d) => d.state !== "done"), [devoirs]);
 
   if (loading)
     return (
@@ -170,8 +145,8 @@ export default function ElevePage() {
       />
 
       <StatGrid>
-        <StatCard index={0} icon="calendar" tone={pending.length ? "warn" : "success"} label="Devoirs à rendre" value={pending.length} />
-        <StatCard index={1} icon="check" tone="success" label="Devoirs rendus" value={devoirs.length - pending.length} />
+        <StatCard index={0} icon="calendar" tone={pending.length ? "warn" : "success"} label="Devoirs à finir" value={pending.length} />
+        <StatCard index={1} icon="check" tone="success" label="Devoirs finis" value={devoirs.length - pending.length} />
         <StatCard index={2} icon="megaphone" tone="ia" label="Annonces" value={annonces.length} />
         <StatCard index={3} icon="trophy" tone="accent" label="Badges de la classe" value={badges.length} />
       </StatGrid>
@@ -186,42 +161,50 @@ export default function ElevePage() {
             <div className="flex flex-col gap-3">
               <AnimatePresence initial={false}>
                 {devoirs.map((d, i) => {
-                  const due = d.submitted ? { text: "Rendu", tone: "success" as const } : dueLabel(d.dueDate);
-                  const entry = findExerciseEntry(d.exerciseId);
+                  const done = d.state === "done";
+                  const due = done ? { text: "Fini 🎉", tone: "success" as const } : dueLabel(d.dueDate);
+                  const exercises = d.exercises ?? [];
                   return (
                     <motion.div key={d.id} layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: i * 0.05, ease }}>
                       <Card className="p-4">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                          <span
-                            className="flex h-10 w-10 flex-none items-center justify-center rounded-[12px]"
-                            style={{ background: TONE[due.tone].bg, color: TONE[due.tone].fg }}
-                          >
-                            <Icon name={d.submitted ? "check" : "calendar"} size={19} />
+                          <span className="flex h-10 w-10 flex-none items-center justify-center rounded-[12px]" style={{ background: TONE[due.tone].bg, color: TONE[due.tone].fg }}>
+                            <Icon name={done ? "check" : "calendar"} size={19} />
                           </span>
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold">{d.title}</p>
-                            <p className="truncate text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
-                              {entry ? `${entry.exerciseTitle} · ${entry.chapterTitle}` : d.exerciseId}
+                            <p className="text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
+                              {d.passed ?? 0} / {d.total ?? exercises.length} exercice{(d.total ?? exercises.length) > 1 ? "s" : ""} réussi{(d.passed ?? 0) > 1 ? "s" : ""}
                             </p>
                           </div>
                           <span className="flex-none rounded-full px-2.5 py-1 text-[12px] font-semibold" style={{ background: TONE[due.tone].bg, color: TONE[due.tone].fg }}>
                             {due.text}
                           </span>
                         </div>
-                        {!d.submitted && (
-                          <div className="mt-3 flex flex-wrap gap-2 sm:pl-[52px]">
-                            {entry && (
-                              <Link href={`/chapitre/${entry.chapterId}`} className="no-underline">
-                                <Button size="sm" variant="soft" icon="arrowRight">
-                                  Ouvrir l&apos;exercice
-                                </Button>
-                              </Link>
-                            )}
-                            <Button size="sm" icon="check" disabled={sending === d.id} onClick={() => void handleSubmit(d)}>
-                              {sending === d.id ? "Envoi…" : "J'ai terminé"}
-                            </Button>
-                          </div>
-                        )}
+                        <ul className="m-0 mt-3 flex list-none flex-col gap-1 p-0 sm:pl-[52px]">
+                          {exercises.map((e) => {
+                            const look = e.status === "passed" ? { s: "✓", c: "#1E9150", t: e.late ? "réussi (en retard)" : "réussi" } : e.status === "started" ? { s: "✗", c: "#C46F12", t: "pas encore réussi" } : { s: "—", c: "var(--ink-faint)", t: "à faire" };
+                            const body = (
+                              <>
+                                <span className="w-5 text-center font-bold" style={{ color: look.c }} aria-hidden>{look.s}</span>
+                                <span className="min-w-0 flex-1 truncate">{e.title}<span className="ml-2 text-[12px]" style={{ color: "var(--ink-faint)" }}>{e.chapterTitle}</span></span>
+                                <span className="shrink-0 text-[12px] font-semibold" style={{ color: look.c }}>{look.t}</span>
+                              </>
+                            );
+                            return (
+                              <li key={e.id}>
+                                {e.chapterId && e.status !== "passed" ? (
+                                  <Link href={`/chapitre/${e.chapterId}`} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[14px] no-underline hover:bg-[color-mix(in_srgb,var(--accent)_8%,transparent)]" style={{ color: "var(--ink)" }}>
+                                    {body}
+                                    <Icon name="arrowRight" size={14} />
+                                  </Link>
+                                ) : (
+                                  <div className="flex items-center gap-2 px-2 py-1.5 text-[14px]">{body}</div>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
                       </Card>
                     </motion.div>
                   );
