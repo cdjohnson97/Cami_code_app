@@ -84,6 +84,7 @@ const AREAS: Record<Area, { label: string; nav: NavItem[] }> = {
     label: "Espace enseignant",
     nav: [
       { href: "/enseignant", label: "Mes classes", icon: "school" },
+      { href: "/enseignant/activite", label: "Activité", icon: "sparkle" },
       { href: "/enseignant/parametres", label: "Paramètres", icon: "settings" },
     ],
   },

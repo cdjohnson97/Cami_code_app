@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanExerciseIds, devoirExercises, devoirRow, MAX_DEVOIR_EXERCISES } from "@/lib/devoirs";
+import { cleanExerciseIds, devoirExercises, devoirRow, devoirWhen, MAX_DEVOIR_EXERCISES } from "@/lib/devoirs";
 import { flatChapters } from "@/lib/progress";
 
 const exs = flatChapters()[0].chapter.exercises;
@@ -26,12 +26,14 @@ describe("les devoirs riches", () => {
       completed: { [a]: true, [b]: true },
       completedAt: { [a]: due - 1000, [b]: due + 2 * 86_400_000 },
       code: { [c]: "mon essai" },
+      usedSolution: { [b]: true },
+      usedPaste: { [c]: true },
     };
     const row = devoirRow(p, [a, b, c], due);
     expect(row.cells).toEqual([
-      { exerciseId: a, status: "passed", late: false },
-      { exerciseId: b, status: "passed", late: true },
-      { exerciseId: c, status: "started", late: false },
+      { exerciseId: a, status: "passed", late: false, help: null, early: false },
+      { exerciseId: b, status: "passed", late: true, help: "solution", early: false },
+      { exerciseId: c, status: "started", late: false, help: "paste", early: false },
     ]);
     expect(row).toMatchObject({ passed: 2, total: 3, state: "in_progress" });
   });
@@ -42,5 +44,29 @@ describe("les devoirs riches", () => {
     expect(devoirRow(p, [a], due).state).toBe("done");
     expect(devoirRow({}, [a, b], due).state).toBe("todo");
     expect(devoirRow({ code: { [a]: exs[0].starter } }, [a], null).state).toBe("todo");
+  });
+
+  it("examen : en retard à la minute près après l'heure de fin, et réussi avant le début signalé", () => {
+    const start = new Date(2026, 11, 10, 8, 0).getTime();
+    const end = new Date(2026, 11, 10, 10, 0).getTime();
+    const p = {
+      completed: { [a]: true, [b]: true, [c]: true },
+      completedAt: { [a]: start + 30 * 60_000, [b]: end + 60_000, [c]: start - 86_400_000 },
+    };
+    const row = devoirRow(p, [a, b, c], due, { startAt: start, endAt: end });
+    expect(row.cells.map((x) => [x.late, x.early])).toEqual([[false, false], [true, false], [false, true]]);
+  });
+
+  it("dit quand se passe un devoir ou un examen", () => {
+    const start = new Date(2026, 11, 10, 8, 0);
+    const end = new Date(2026, 11, 10, 10, 30);
+    const exam = { dueDate: end.toISOString(), startAt: start.toISOString(), endAt: end.toISOString() };
+    expect(devoirWhen(exam, start.getTime() - 3_600_000)).toMatchObject({ phase: "upcoming", text: "Examen le 10 déc., de 8 h à 10 h 30" });
+    expect(devoirWhen(exam, start.getTime() + 60_000)).toMatchObject({ phase: "open", text: "Examen en cours, jusqu’à 10 h 30" });
+    expect(devoirWhen(exam, end.getTime() + 60_000)).toMatchObject({ phase: "closed", text: "Examen terminé (10 déc., 10 h 30)" });
+    const d = { dueDate: new Date(2026, 11, 10).toISOString() };
+    expect(devoirWhen(d, new Date(2026, 11, 10, 20).getTime())).toMatchObject({ phase: "open", text: "Pour le 10 déc." });
+    expect(devoirWhen(d, new Date(2026, 11, 11, 9).getTime())).toMatchObject({ phase: "closed", text: "Terminé le 10 déc." });
+    expect(devoirWhen({ dueDate: null }, 0)).toMatchObject({ phase: "open", text: "Sans date limite" });
   });
 });

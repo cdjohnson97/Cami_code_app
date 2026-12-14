@@ -1,6 +1,7 @@
 import { exerciseStatus, type ExerciseStatus } from "./adminStats";
 import { findChapterEntry } from "./progress";
 import { findExerciseEntry } from "./staffExercises";
+import { helpOf, type Help } from "./teacherDashboard";
 
 // Les devoirs riches : plusieurs exercices du parcours par devoir, suivi « réussi / essayé / pas fait »
 // calculé à partir de la progression (plus de bouton « Rendre »). Pas de note, décision de l'utilisateur.
@@ -20,8 +21,11 @@ export function cleanExerciseIds(v: unknown): string[] | null {
   return ids.every((id) => typeof id === "string" && !!findExerciseEntry(id)) ? (ids as string[]) : null;
 }
 
-type Progress = { completed?: Record<string, boolean>; completedAt?: Record<string, number>; code?: Record<string, string> };
-export type DevoirCell = { exerciseId: string; status: ExerciseStatus; late: boolean };
+type Progress = { completed?: Record<string, boolean>; completedAt?: Record<string, number>; code?: Record<string, string>; usedSolution?: Record<string, boolean>; usedPaste?: Record<string, boolean> };
+/** `help` : solution vue ou code collé pour cet exercice (même s'il n'est pas encore réussi). */
+export type DevoirCell = { exerciseId: string; status: ExerciseStatus; late: boolean; help: Help; early: boolean };
+/** Examen : heure de début et heure de fin exactes (ms). Sans elles, la date limite vaut jusqu'à la fin du jour. */
+export type ExamWindow = { startAt?: number | null; endAt?: number | null };
 export type DevoirRow = { cells: DevoirCell[]; passed: number; total: number; state: "done" | "in_progress" | "todo" };
 
 const starterOf = (id: string) => {
@@ -30,12 +34,13 @@ const starterOf = (id: string) => {
 };
 
 /** Où en est un·e élève sur un devoir. En retard = réussi après la fin du jour de la date limite. */
-export function devoirRow(p: Progress | null | undefined, exerciseIds: string[], dueDate: number | null): DevoirRow {
-  const deadline = dueDate === null ? null : endOfDay(dueDate);
+export function devoirRow(p: Progress | null | undefined, exerciseIds: string[], dueDate: number | null, exam: ExamWindow = {}): DevoirRow {
+  const deadline = exam.endAt ?? (dueDate === null ? null : endOfDay(dueDate));
+  const start = exam.startAt ?? null;
   const cells = exerciseIds.map((id) => {
     const status = exerciseStatus(p ?? {}, { id, starter: starterOf(id) });
     const at = p?.completedAt?.[id];
-    return { exerciseId: id, status, late: status === "passed" && deadline !== null && typeof at === "number" && at > deadline };
+    return { exerciseId: id, status, late: status === "passed" && deadline !== null && typeof at === "number" && at > deadline, help: helpOf(p ?? {}, id), early: status === "passed" && start !== null && typeof at === "number" && at < start };
   });
   const passed = cells.filter((c) => c.status === "passed").length;
   const state = passed === cells.length && cells.length ? "done" : cells.some((c) => c.status !== "todo") ? "in_progress" : "todo";
@@ -47,3 +52,27 @@ function endOfDay(t: number): number {
   d.setHours(23, 59, 59, 999);
   return d.getTime();
 }
+
+const dayFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+/** « 8 h », « 10 h 30 ». */
+function hour(d: Date) {
+  return d.getMinutes() ? `${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}` : `${d.getHours()} h`;
+}
+
+/**
+ * Quand se passe un devoir : à venir (examen pas commencé), ouvert, ou terminé ; avec le texte à afficher.
+ * Un devoir simple est ouvert jusqu'à la fin du jour de sa date limite ; un examen, entre ses deux heures.
+ */
+export function devoirWhen(d: { dueDate: string | null; startAt?: string | null; endAt?: string | null }, now: number): { phase: "upcoming" | "open" | "closed"; text: string } {
+  if (d.startAt && d.endAt) {
+    const s = new Date(d.startAt);
+    const e = new Date(d.endAt);
+    if (now < s.getTime()) return { phase: "upcoming", text: `Examen le ${dayFmt.format(s)}, de ${hour(s)} à ${hour(e)}` };
+    if (now <= e.getTime()) return { phase: "open", text: `Examen en cours, jusqu’à ${hour(e)}` };
+    return { phase: "closed", text: `Examen terminé (${dayFmt.format(e)}, ${hour(e)})` };
+  }
+  if (!d.dueDate) return { phase: "open", text: "Sans date limite" };
+  const due = new Date(d.dueDate);
+  return now > endOfDay(due.getTime()) ? { phase: "closed", text: `Terminé le ${dayFmt.format(due)}` } : { phase: "open", text: `Pour le ${dayFmt.format(due)}` };
+}
+

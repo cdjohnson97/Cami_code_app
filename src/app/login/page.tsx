@@ -21,6 +21,9 @@ import {
 } from "@/lib/credentials";
 import { safeCallbackUrl } from "@/lib/classJoin";
 
+/** Sans destination demandée, /accueil envoie chacun·e chez soi (prof, admin ou élève). */
+const afterLogin = (callbackUrl: string) => (callbackUrl === "/" ? "/accueil" : callbackUrl);
+
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   OAuthCallback: "La connexion avec Google a échoué.",
   OAuthSignin: "La connexion avec Google a échoué.",
@@ -161,7 +164,7 @@ export default function LoginPage() {
           loginErrorMessage(err ?? "default", target?.searchParams.get("code") ?? null),
         );
       }
-      window.location.assign(callbackUrl);
+      window.location.assign(afterLogin(callbackUrl));
     } catch {
       showError("Connexion impossible", "Le serveur ne répond pas. Vérifiez votre connexion et réessayez.");
     }
@@ -169,7 +172,7 @@ export default function LoginPage() {
 
   async function handleGoogle() {
     setRedirecting(true);
-    void signIn("google", { redirectTo: callbackUrl });
+    void signIn("google", { redirectTo: afterLogin(callbackUrl) });
   }
 
   const field =

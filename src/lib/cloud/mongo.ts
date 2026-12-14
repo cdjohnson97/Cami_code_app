@@ -67,6 +67,9 @@ export type DevoirDoc = {
   exerciseIds?: string[];
   title: string;
   dueDate: Date | null;
+  /** Examen (2026-12-14) : heure de début et de fin exactes. */
+  startAt?: Date | null;
+  endAt?: Date | null;
   createdBy: ObjectId;
   createdAt: Date;
 };

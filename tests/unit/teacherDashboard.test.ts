@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityFeed, dailyCounts, liveSplit, pickClass, type DashStudent, type Dashboard } from "@/lib/teacherDashboard";
+import { activityFeed, dailyCounts, filterFeed, helpOf, liveSplit, pickClass, type DashStudent, type Dashboard } from "@/lib/teacherDashboard";
 
 const DAY = 86_400_000;
 const now = new Date(2026, 11, 14, 15, 0).getTime(); // 14 déc. 2026, 15 h (heure locale)
@@ -13,7 +13,7 @@ const dash: Dashboard = {
   classes: [{ id: "A", name: "5e A", code: "AAA111" }, { id: "B", name: "5e B", code: "BBB222" }],
   students: [st("1", "Grâce", ["A"], "stuck", 40), st("2", "Junior", ["A"], "active", 10), st("3", "Bénie", ["B"], "idle", 80), st("4", "Destin", ["B"], "never")],
   recent: [
-    { at: now - 1000, studentId: "1", exerciseId: "e1", title: "Ex 1" },
+    { at: now - 1000, studentId: "1", exerciseId: "e1", title: "Ex 1", help: "paste" },
     { at: now - 2 * DAY, studentId: "3", exerciseId: "e2", title: "Ex 2" },
     { at: now - 20 * DAY, studentId: "3", exerciseId: "e3", title: "Ex 3" },
   ],
@@ -52,5 +52,22 @@ describe("tableau de bord enseignant", () => {
     expect(feed[1]).toMatchObject({ studentName: "Grâce", className: "5e A", text: "Ex 1" });
     const day = dailyCounts(dash.recent, now, 14)[11];
     expect(activityFeed(dash, dash.recent, dash.reads, 10, day).map((f) => f.text)).toEqual(["Ex 2"]);
+  });
+
+  it("dit si une réussite a été aidée : solution, copier-coller, ou les deux", () => {
+    expect(helpOf({ usedSolution: { a: true }, usedPaste: {} }, "a")).toBe("solution");
+    expect(helpOf({ usedPaste: { a: true } }, "a")).toBe("paste");
+    expect(helpOf({ usedSolution: { a: true }, usedPaste: { a: true } }, "a")).toBe("both");
+    expect(helpOf({}, "a")).toBeNull();
+  });
+
+  it("le fil garde l'aide, et se filtre par type et par élève (sans accents)", () => {
+    const feed = activityFeed(dash, dash.recent, dash.reads, 100);
+    expect(feed[0]).toMatchObject({ kind: "read" });
+    expect(feed.find((f) => f.kind === "pass" && f.studentId === "1")).toMatchObject({ help: "paste", exerciseId: "e1" });
+    expect(filterFeed(feed, "helped", "").map((f) => f.studentId)).toEqual(["1"]);
+    expect(filterFeed(feed, "reads", "").map((f) => f.kind)).toEqual(["read"]);
+    expect(filterFeed(feed, "passes", "").length).toBe(3);
+    expect(filterFeed(feed, "all", "grace").map((f) => f.studentName)).toEqual(["Grâce"]);
   });
 });
