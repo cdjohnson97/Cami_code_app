@@ -1,26 +1,18 @@
-import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
-import { cloudEnabled } from "@/lib/cloud/config";
+import { userIdFromRequest } from "@/lib/app/requestUser";
 import { collections } from "@/lib/cloud/mongo";
 import { isPlainObject, validatePreferences, validateProgress } from "@/lib/cloud/shape";
 
 // The signed-in learner's own data: GET to pull it, PUT to save it. A user can only ever reach
-// their own documents — the id comes from the session cookie, never from the request.
+// their own documents — the id comes from the session cookie (or the VS Code extension's device
+// token), never from the request body.
 
 const MAX_BODY_BYTES = 1_000_000;
-
-async function currentUserId(): Promise<ObjectId | null> {
-  if (!cloudEnabled) return null;
-  const session = await auth();
-  const id = session?.user?.id;
-  return id && ObjectId.isValid(id) ? new ObjectId(id) : null;
-}
 
 const error = (status: number, message: string, extra?: object) =>
   Response.json({ error: message, ...extra }, { status });
 
-export async function GET() {
-  const userId = await currentUserId();
+export async function GET(request: Request) {
+  const userId = await userIdFromRequest(request);
   if (!userId) return error(401, "Non connecté");
 
   const { users, progress, preferences } = collections();
@@ -41,7 +33,7 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
-  const userId = await currentUserId();
+  const userId = await userIdFromRequest(request);
   if (!userId) return error(401, "Non connecté");
 
   const raw = await request.text();

@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
   ]),
   // Sorties de Playwright (rapports, traces), non versionnées.
   globalIgnores(["test-results/**", "playwright-report/**", "blob-report/**"]),
+  // Extension VS Code : fichiers assemblés et dépendances à elle.
+  globalIgnores(["vscode-extension/dist/**", "vscode-extension/dist-test/**", "vscode-extension/node_modules/**", "vscode-extension/*.mjs"]),
   // Code porté tel quel depuis l'ancienne version (fichier HTML unique), déjà validé sur les 109
   // exercices : on ne le retouche pas pour plaire au linter (voir CLAUDE.md, « Porting »).
   // `algoEngineCore.js` est l'interpréteur copié octet par octet ; `curriculum.ts` et
