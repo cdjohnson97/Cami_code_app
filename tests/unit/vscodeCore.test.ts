@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import {
+  emptyLocal, exerciseFileName, findExercise, mergeWithAccount, recordPass, treeOf, verdictFor,
+} from "../../vscode-extension/src/core";
+
+describe("extension VS Code : logique du parcours", () => {
+  it("retrouve un exercice, son chapitre et son langage", () => {
+    const found = findExercise("pcx-3");
+    expect(found?.chapter.id).toBe("p-complexite");
+    expect(found?.lang).toBe("python");
+    expect(exerciseFileName(found!)).toMatch(/^p-complexite[\\/]pcx-3\.py$/);
+    const algo = findExercise(treeOf(emptyLocal())[0].chapters[0].exercises[0].id)!;
+    expect(algo.lang).toBe("pseudo");
+    expect(exerciseFileName(algo)).toMatch(/\.algo$/);
+    expect(findExercise("nexiste-pas")).toBeNull();
+  });
+
+  it("verrouille les chapitres comme sur le site", () => {
+    const tree = treeOf(emptyLocal());
+    expect(tree[0].chapters[0].unlocked).toBe(true);
+    expect(tree[0].chapters[1].unlocked).toBe(false);
+  });
+
+  it("l'énoncé de départ échoue et la solution réussit, avec le correcteur du cours", () => {
+    const ex = findExercise(treeOf(emptyLocal())[0].chapters[0].exercises[0].id)!;
+    expect(verdictFor(ex, ex.exercise.starter).pass).toBe(false);
+    expect(verdictFor(ex, ex.exercise.solution).pass).toBe(true);
+  });
+
+  it("note une réussite une seule fois, avec sa date et les essais ratés", () => {
+    const a = recordPass(emptyLocal(), "ex1", 2, 1000);
+    expect(a.completed.ex1).toBe(true);
+    expect(a.completedAt.ex1).toBe(1000);
+    expect(a.passAttempts.ex1).toBe(2);
+    const b = recordPass(a, "ex1", 0, 5000);
+    expect(b.completedAt.ex1).toBe(1000);
+    expect(b.passAttempts.ex1).toBe(2);
+  });
+
+  it("fusionne avec le compte sans rien perdre d'un côté ni de l'autre", () => {
+    const local = { ...recordPass(emptyLocal(), "a", 0, 2000), code: { a: "x = 1" }, pasteTimes: [10] };
+    const account = { completed: { b: true }, completedAt: { a: 1000, b: 1500 }, code: { b: "y = 2" }, pasteTimes: [20], passAttempts: { b: 1 } };
+    const m = mergeWithAccount(local, account);
+    expect(m.completed).toEqual({ a: true, b: true });
+    expect(m.completedAt).toEqual({ a: 1000, b: 1500 });
+    expect(m.code).toEqual({ a: "x = 1", b: "y = 2" });
+    expect(m.pasteTimes).toEqual([10, 20]);
+    expect(m.passAttempts).toEqual({ a: 0, b: 1 });
+  });
+
+  it("ignore un compte vide ou mal formé", () => {
+    const local = recordPass(emptyLocal(), "a", 0, 2000);
+    expect(mergeWithAccount(local, null).completed).toEqual({ a: true });
+    expect(mergeWithAccount(local, { completed: "nimporte" }).completed).toEqual({ a: true });
+  });
+});

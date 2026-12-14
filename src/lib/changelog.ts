@@ -8,6 +8,15 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.10.0",
+    date: "2026-12-14",
+    title: "KyaCode dans VS Code",
+    items: [
+      { emoji: "🧩", text: "Nouvelle extension KyaCode pour VS Code : les mêmes exercices, corrigés de la même façon, avec Kya à côté de ton code." },
+      { emoji: "🔄", text: "Connecte-toi depuis VS Code : tes réussites apparaissent aussi sur le site et sur ton téléphone." },
+    ],
+  },
+  {
     version: "1.9.0",
     date: "2026-12-14",
     title: "Un vrai éditeur de code",

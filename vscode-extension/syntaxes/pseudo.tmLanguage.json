@@ -1,0 +1,15 @@
+{
+  "scopeName": "source.kyacode-pseudo",
+  "name": "Pseudocode KyaCode",
+  "patterns": [
+    { "name": "comment.line.number-sign", "match": "#.*$" },
+    { "name": "string.quoted.double", "begin": "\"", "end": "\"", "patterns": [{ "name": "constant.character.escape", "match": "\\\\." }] },
+    { "name": "string.quoted.single", "begin": "'", "end": "'", "patterns": [{ "name": "constant.character.escape", "match": "\\\\." }] },
+    { "name": "constant.numeric", "match": "\\b\\d+(\\.\\d+)?\\b" },
+    { "name": "keyword.control", "match": "\\b(SI|ALORS|SINON|SINONSI|FINSI|TANTQUE|TANT|QUE|FINTANTQUE|POUR|DE|A|PAS|FINPOUR|FONCTION|RETOURNER|FINFONCTION|ET|OU|NON|VARIABLE)\\b" },
+    { "name": "constant.language", "match": "\\b(VRAI|FAUX|RIEN)\\b" },
+    { "name": "support.function", "match": "\\bAFFICHER\\b" },
+    { "name": "entity.name.function", "match": "\\b[A-Za-zÀ-ÖØ-öø-ÿ_][A-Za-zÀ-ÖØ-öø-ÿ0-9_]*(?=\\s*\\()" },
+    { "name": "keyword.operator", "match": "==|!=|<=|>=|//|[-+*/%<>=]" }
+  ]
+}
