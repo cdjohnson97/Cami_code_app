@@ -16,8 +16,12 @@ export type ToPanel =
   | { type: "result"; kind: "run" | "error" | "fail"; output: string[] | null; error: string | null; message?: string }
   | { type: "pass"; message: string; output: string[] | null; next: { id: string; title: string } | null; chapterDone: string | null }
   | { type: "mishka"; text: string; stern: boolean; quota?: { left: number; limit: number } }
-  | { type: "typing" };
+  | { type: "typing" }
+  /** Commentaire de l'enseignant·e sur une ligne (classe en direct) ; `done` le retire. */
+  | { type: "note"; note: { id: string; teacher: string; text: string; line: number; exercise: string } }
+  | { type: "noteDone"; id: string };
 
 export type FromPanel =
   | { type: "ready" | "run" | "check" | "reset" | "signIn" }
-  | { type: "next"; id: string };
+  | { type: "next"; id: string }
+  | { type: "noteShow" | "noteSeen"; id: string };

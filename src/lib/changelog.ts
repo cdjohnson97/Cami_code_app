@@ -8,6 +8,15 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.13.0",
+    date: "2026-12-14",
+    title: "Un mot de ton enseignant·e",
+    items: [
+      { emoji: "💬", text: "Ton enseignant·e peut regarder ton code pendant que tu travailles et te laisser un mot sur une ligne : Kya te l’apporte." },
+      { emoji: "👀", text: "« Voir la ligne » t’emmène à l’endroit exact, surligné en orange. Ça marche aussi dans VS Code." },
+    ],
+  },
+  {
     version: "1.12.0",
     date: "2026-12-14",
     title: "La classe en direct",

@@ -53,3 +53,10 @@ ul { padding-left: 18px; }
 .quota-track { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--vscode-foreground) 15%, transparent); overflow: hidden; margin-bottom: 4px; }
 .quota-fill { height: 100%; border-radius: inherit; background: var(--vscode-editorWarning-foreground); transform-origin: left; }
 .say.stern .quota-fill { background: var(--vscode-errorForeground); }
+
+/* Commentaire de l'enseignant·e (classe en direct) */
+.teacher-note { margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; border: 2px solid #E8902A; background: color-mix(in srgb, #E8902A 10%, var(--vscode-editorWidget-background)); overflow: hidden; }
+.teacher-note b { display: block; color: #E8902A; }
+.teacher-note .where { font-size: 12px; opacity: .75; }
+.teacher-note p { margin: 6px 0 8px; font-size: 14px; }
+.teacher-note .row { display: flex; gap: 6px; flex-wrap: wrap; }

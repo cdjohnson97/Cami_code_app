@@ -1190,6 +1190,19 @@ défi de la semaine). Design : `docs/superpowers/specs/2026-12-14-classe-en-dire
 - `GET /api/classes/[id]/live` : propriétaire ou admin (rôle relu en base).
 - Vérifié : Playwright avec l'API **simulée** (ordre des cartes, états, VS Code, ordinateur et 390 px, zéro erreur).
   **Pas** exécuté contre une base : les écritures `users.live` n'ont pas tourné sur MongoDB.
+- **Partie 2 (même jour) : le code en direct et les commentaires du prof.** Un clic sur une carte ouvre
+  `StudentLivePanel` : code de l'exercice en cours (`progress.code`, déjà poussé 1 à 3 s après la frappe par le site
+  comme par VS Code), relu toutes les 3 s, énoncé, essais ratés. Clic sur une ligne → commentaire (300 caractères,
+  `lib/liveNotes.ts`, testé) dans la collection `live_notes` (`GET/POST /api/classes/[id]/live/[studentId]`, propriétaire
+  ou admin via `classForTeacher`, élève membre de la classe). L'élève les reçoit **dans la réponse à son signe de vie**
+  (`notesFor`, non lus de moins de 24 h, 5 au plus) : sur le site, `TeacherNoteBubble` (Kya, en bas à droite ; « Voir la
+  ligne » ouvre le chapitre et surligne la ligne via `lib/editor/teacherLine.ts` + prop `markLine` de `CodeEditor` ;
+  « Compris ! » → `POST /api/notes/[id]/lu`, session ou jeton, et le prof voit « lu »). Dans VS Code (0.4.0) : carte
+  dans le panneau de Kya (ou notification si le panneau est fermé), ligne surlignée en orange avec le commentaire au
+  survol. Le signe de vie VS Code part au plus une fois par minute quand VS Code a le focus : un commentaire y arrive
+  en une minute au plus. Les toasts SweetAlert n'ont plus le flou d'arrière-plan des fenêtres (`cami-swal-toast-container`).
+  Vérifié dans Chromium avec l'API simulée (prof : ouvrir, commenter ; élève : bulle, ligne surlignée, « lu ») ;
+  **pas** contre une base, et le panneau VS Code n'a pas été testé à l'œil.
 
 ## Commandes utiles
 

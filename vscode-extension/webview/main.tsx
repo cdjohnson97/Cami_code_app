@@ -48,6 +48,8 @@ const KYA_SAYS: Record<string, string> = {
   pass: "Bravo, c’est validé ! 🌟",
 };
 
+type TeacherNote = Extract<ToPanel, { type: "note" }>["note"];
+
 function App() {
   const reduced = useReducedMotion() ?? false;
   const dark = useSyncExternalStore(subscribeTheme, isDark);
@@ -56,6 +58,7 @@ function App() {
   const [mood, setMood] = useState<MascotMood>("wave");
   const [says, setSays] = useState(KYA_SAYS.start);
   const [hints, setHints] = useState(0);
+  const [notes, setNotes] = useState<TeacherNote[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [pass, setPass] = useState<Pass | null>(null);
   const [confetti, setConfetti] = useState(0);
@@ -107,6 +110,12 @@ function App() {
         sfx.success();
         wake(m.chapterDone ? "clap" : "victory", KYA_SAYS.pass);
         setEx((cur) => (cur ? { ...cur, done: true } : cur));
+      } else if (m.type === "note") {
+        setNotes((cur) => (cur.some((n) => n.id === m.note.id) ? cur : [...cur, m.note]));
+        wake("wave", `${m.note.teacher} t’a laissé un mot sur ton code 👇`);
+        sfx.pop();
+      } else if (m.type === "noteDone") {
+        setNotes((cur) => cur.filter((n) => n.id !== m.id));
       } else if (m.type === "mishka") {
         setMishka({ text: m.text, stern: m.stern, quota: m.quota, key: Date.now() });
         if (m.stern) sfx.oops();
@@ -142,6 +151,20 @@ function App() {
           </motion.div>
         </AnimatePresence>
       </div>
+
+      <AnimatePresence>
+        {notes.map((n) => (
+          <motion.div key={n.id} className="teacher-note" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }}>
+            <b>💬 {n.teacher}</b>
+            <span className="where">« {n.exercise} », ligne {n.line}</span>
+            <p>{n.text}</p>
+            <div className="row">
+              <button className="sec" onClick={() => send({ type: "noteShow", id: n.id })}>👀 Voir la ligne</button>
+              <button onClick={() => send({ type: "noteSeen", id: n.id })}>Compris !</button>
+            </div>
+          </motion.div>
+        ))}
+      </AnimatePresence>
 
       <p className="chap">{ex.chapter} · {ex.lang === "pseudo" ? "pseudocode" : "Python"}{ex.done ? " · ✓ réussi" : ""}</p>
       <h1>{ex.title}</h1>
