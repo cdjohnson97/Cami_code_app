@@ -3,6 +3,8 @@ import { auth } from "@/auth";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { validateDevoir } from "@/lib/cloud/shape";
+import { cleanExerciseIds, devoirExercises, devoirRow } from "@/lib/devoirs";
+import { findExerciseEntry } from "@/lib/staffExercises";
 
 const error = (status: number, message: string) => Response.json({ error: message }, { status });
 
@@ -46,25 +48,28 @@ export async function GET(request: Request) {
   }
 
   const docs = await devoirs.find(filter).sort({ createdAt: -1 }).toArray();
-  // Pour un·e élève : quels devoirs a-t-il/elle déjà rendus ? (affiché dans son espace)
-  const submitted = new Set<string>();
-  if (role === "student" && docs.length) {
-    const rendus = await collections().devoirsSoumis
-      .find({ userId: me.id, devoirId: { $in: docs.map((d) => d._id) } }, { projection: { devoirId: 1 } })
-      .toArray();
-    for (const r of rendus) submitted.add(r.devoirId.toHexString());
-  }
+  // Pour un·e élève : où il ou elle en est sur chaque exercice (réussi / essayé / pas fait), calculé
+  // depuis sa progression (lib/devoirs.ts). Plus de « rendu » manuel.
+  const myProgress = role === "student" && docs.length ? await collections().progress.findOne({ _id: me.id }, { projection: { completed: 1, completedAt: 1, code: 1 } }) : null;
   return Response.json({
-    devoirs: docs.map((d) => ({
-      id: d._id.toHexString(),
-      classId: d.classId.toHexString(),
-      exerciseId: d.exerciseId,
-      title: d.title,
-      dueDate: d.dueDate?.toISOString() ?? null,
-      createdBy: d.createdBy.toHexString(),
-      createdAt: d.createdAt.toISOString(),
-      ...(role === "student" ? { submitted: submitted.has(d._id.toHexString()) } : {}),
-    })),
+    devoirs: docs.map((d) => {
+      const ids = devoirExercises(d);
+      const row = role === "student" ? devoirRow(myProgress as Parameters<typeof devoirRow>[0], ids, d.dueDate?.getTime() ?? null) : null;
+      return {
+        id: d._id.toHexString(),
+        classId: d.classId.toHexString(),
+        exerciseId: d.exerciseId,
+        exercises: ids.map((id, i) => {
+          const e = findExerciseEntry(id);
+          return { id, title: e?.exerciseTitle ?? id, chapterId: e?.chapterId ?? null, chapterTitle: e?.chapterTitle ?? "", ...(row ? { status: row.cells[i].status, late: row.cells[i].late } : {}) };
+        }),
+        title: d.title,
+        dueDate: d.dueDate?.toISOString() ?? null,
+        createdBy: d.createdBy.toHexString(),
+        createdAt: d.createdAt.toISOString(),
+        ...(row ? { passed: row.passed, total: row.total, state: row.state } : {}),
+      };
+    }),
   });
 }
 
@@ -85,6 +90,14 @@ export async function POST(request: Request) {
     return error(400, "JSON invalide");
   }
 
+  // Devoirs riches : `exerciseIds` (1 à 20 exercices du cours) ; `exerciseId` seul reste accepté.
+  let exerciseIds: string[] | null = null;
+  if (body && typeof body === "object" && "exerciseIds" in body) {
+    const { exerciseIds: raw, ...rest } = body as Record<string, unknown>;
+    exerciseIds = cleanExerciseIds(raw);
+    if (!exerciseIds) return error(400, "Choisis entre 1 et 20 exercices du parcours.");
+    body = { ...rest, exerciseId: exerciseIds[0] };
+  }
   const result = validateDevoir(body);
   if (!result.ok) return error(400, `Champ invalide: ${result.field}`);
 
@@ -109,6 +122,7 @@ export async function POST(request: Request) {
     _id: new ObjectId(),
     classId: new ObjectId(classId),
     exerciseId,
+    exerciseIds: exerciseIds ?? [exerciseId],
     title,
     dueDate: dueDate ? new Date(dueDate) : null,
     createdBy: me.id,

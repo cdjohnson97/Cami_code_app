@@ -10,6 +10,15 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.15.0",
+    date: "2026-12-14",
+    title: "Des devoirs à plusieurs exercices",
+    items: [
+      { emoji: "📚", text: "Un devoir peut maintenant contenir plusieurs exercices du parcours." },
+      { emoji: "✅", text: "Plus besoin de « rendre » : chaque exercice réussi compte tout seul, et tu vois ce qui reste à faire." },
+    ],
+  },
+  {
     version: "1.14.0",
     date: "2026-12-14",
     title: "Le tableau de bord des enseignant·e·s",
