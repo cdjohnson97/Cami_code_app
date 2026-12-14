@@ -109,6 +109,28 @@ function Sky({ hour, reduced }: { hour: number; reduced: boolean }) {
   );
 }
 
+/** Enseignant·e ou admin sur le parcours : son espace à un clic, tout en haut de l'accueil. */
+function StaffBanner() {
+  const role = useAuthStore((u) => u.role);
+  if (role !== "teacher" && role !== "admin") return null;
+  const teacher = role === "teacher";
+  return (
+    <motion.a
+      variants={rise}
+      href={teacher ? "/enseignant" : "/admin"}
+      className="flex items-center gap-3 rounded-(--radius) px-4 py-3 no-underline"
+      style={{ background: "var(--accent)", color: "var(--accent-ink)" }}
+    >
+      <span aria-hidden className="text-[22px]">🏫</span>
+      <span className="min-w-0 flex-1">
+        <b className="block text-[15px]">{teacher ? "Ton espace enseignant" : "L’espace admin"}</b>
+        <span className="block text-[13px] opacity-90">{teacher ? "Tes classes en direct, les devoirs, l’activité de tes élèves." : "Le suivi, les classes et les comptes enseignants."}</span>
+      </span>
+      <span aria-hidden className="text-[18px]">→</span>
+    </motion.a>
+  );
+}
+
 export function HomeDashboard() {
   const reduced = !!useReducedMotion();
   const wide = useWide();
@@ -189,6 +211,8 @@ export function HomeDashboard() {
           )}
         </div>
       </motion.section>
+
+      <StaffBanner />
 
       <VscodePresence />
 

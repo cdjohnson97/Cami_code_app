@@ -1250,6 +1250,22 @@ montre classes et élèves ; ✕ remet le rôle `student` (route existante `PATC
 simulée (le contrôle admin étant fait au rendu serveur, le composant a été monté sur une page d'essai supprimée ensuite).
 Pas contre une base.
 
+## Retours enseignants (2026-12-14, suite)
+
+- **Bug corrigé, annonces** : `api/annonces` lisait `me.id` sur un `ObjectId` nu (qui a lui-même une propriété `.id` :
+  ses octets), donc le compte n'était jamais trouvé et tout le monde était « élève » (403). `currentUser()` renvoie
+  maintenant `{ id }`, comme les autres routes. Piège à retenir : `tsc` ne voit rien, `ObjectId.id` existe.
+- **Aide visible** : `helpOf` (`lib/teacherDashboard.ts`, testé) lit `usedSolution` / `usedPaste` de la progression :
+  `solution` | `paste` | `both`. Étiquette `HelpTag` dans le fil d'activité, 💡/📋 dans les cases du suivi des devoirs.
+- **Activité** : la carte du tableau de bord ne montre que 8 lignes (hauteur bornée) ; tout le fil est sur
+  `/enseignant/activite` (onglet « Activité » : classe, type « Avec aide », recherche d'élève sans accents, par jour,
+  « Voir plus » par 40 ; `filterFeed`, testé ; clic → code de l'élève).
+- **Examens** : `devoirs.startAt` / `endAt` (instants exacts, saisis en heure locale du prof). En retard = réussi
+  après `endAt` (à la minute) ; `early` = déjà réussi avant `startAt` (« avant » dans le suivi). Avant le début, l'élève
+  voit l'heure mais pas les liens vers les exercices. Textes : `devoirWhen` (`lib/devoirs.ts`, testé).
+- **Arrivée selon le rôle** : `/login` sans `callbackUrl` envoie vers `/accueil` (serveur : rôle relu en base →
+  `/enseignant`, `/admin` ou `/`). Sur l'accueil du parcours, un bandeau mène à l'espace enseignant / admin.
+
 ## Commandes utiles
 
 ```bash

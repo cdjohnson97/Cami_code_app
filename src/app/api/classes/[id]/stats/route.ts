@@ -85,6 +85,8 @@ export async function GET(
     exerciseId: d.exerciseId,
     exercises: devoirExercises(d).map((x) => ({ id: x, title: findExerciseEntry(x)?.exerciseTitle ?? x, chapterTitle: findExerciseEntry(x)?.chapterTitle ?? "" })),
     dueDate: d.dueDate?.toISOString() ?? null,
+    startAt: d.startAt?.toISOString() ?? null,
+    endAt: d.endAt?.toISOString() ?? null,
     createdAt: d.createdAt.toISOString(),
   }));
 
