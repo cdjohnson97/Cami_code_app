@@ -2,7 +2,7 @@
   "name": "kyacode",
   "displayName": "KyaCode",
   "description": "Le parcours KyaCode dans VS Code : exercices de pseudocode et de Python, corrigés automatiquement, avec Kya.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "kyacode",
   "license": "UNLICENSED",
   "private": true,

@@ -1,5 +1,6 @@
 "use client";
 
+import { VscodePresence } from "./VscodePresence";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
@@ -188,6 +189,8 @@ export function HomeDashboard() {
           )}
         </div>
       </motion.section>
+
+      <VscodePresence />
 
       {/* ---- reprendre ---- */}
       <motion.section id="reprendre" variants={rise} className={`${card} relative scroll-mt-20 overflow-hidden`} style={cardStyle}>

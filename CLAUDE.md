@@ -725,6 +725,19 @@ reprend **le cours, le moteur et les correcteurs du site** sans les recopier : e
   appelé par `PUT /api/me`, site **et** extension) : le correcteur du cours est relancé sur le code enregistré, une
   réussite qui ne passe pas est retirée et renvoyée dans `rejected` (l'extension la retire aussi chez elle). 93 exercices
   revérifiés en ~0,2 s. Ce qui reste possible : recopier une réponse à la main.
+- **0.3.0 (2026-12-14, suite)** : la fenêtre de réussite montre **Mishka** (3D, `cheer`/`clap` puis `talk`), plus Kya ;
+  la bulle de collage a une **barre des collages restants** (`quota` dans le message `mishka`). La page `/app-connexion`
+  dit « 👉 Clique ici pour retourner dans VS Code ».
+- **Présence** (`lib/app/presence.ts`, testé ; `POST/GET /api/app/presence`) : l'extension envoie un signe de vie (jeton
+  d'appareil) à l'ouverture d'un exercice puis au plus toutes les 2 min tant que VS Code a le focus et qu'on y travaille
+  (`users.vscode = { seenAt, exerciseId }`). Le site (`VscodePresence`, accueil, Réglages, guide) relit toutes les
+  minutes : « En ce moment dans VS Code » (moins de 5 min, `LIVE_MS`) ou la dernière séance (7 jours au plus). Quand
+  `seenAt` avance, il envoie `cami-repull` : `CloudSync` relit la progression du compte et la **fusionne** (seulement
+  les clés de progression, `useAppStore.setState`), donc les réussites faites dans VS Code apparaissent sans recharger.
+- **Guide** (`/guide`, `GuidePage.tsx`, entrée ⌨️ du menu) : onglets « Dans le navigateur » (raccourcis de `CodeEditor`)
+  et « Dans VS Code » (installer, se connecter, raccourcis de `package.json`, ce qui est noté ; `#vscode` ouvre cet
+  onglet). Si tu changes un raccourci, change le guide. L'extension se télécharge depuis
+  **`public/telechargements/kyacode.vsix`** : à recopier après chaque `npm run package`.
 - Paquet : `npm run package` → `kyacode-<version>.vsix` (publieur `kyacode`, pas encore sur le Marketplace : il faut un
   compte éditeur Microsoft à l'utilisateur).
 

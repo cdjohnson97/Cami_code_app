@@ -6,6 +6,7 @@ import { alertError, toast } from "@/lib/swal";
 import { useAppStore } from "@/store/useAppStore";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { AccountCard } from "./AccountCard";
+import { VscodePresence } from "./VscodePresence";
 import { InstallCard } from "./InstallCard";
 import { GenderChoice } from "./GenderChoice";
 import { Mascot } from "./Mascot";
@@ -330,6 +331,7 @@ export function SettingsPage() {
           {/* (la carte a son propre titre : la section le donne déjà) */}
           <div className="[&>div]:mb-0 [&>div]:max-w-none [&>div>h3:first-child]:hidden">
             <AccountCard />
+            <div className="mt-3"><VscodePresence /></div>
           </div>
         </Section>
       )}

@@ -15,7 +15,7 @@ export type ToPanel =
   | { type: "exercise"; exercise: PanelExercise; signedIn: boolean; kyaLook?: unknown; mishkaLook?: unknown; sound: boolean }
   | { type: "result"; kind: "run" | "error" | "fail"; output: string[] | null; error: string | null; message?: string }
   | { type: "pass"; message: string; output: string[] | null; next: { id: string; title: string } | null; chapterDone: string | null }
-  | { type: "mishka"; text: string; stern: boolean }
+  | { type: "mishka"; text: string; stern: boolean; quota?: { left: number; limit: number } }
   | { type: "typing" };
 
 export type FromPanel =

@@ -18,6 +18,7 @@ import { SandboxPage } from "./SandboxPage";
 import { CertificatePage } from "./CertificatePage";
 import { BadgesPage } from "./BadgesPage";
 import { AtelierPage } from "./AtelierPage";
+import { GuidePage } from "./GuidePage";
 import { SettingsPage } from "./SettingsPage";
 import { KyaStoryPage, StoryPlayer } from "./kyaStory/KyaStoryPage";
 import { PSEUDO_SCENES } from "./grandO/scenesPseudo";
@@ -205,6 +206,7 @@ export function AppShell() {
                 {route.view === "badges" && <BadgesPage />}
                 {route.view === "reglages" && <SettingsPage />}
                 {route.view === "atelier" && <AtelierPage />}
+                {route.view === "guide" && <GuidePage />}
               </motion.div>
             </AnimatePresence>
           )}
