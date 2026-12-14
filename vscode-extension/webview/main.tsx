@@ -34,7 +34,7 @@ const SLEEP_AFTER = 60_000;
 
 type Result = Extract<ToPanel, { type: "result" }>;
 type Pass = Extract<ToPanel, { type: "pass" }>;
-type MishkaVisit = { text: string; stern: boolean; key: number };
+type MishkaVisit = { text: string; stern: boolean; key: number; quota?: { left: number; limit: number } };
 
 const KYA_SAYS: Record<string, string> = {
   start: "Lis la mission, écris ton code à gauche, puis « Exécuter » (Ctrl+Entrée) et « Vérifier » (Ctrl+Maj+Entrée).",
@@ -108,7 +108,7 @@ function App() {
         wake(m.chapterDone ? "clap" : "victory", KYA_SAYS.pass);
         setEx((cur) => (cur ? { ...cur, done: true } : cur));
       } else if (m.type === "mishka") {
-        setMishka({ text: m.text, stern: m.stern, key: Date.now() });
+        setMishka({ text: m.text, stern: m.stern, quota: m.quota, key: Date.now() });
         if (m.stern) sfx.oops();
         else sfx.pop();
       }
@@ -172,15 +172,21 @@ function App() {
       <p className="note">Un assistant d’intelligence artificielle dans VS Code ? Essaie d’abord sans lui : c’est toi qui dois apprendre.</p>
 
       <Confetti token={confetti} />
-      <AnimatePresence>{pass && <PassWindow key="pass" pass={pass} reduced={reduced} onStay={() => setPass(null)} />}</AnimatePresence>
-      <AnimatePresence>{mishka && <MishkaVisitor key={mishka.key} visit={mishka} look={mishkaLook} reduced={reduced} dark={dark} />}</AnimatePresence>
+      <AnimatePresence>{pass && <PassWindow key="pass" pass={pass} reduced={reduced} look={mishkaLook} dark={dark} onStay={() => setPass(null)} />}</AnimatePresence>
+      <AnimatePresence>{mishka && !pass && <MishkaVisitor key={mishka.key} visit={mishka} look={mishkaLook} reduced={reduced} dark={dark} />}</AnimatePresence>
     </MotionConfig>
   );
 }
 
 /** « Bravo ! » puis l'exercice suivant s'ouvre tout seul, sauf si l'élève choisit de rester. */
-function PassWindow({ pass, reduced, onStay }: { pass: Pass; reduced: boolean; onStay: () => void }) {
+function PassWindow({ pass, reduced, look, dark, onStay }: { pass: Pass; reduced: boolean; look: MishkaLook; dark: boolean; onStay: () => void }) {
   const next = pass.next;
+  const [failed, setFailed] = useState(false);
+  const [mood, setMood] = useState<MishkaMood>(pass.chapterDone ? "cheer" : "clap");
+  useEffect(() => {
+    const t = setTimeout(() => setMood("talk"), 1800);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     if (!next) return;
     const t = setTimeout(() => send({ type: "next", id: next.id }), NEXT_DELAY * 1000);
@@ -196,7 +202,14 @@ function PassWindow({ pass, reduced, onStay }: { pass: Pass; reduced: boolean; o
         animate={{ scale: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 260, damping: 16 }}
       >
-        <Mascot mood={pass.chapterDone ? "clap" : "victory"} size={130} variant="3d" interactive={false} wander={false} />
+        <div className="win-mishka">
+          {failed || reduced ? (
+            <img src={MISHKA_STILL} alt="" style={{ height: 170, width: 120, objectFit: "contain" }} />
+          ) : (
+            <Mishka3D look={look} mood={mood} size={180} reduced={reduced} dark={dark} onError={() => setFailed(true)} />
+          )}
+        </div>
+        <p className="who">Mishka</p>
         <h2>{pass.chapterDone ? "Chapitre terminé ! 🎉" : "Exercice réussi ! 🌟"}</h2>
         <p>{pass.chapterDone ? `Tu as fini « ${pass.chapterDone} ».` : pass.message}</p>
         {next ? (
@@ -242,6 +255,19 @@ function MishkaVisitor({ visit, look, reduced, dark }: { visit: MishkaVisit; loo
       <motion.div className={`say${visit.stern ? " stern" : ""}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduced ? 0 : 1 }}>
         <b>Mishka</b>
         {visit.text}
+        {visit.quota && (
+          <div className="quota" aria-label={`${visit.quota.left} collages restants sur ${visit.quota.limit}`}>
+            <div className="quota-track">
+              <motion.div
+                className="quota-fill"
+                initial={{ scaleX: Math.min(1, (visit.quota.left + 1) / visit.quota.limit) }}
+                animate={{ scaleX: visit.quota.left / visit.quota.limit }}
+                transition={{ delay: reduced ? 0 : 1.4, duration: reduced ? 0 : 0.8 }}
+              />
+            </div>
+            <span>{visit.quota.left} / {visit.quota.limit} collages restants</span>
+          </div>
+        )}
       </motion.div>
       {failed || reduced ? (
         <img src={MISHKA_STILL} alt="" style={{ height: 200, width: 140, objectFit: "contain" }} />

@@ -115,6 +115,29 @@ export function CloudSync() {
     })();
   }, [user, setSyncStatus, setIsAdmin]);
 
+  // 2 bis. Re-read the account's progress on demand (event `cami-repull`, sent by VscodePresence when
+  //    the learner is working in VS Code): what was passed there shows up here without a reload.
+  useEffect(() => {
+    if (!cloudEnabled) return;
+    const onRepull = async () => {
+      const current = useAuthStore.getState().user;
+      if (!current || readyForUser.current !== current.id) return;
+      try {
+        const res = await fetch("/api/me", { cache: "no-store" });
+        if (!res.ok) return;
+        const remote = (await res.json()) as RemoteData;
+        if (!remote.progress || readyForUser.current !== current.id) return;
+        useAppStore.setState(mergeProgress(pickProgress(useAppStore.getState()), remote.progress));
+        lastPushed.current = { ...lastPushed.current, progress: null };
+        schedulePush.current?.();
+      } catch {
+        // pas de réseau : on réessaiera au prochain signe de vie
+      }
+    };
+    window.addEventListener("cami-repull", onRepull);
+    return () => window.removeEventListener("cami-repull", onRepull);
+  }, []);
+
   // 3. Debounced push on every subsequent change.
   useEffect(() => {
     if (!cloudEnabled) return;

@@ -16,7 +16,7 @@ export default function OpenApp({ state, href }: Props) {
 
   const text =
     state === "ready"
-      ? "C’est bon, tu es connecté·e ! Je te renvoie dans VS Code. Si rien ne s’ouvre, touche le bouton."
+      ? "C’est bon, tu es connecté·e ! Je te renvoie dans VS Code. Si ton navigateur te demande d’ouvrir Visual Studio Code, accepte. Si rien ne s’ouvre, touche le bouton."
       : state === "disabled"
         ? "Les comptes ne sont pas activés sur ce serveur KyaCode."
         : "Ce lien de connexion n’est pas valide. Relance « Se connecter » depuis l’extension KyaCode de VS Code.";
@@ -26,12 +26,13 @@ export default function OpenApp({ state, href }: Props) {
       <Mascot size={120} mood={state === "ready" ? "happy" : "think"} />
       <p className="max-w-md text-[17px] leading-relaxed">{text}</p>
       {href && (
-        <a href={href} className="rounded-[11px] px-5 py-3 font-semibold text-white" style={{ background: "var(--accent)" }}>
-          Ouvrir VS Code
+        <a href={href} className="flex flex-col items-center rounded-[14px] px-6 py-3.5 font-semibold text-white shadow-lg" style={{ background: "var(--accent)" }}>
+          <span className="text-[17px]">👉 Clique ici pour retourner dans VS Code</span>
+          <span className="text-[13px] font-normal opacity-85">et finir ta connexion à KyaCode</span>
         </a>
       )}
       <p className="text-sm" style={{ color: "var(--ink-soft)" }}>
-        Tu peux fermer cet onglet ensuite. <Link href="/" className="underline">Aller sur KyaCode</Link>
+        Tu peux fermer cet onglet ensuite. <Link href="/guide" className="underline">Comment travailler dans VS Code</Link> · <Link href="/" className="underline">Aller sur KyaCode</Link>
       </p>
     </main>
   );

@@ -3,7 +3,7 @@
 // client tree — see app/(parcours)/ — the URL just says which view it shows.
 import { findChapterEntry, flatChapters } from "./progress";
 
-export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python";
+export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python" | "guide";
 export type Route = { view: View } | { view: "chapter"; chapterId: string };
 
 export const HOME: Route = { view: "home" };
@@ -23,6 +23,7 @@ const SLUGS: Record<Exclude<View, "home">, string> = {
   atelier: "atelier",
   complexite: "complexite",
   "complexite-python": "complexite-python",
+  guide: "guide",
 };
 const VIEW_BY_SLUG = Object.fromEntries(Object.entries(SLUGS).map(([view, slug]) => [slug, view])) as Record<string, View>;
 
@@ -39,6 +40,7 @@ const VIEW_TITLES: Record<Exclude<View, "home">, string> = {
   atelier: "L'atelier de Kya",
   complexite: "Le voyage du grand O",
   "complexite-python": "Le voyage du grand O en Python",
+  guide: "Guide : l'éditeur et VS Code",
 };
 
 /** Pages plein écran (une histoire avec Kya, sans menu ni barre latérale). */
