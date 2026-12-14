@@ -106,7 +106,7 @@ export function swal(options: SwalOptions) {
     hideClass: { popup: "cami-swal-hide", backdrop: "swal2-backdrop-hide" },
     customClass: {
       ...extra,
-      container: `cami-swal-container ${extra.container ?? ""}`.trim(),
+      container: `${isToast ? "cami-swal-toast-container" : "cami-swal-container"} ${extra.container ?? ""}`.trim(),
       popup: `cami-swal-popup ${isToast && icon ? `cami-swal-toast-${icon}` : ""} ${extra.popup ?? ""}`.trim(),
       title: `cami-swal-title ${extra.title ?? ""}`.trim(),
       confirmButton: `cami-swal-confirm ${danger ? "cami-swal-danger" : ""} ${extra.confirmButton ?? ""}`.trim(),

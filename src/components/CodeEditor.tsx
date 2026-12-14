@@ -25,6 +25,7 @@ import { autocompletion, acceptCompletion, completionStatus, type Completion as 
 import { linter, type Diagnostic as CmDiagnostic } from "@codemirror/lint";
 import { search, searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { tags } from "@lezer/highlight";
+import { showTeacherLine, teacherLine } from "@/lib/editor/teacherLine";
 import { applyCompletion, getCompletions, type CompletionKind } from "@/lib/completions";
 import { diagnose, type Diagnostic } from "@/lib/diagnostics";
 import { autoPair, indentSelection, smartBackspace, smartEnter, toggleComment, type Edit } from "@/lib/editorKeys";
@@ -104,6 +105,7 @@ function editorTheme(tall: boolean): Extension {
         backgroundColor: "color-mix(in srgb, var(--editor-kw) 28%, transparent) !important",
       },
       ".cm-activeLine": { backgroundColor: "rgba(236, 232, 245, 0.055)" },
+      ".cm-line.cm-teacher-line": { backgroundColor: "rgba(232, 144, 42, 0.22)", boxShadow: "inset 3px 0 0 #E8902A" },
       ".cm-gutters": { backgroundColor: "transparent", color: "var(--editor-ink-soft)", border: "none" },
       ".cm-lineNumbers .cm-gutterElement": { padding: "0 4px 0 14px", minWidth: "34px" },
       ".cm-activeLineGutter": { backgroundColor: "transparent", color: "var(--editor-ink)", fontWeight: "600" },
@@ -191,6 +193,7 @@ export function CodeEditor({
   onPasteCode,
   prelude,
   tall = false,
+  markLine = null,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -201,6 +204,8 @@ export function CodeEditor({
   prelude?: string;
   /** A bigger editor (the workshop): more room, a larger font. */
   tall?: boolean;
+  /** Ligne commentée par l'enseignant·e (classe en direct) : surlignée. */
+  markLine?: number | null;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -261,6 +266,7 @@ export function CodeEditor({
       state: EditorState.create({
         doc: value,
         extensions: [
+          teacherLine,
           lineNumbers(),
           foldGutter({ openText: "▾", closedText: "▸" }),
           highlightActiveLineGutter(),
@@ -346,6 +352,12 @@ export function CodeEditor({
     // `value` n'est lu qu'à la création : ensuite, l'effet ci-dessous garde le texte à jour.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang, prelude, tall]);
+
+  // ---- Ligne commentée par l'enseignant·e ----
+  useEffect(() => {
+    const view = viewRef.current;
+    if (view) showTeacherLine(view, markLine);
+  }, [markLine, lang, prelude, tall]);
 
   // ---- Texte changé de l'extérieur (Réinitialiser, solution, changement d'exercice) ----
   useEffect(() => {

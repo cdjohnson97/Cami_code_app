@@ -30,6 +30,7 @@ import { ChapterTravelOverlay } from "./ChapterTravelOverlay";
 import { detectWebgl, Mascot } from "./Mascot";
 import { CloudSync } from "./CloudSync";
 import { LiveBeat } from "./LiveBeat";
+import { TeacherNoteBubble } from "./TeacherNoteBubble";
 import { InstallBanner } from "./InstallBanner";
 import { UpdatePrompt } from "./UpdatePrompt";
 import { WhatsNew, useWhatsNewOpen } from "./WhatsNew";
@@ -223,6 +224,7 @@ export function AppShell() {
         <LiveBeat />
         {!story && <InstallBanner />}
         <UpdatePrompt />
+        {!story && !splash && <TeacherNoteBubble />}
         {!story && !splash && <WhatsNew />}
       </div>
       {splashLayer}

@@ -1,12 +1,13 @@
 import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { cloudEnabled } from "@/lib/cloud/config";
-import { recordBeat } from "@/lib/cloud/live";
+import { notesFor, recordBeat } from "@/lib/cloud/live";
 import { cleanExerciseId } from "@/lib/app/presence";
 import { rateLimit } from "@/lib/rateLimit";
 
 // POST { exerciseId, fails } : signe de vie du site (toutes les 30 s, voir LiveBeat), pour l'onglet
-// « En direct » de la classe. Rien n'est écrit si l'élève n'a pas de classe (204).
+// « En direct » de la classe. Rien n'est écrit si l'élève n'a pas de classe. Réponse : { ok, notes }
+// (commentaires du prof non lus, lib/liveNotes.ts).
 
 export async function POST(request: Request) {
   if (!cloudEnabled) return Response.json({ error: "Comptes désactivés" }, { status: 404 });
@@ -20,6 +21,8 @@ export async function POST(request: Request) {
     // corps vide
   }
   const fails = typeof body.fails === "number" && Number.isFinite(body.fails) ? Math.min(999, Math.max(0, body.fails)) : 0;
-  const saved = await recordBeat(new ObjectId(id), { exerciseId: cleanExerciseId(body.exerciseId), fails, via: "web" });
-  return saved ? Response.json({ ok: true }) : new Response(null, { status: 204 });
+  const user = new ObjectId(id);
+  const saved = await recordBeat(user, { exerciseId: cleanExerciseId(body.exerciseId), fails, via: "web" });
+  // Les commentaires du prof en attente voyagent dans la réponse : pas d'interrogation en plus.
+  return Response.json({ ok: saved, notes: saved ? await notesFor(user) : [] });
 }

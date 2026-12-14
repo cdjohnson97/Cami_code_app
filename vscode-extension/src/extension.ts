@@ -230,12 +230,18 @@ function showPanel(found: FoundExercise) {
     panelReady = false;
     panel.onDidDispose(() => { panel = undefined; panelReady = false; });
     panel.webview.onDidReceiveMessage((m: FromPanel) => {
-      if (m.type === "ready") { panelReady = true; postExercise(); }
+      if (m.type === "ready") {
+        panelReady = true;
+        postExercise();
+        for (const n of notes.values()) post({ type: "note", note: { id: n.id, teacher: n.teacher, text: n.text, line: n.line, exercise: findExercise(n.exerciseId)?.exercise.title ?? "" } });
+      }
       else if (m.type === "run") run();
       else if (m.type === "check") check();
       else if (m.type === "reset") void reset();
       else if (m.type === "signIn") void signIn();
       else if (m.type === "next") void openExercise(m.id);
+      else if (m.type === "noteShow") void showNoteLine(m.id);
+      else if (m.type === "noteSeen") noteSeen(m.id);
     });
     panel.webview.html = panelHtml(panel.webview);
     return;
@@ -370,7 +376,85 @@ function beat(force = false) {
   const now = Date.now();
   if (!force && now - lastPresence < 60_000) return;
   lastPresence = now;
-  void api("/api/app/presence", { method: "POST", body: JSON.stringify({ exerciseId: panelExercise ?? null, fails: panelExercise ? failedThisSession[panelExercise] ?? 0 : 0 }) }).catch(() => undefined);
+  void api("/api/app/presence", { method: "POST", body: JSON.stringify({ exerciseId: panelExercise ?? null, fails: panelExercise ? failedThisSession[panelExercise] ?? 0 : 0 }) })
+    .then((r) => (r.ok ? (r.json() as Promise<{ notes?: Note[] }>) : null))
+    .then((d) => d?.notes?.forEach(receiveNote))
+    .catch(() => undefined);
+}
+
+// ---------- commentaires de l'enseignant·e (classe en direct) ----------
+
+type Note = { id: string; exerciseId: string; line: number; text: string; teacher: string };
+const notes = new Map<string, Note>();
+const seenNotes = new Set<string>();
+let noteDecoration: vscode.TextEditorDecorationType | undefined;
+
+function receiveNote(n: Note) {
+  if (notes.has(n.id) || seenNotes.has(n.id)) return;
+  const found = findExercise(n.exerciseId);
+  if (!found) return;
+  notes.set(n.id, n);
+  decorateNotes();
+  if (panel && panelReady) {
+    post({ type: "note", note: { id: n.id, teacher: n.teacher, text: n.text, line: n.line, exercise: found.exercise.title } });
+    panel.reveal(vscode.ViewColumn.Beside, true);
+  } else {
+    void vscode.window
+      .showInformationMessage(`💬 ${n.teacher} (« ${found.exercise.title} », ligne ${n.line}) : ${n.text}`, "Voir la ligne", "Compris !")
+      .then((choice) => {
+        if (choice === "Voir la ligne") void showNoteLine(n.id);
+        else if (choice === "Compris !") noteSeen(n.id);
+      });
+  }
+}
+
+/** Surligne, dans chaque exercice ouvert, les lignes commentées (survol = le commentaire). */
+function decorateNotes() {
+  noteDecoration ??= vscode.window.createTextEditorDecorationType({
+    isWholeLine: true,
+    backgroundColor: "rgba(232, 144, 42, 0.18)",
+    borderColor: "#E8902A",
+    borderStyle: "solid",
+    borderWidth: "0 0 0 3px",
+    overviewRulerColor: "#E8902A",
+    overviewRulerLane: vscode.OverviewRulerLane.Left,
+    after: { contentText: "  💬 un mot de ton enseignant·e", color: "#C46F12", fontStyle: "italic" },
+  });
+  for (const editor of vscode.window.visibleTextEditors) {
+    const found = exerciseOf(editor.document);
+    const mine = found ? [...notes.values()].filter((n) => n.exerciseId === found.exercise.id) : [];
+    editor.setDecorations(
+      noteDecoration,
+      mine.map((n) => {
+        const line = Math.min(Math.max(0, n.line - 1), editor.document.lineCount - 1);
+        return { range: editor.document.lineAt(line).range, hoverMessage: new vscode.MarkdownString(`**💬 ${n.teacher}** : ${n.text}`) };
+      }),
+    );
+  }
+}
+
+async function showNoteLine(id: string) {
+  const n = notes.get(id);
+  if (!n) return;
+  await openExercise(n.exerciseId);
+  const editor = vscode.window.activeTextEditor;
+  if (editor) {
+    const line = Math.min(Math.max(0, n.line - 1), editor.document.lineCount - 1);
+    const pos = new vscode.Position(line, editor.document.lineAt(line).firstNonWhitespaceCharacterIndex);
+    editor.selection = new vscode.Selection(pos, pos);
+    editor.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
+  }
+  decorateNotes();
+  post({ type: "note", note: { id: n.id, teacher: n.teacher, text: n.text, line: n.line, exercise: findExercise(n.exerciseId)?.exercise.title ?? "" } });
+}
+
+/** « Compris ! » : le surlignage disparaît et l'enseignant·e voit « lu ». */
+function noteSeen(id: string) {
+  notes.delete(id);
+  seenNotes.add(id);
+  decorateNotes();
+  post({ type: "noteDone", id });
+  void api(`/api/notes/${id}/lu`, { method: "POST" }).catch(() => undefined);
 }
 
 // ---------- compte et synchronisation ----------
@@ -471,6 +555,7 @@ export async function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     { dispose: () => clearInterval(heartbeat) },
     vscode.window.onDidChangeWindowState((w) => w.focused && beat()),
+    vscode.window.onDidChangeVisibleTextEditors(() => notes.size && decorateNotes()),
     output,
     diagnostics,
     vscode.window.registerTreeDataProvider("kyacode.exercices", tree),

@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import type { Chapter, Exercise, MascotMood, Phase } from "@/lib/types";
 import { useAppStore } from "@/store/useAppStore";
 import { CodeEditor } from "./CodeEditor";
+import { useMarkedLine } from "@/lib/teacherNotes";
 import { Mascot } from "./Mascot";
 import { highlightCode } from "@/lib/highlight";
 
@@ -44,6 +45,7 @@ export function ExerciseCard({
   const completeExercise = useAppStore((s) => s.completeExercise);
 
   const [code, setCode] = useState(savedCode ?? ex.starter);
+  const markedLine = useMarkedLine(ex.id);
   const [consoleLines, setConsoleLines] = useState<string[] | null>(null);
   const [consoleErr, setConsoleErr] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
@@ -245,7 +247,7 @@ export function ExerciseCard({
       )}
 
       <div className="mt-3.5 mx-5">
-        <CodeEditor value={code} onChange={updateCode} lang={langKey} onPasteCode={handlePasteCode} />
+        <CodeEditor value={code} onChange={updateCode} lang={langKey} onPasteCode={handlePasteCode} markLine={markedLine} />
       </div>
 
       {pasteWarning && !completed && (
