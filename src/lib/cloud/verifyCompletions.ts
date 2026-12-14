@@ -1,0 +1,49 @@
+import { CURRICULUM, PHASE_ORDER } from "@/lib/curriculum";
+import type { Exercise, Phase } from "@/lib/types";
+
+// Contre la triche : le site et l'extension VS Code disent au serveur « exercice réussi ». Avant de le
+// croire, le serveur relance le correcteur du cours sur le code enregistré. Seules les NOUVELLES réussites
+// (absentes du compte) sont revérifiées : les anciennes l'ont déjà été, et ça reste rapide.
+
+let index: Map<string, { exercise: Exercise; phase: Phase }> | null = null;
+function exerciseById(id: string) {
+  if (!index) {
+    index = new Map();
+    for (const pid of PHASE_ORDER as string[]) {
+      const phase = CURRICULUM[pid];
+      for (const ch of phase?.chapters ?? []) for (const exercise of ch.exercises) index.set(exercise.id, { exercise, phase });
+    }
+  }
+  return index.get(id);
+}
+
+function passes(id: string, code: unknown): boolean {
+  const found = exerciseById(id);
+  if (!found || typeof code !== "string") return false;
+  try {
+    return found.exercise.checker(found.phase.run(code), code).pass === true;
+  } catch {
+    return false;
+  }
+}
+
+type Progress = Record<string, unknown>;
+const asMap = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+export function verifyNewCompletions(
+  progress: Progress,
+  savedCompleted: Record<string, unknown>,
+  savedCode: Record<string, unknown> = {},
+): { progress: Progress; rejected: string[] } {
+  if (progress.completed === undefined) return { progress, rejected: [] };
+  const code = { ...savedCode, ...asMap(progress.code) };
+  const rejected = Object.entries(asMap(progress.completed))
+    .filter(([id, done]) => done === true && savedCompleted[id] !== true && !passes(id, code[id]))
+    .map(([id]) => id);
+  if (!rejected.length) return { progress, rejected };
+
+  const without = (v: unknown) => Object.fromEntries(Object.entries(asMap(v)).filter(([id]) => !rejected.includes(id)));
+  const next: Progress = { ...progress, completed: without(progress.completed) };
+  for (const key of ["completedAt", "passAttempts"] as const) if (progress[key] !== undefined) next[key] = without(progress[key]);
+  return { progress: next, rejected };
+}

@@ -1,0 +1,48 @@
+:root {
+  --accent: #014F86;
+  --m-body: var(--accent);
+  --m-face: #FFFFFF;
+  --m-eye: #fff;
+  --m-pupil: #0B2540;
+  --m-accent2: #7CC4F2;
+}
+body.vscode-dark, body.vscode-high-contrast { --accent: #5AA8E0; --m-pupil: #0B2540; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0 14px 28px; font-family: var(--vscode-font-family); color: var(--vscode-foreground); line-height: 1.55; overflow-x: hidden; }
+/* Les quelques classes utilitaires que le composant Mascot du site utilise. */
+.relative { position: relative; } .absolute { position: absolute; } .inline-block { display: inline-block; }
+.leading-none { line-height: 1; } .select-none { user-select: none; } .cursor-pointer { cursor: pointer; }
+.bottom-full { bottom: 100%; } .top-full { top: 100%; } .left-1\/2 { left: 50%; } .-translate-x-1\/2 { transform: translateX(-50%); }
+.whitespace-nowrap { white-space: nowrap; } .z-20 { z-index: 20; } .h-full { height: 100%; } .w-full { width: 100%; } .object-contain { object-fit: contain; }
+
+.stage { position: relative; display: flex; align-items: flex-end; gap: 10px; min-height: 170px; margin-top: 6px; }
+.bubble { position: relative; flex: 1; align-self: center; background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-editorWidget-border, transparent); border-radius: 14px; padding: 10px 13px; font-size: 13.5px; }
+.bubble::before { content: ""; position: absolute; left: -7px; top: 50%; width: 12px; height: 12px; background: inherit; border-left: inherit; border-bottom: inherit; transform: translateY(-50%) rotate(45deg); }
+.chap { opacity: .7; font-size: 12px; margin: 10px 0 0; }
+h1 { font-size: 18px; margin: 2px 0 10px; }
+code { font-family: var(--vscode-editor-font-family); background: var(--vscode-textCodeBlock-background); padding: 1px 4px; border-radius: 4px; }
+pre { font-family: var(--vscode-editor-font-family); background: var(--vscode-textCodeBlock-background); padding: 8px 10px; border-radius: 8px; white-space: pre-wrap; margin: 8px 0; }
+pre.err { color: var(--vscode-errorForeground); }
+.verdict { border-radius: 10px; padding: 10px 12px; margin: 12px 0; background: color-mix(in srgb, var(--vscode-errorForeground) 15%, transparent); }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+button { font: inherit; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+button:hover { background: var(--vscode-button-hoverBackground); }
+button.sec { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
+ul { padding-left: 18px; }
+.note { font-size: 12px; opacity: .75; }
+.note a { color: var(--vscode-textLink-foreground); cursor: pointer; }
+
+/* Fenêtre de réussite */
+.veil { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: color-mix(in srgb, var(--vscode-editor-background) 72%, transparent); backdrop-filter: blur(3px); padding: 16px; }
+.win { width: min(380px, 100%); text-align: center; border-radius: 18px; padding: 18px 18px 16px; background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-editorWidget-border, transparent); box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+.win h2 { margin: 6px 0 4px; font-size: 22px; }
+.win p { margin: 4px 0 12px; opacity: .85; }
+.countdown { height: 5px; border-radius: 99px; background: var(--vscode-progressBar-background); transform-origin: left; margin: 4px 0 12px; }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+
+/* Mishka */
+.mishka { position: fixed; right: 6px; bottom: 0; z-index: 45; display: flex; align-items: flex-end; gap: 6px; pointer-events: none; }
+.mishka .say { pointer-events: auto; max-width: 230px; margin-bottom: 120px; background: var(--vscode-editorWidget-background); border: 2px solid var(--vscode-editorWarning-foreground); border-radius: 14px; padding: 10px 12px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+.mishka .say b { display: block; margin-bottom: 2px; }
+.mishka .say.stern { border-color: var(--vscode-errorForeground); }
+.fixed { position: fixed; } .inset-0 { inset: 0; } .pointer-events-none { pointer-events: none; } .z-\[90\] { z-index: 90; }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  emptyLocal, exerciseFileName, findExercise, mergeWithAccount, recordPass, treeOf, verdictFor,
+  emptyLocal, exerciseFileName, findExercise, finishedChapter, isBlockInsert, mergeWithAccount, squash, nextExercise, recordPass, treeOf, verdictFor,
 } from "../../vscode-extension/src/core";
 
 describe("extension VS Code : logique du parcours", () => {
@@ -52,5 +52,28 @@ describe("extension VS Code : logique du parcours", () => {
     const local = recordPass(emptyLocal(), "a", 0, 2000);
     expect(mergeWithAccount(local, null).completed).toEqual({ a: true });
     expect(mergeWithAccount(local, { completed: "nimporte" }).completed).toEqual({ a: true });
+  });
+
+  it("après une réussite, propose l'exercice suivant, puis le chapitre suivant une fois ouvert", () => {
+    const [c1, c2] = treeOf(emptyLocal())[0].chapters;
+    expect(nextExercise(c1.exercises[0].id, emptyLocal())?.id).toBe(c1.exercises[1].id);
+    const last = c1.exercises[c1.exercises.length - 1].id;
+    expect(nextExercise(last, emptyLocal())).toBeNull();
+    let all = emptyLocal();
+    for (const e of c1.exercises) all = recordPass(all, e.id, 0, 1);
+    expect(nextExercise(last, all)?.id).toBe(c2.exercises[0].id);
+    expect(finishedChapter(last, all)).toBe(c1.title);
+    expect(finishedChapter(last, emptyLocal())).toBeNull();
+  });
+
+  it("repère un bloc inséré d'un coup, sauf les blocs de KyaCode et la frappe ordinaire", () => {
+    const ai = "for i in range(10):\n    if i % 2 == 0:\n        print(i)\n";
+    expect(isBlockInsert(ai, new Set())).toBe(true);
+    expect(isBlockInsert("\n        ", new Set())).toBe(false);
+    expect(isBlockInsert("x", new Set())).toBe(false);
+    expect(isBlockInsert("print", new Set())).toBe(false);
+    const own = "POUR i DE 1 A 10 FAIRE\n\t\nFINPOUR";
+    expect(isBlockInsert("POUR i DE 1 A 10 FAIRE\n        \n    FINPOUR", new Set([squash(own)]))).toBe(false);
+    expect(isBlockInsert("total = total + prix * quantite - remise_du_jour", new Set())).toBe(true);
   });
 });
