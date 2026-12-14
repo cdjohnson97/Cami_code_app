@@ -137,6 +137,21 @@ export const squash = (text: string) => text.replace(/\s+/g, "");
  * d'assistant (Copilot…) acceptée avec Tab. Les blocs proposés par KyaCode (`own`, sans espaces) ne comptent pas,
  * ni un retour à la ligne avec son indentation.
  */
+/**
+ * Ce qui a été ajouté entre deux versions d'un fichier : le texte du nouveau entre le début commun et la
+ * fin commune. Marche quel que soit le chemin (frappe, collage, agent qui modifie en plusieurs morceaux
+ * ou réécrit le fichier sur le disque). Les fins de ligne Windows ne comptent pas.
+ */
+export function insertedPart(before: string, after: string): string {
+  const a = before.replace(/\r\n/g, "\n");
+  const b = after.replace(/\r\n/g, "\n");
+  let p = 0;
+  while (p < a.length && p < b.length && a[p] === b[p]) p++;
+  let q = 0;
+  while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++;
+  return b.slice(p, b.length - q);
+}
+
 export function isBlockInsert(inserted: string, own: ReadonlySet<string>): boolean {
   const body = squash(inserted);
   if (body.length < 30) return false;

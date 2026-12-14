@@ -728,6 +728,12 @@ reprend **le cours, le moteur et les correcteurs du site** sans les recopier : e
 - **0.3.0 (2026-12-14, suite)** : la fenêtre de réussite montre **Mishka** (3D, `cheer`/`clap` puis `talk`), plus Kya ;
   la bulle de collage a une **barre des collages restants** (`quota` dans le message `mishka`). La page `/app-connexion`
   dit « 👉 Clique ici pour retourner dans VS Code ».
+- **0.4.1 (2026-12-14) : le code d'un agent est retiré après les 5 collages.** Avant, seul un changement en un seul
+  morceau, fait dans l'éditeur affiché, était regardé, et le retrait passait par « Annuler » : le code d'un agent
+  (modifications en plusieurs morceaux, fichier en arrière-plan ou écrit sur le disque) restait. Maintenant : une copie
+  du texte de chaque fichier d'exercice (`snapshots`), l'ajout trouvé par `insertedPart` (core, testé), le texte d'avant
+  remis par `WorkspaceEdit` puis enregistré, et un `FileSystemWatcher` pour les fichiers fermés écrits sur le disque
+  (comparés à `local.code`). Une mise en forme (seulement des espaces) ne compte pas. Testé dans VS Code (`run-tests.sh`).
 - **Présence** (`lib/app/presence.ts`, testé ; `POST/GET /api/app/presence`) : l'extension envoie un signe de vie (jeton
   d'appareil) à l'ouverture d'un exercice puis au plus toutes les 2 min tant que VS Code a le focus et qu'on y travaille
   (`users.vscode = { seenAt, exerciseId }`). Le site (`VscodePresence`, accueil, Réglages, guide) relit toutes les
@@ -1265,6 +1271,27 @@ Pas contre une base.
   voit l'heure mais pas les liens vers les exercices. Textes : `devoirWhen` (`lib/devoirs.ts`, testé).
 - **Arrivée selon le rôle** : `/login` sans `callbackUrl` envoie vers `/accueil` (serveur : rôle relu en base →
   `/enseignant`, `/admin` ou `/`). Sur l'accueil du parcours, un bandeau mène à l'espace enseignant / admin.
+
+## Exercices écrits par les profs (2026-12-14)
+
+Un·e enseignant·e écrit ses exercices (`/enseignant/exercices`, `components/staff/CustomExerciseEditor.tsx`) : titre, énoncé
+(texte simple, `code` entre accents graves, rendu par `textToHtml`, échappé), Python ou pseudocode, code de départ,
+**solution** (jamais envoyée à l'élève) et 1 à 10 tests `{ call, expected, hidden }` : `call` est du code ajouté après celui de
+l'élève (ex. `print(carre(3))`, facultatif), sa sortie doit valoir `expected` (espaces de fin de ligne ignorés). Correcteur pur
+et testé : `lib/customExercise.ts` (`gradeCustom`, `cleanCustomExercise` refuse un exercice dont la solution ne passe pas ses
+tests, `runCustom`), le vrai moteur du cours, 200 000 étapes au plus.
+- Collections `custom_exercises` et `custom_submissions` (`_id` = `<exercice>:<élève>`). Accès commun dans
+  `lib/cloud/customs.ts` (`teacherId`, `access` : propriétaire ou admin ; élève seulement si l'exercice est dans un devoir de
+  sa classe, et pas avant le début d'un examen → 423). Routes : `api/exercices-profs` (GET/POST), `[id]` (GET sans solution ni
+  tests cachés pour l'élève, PUT, DELETE refusé s'il est dans un devoir), `[id]/rendu` (enregistre le code ; avec
+  `check: true`, **le serveur corrige** et note la réussite : le navigateur ne peut pas la déclarer).
+- Dans un devoir, un exercice de prof s'écrit `custom:<id Mongo>` dans `exerciseIds` (`isCustomId`, `lib/devoirs.ts`) ;
+  `devoirRow` prend leur état en 5e argument (`customStates`). Suivi, tableau de bord, liste élève et code en direct
+  (`?exercice=custom:…`) les gèrent. Page élève : `/eleve/exercice/[id]`.
+- **Piège trouvé** : ne jamais mettre un `CodeEditor` dans `Field` (un `<label>`) : un clic dans l'éditeur activait le premier
+  bouton de sa barre de symboles (« Indenter », 4 espaces). D'où `CodeField` (un `div`).
+- Vérifié : tests unitaires (`customExercise.test.ts`, `devoirs.test.ts`) et Chromium avec l'API **simulée** (prof : test raté
+  puis réussi, création ; élève : exécuter, vérifier raté puis réussi, énoncé échappé). **Pas** contre une base.
 
 ## Commandes utiles
 

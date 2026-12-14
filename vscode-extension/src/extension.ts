@@ -3,7 +3,7 @@ import { getCompletions, type Completion } from "@/lib/completions";
 import { diagnose } from "@/lib/diagnostics";
 import { PASTE_LIMIT, pasteStatus, withPaste } from "@/lib/pasteQuota";
 import {
-  emptyLocal, exerciseFileName, findExercise, finishedChapter, isBlockInsert, mergeWithAccount, squash, nextExercise, recordPass, runCode,
+  emptyLocal, exerciseFileName, findExercise, finishedChapter, insertedPart, isBlockInsert, mergeWithAccount, squash, nextExercise, recordPass, runCode,
   treeOf, verdictFor, type FoundExercise, type LocalProgress,
 } from "./core";
 import type { FromPanel, ToPanel } from "./protocol";
@@ -338,24 +338,30 @@ const completionProvider: vscode.CompletionItemProvider = {
 // Un collage = texte inséré identique au presse-papiers. Un gros bloc arrivé d'un coup sans presse-papiers
 // (suggestion d'un assistant d'intelligence artificielle acceptée avec Tab) compte aussi comme un collage.
 
-async function onPaste(e: vscode.TextDocumentChangeEvent, found: FoundExercise) {
-  if (e.contentChanges.length !== 1 || resetting) return;
-  if (e.reason === vscode.TextDocumentChangeReason.Undo || e.reason === vscode.TextDocumentChangeReason.Redo) return;
-  const inserted = e.contentChanges[0].text;
-  if (!(inserted.includes("\n") || inserted.length > 25)) return;
-  const clip = await vscode.env.clipboard.readText();
-  const pasted = !!clip && clip.replace(/\r\n/g, "\n").trim() === inserted.replace(/\r\n/g, "\n").trim();
+// Copie du texte de chaque fichier d'exercice avant la dernière modification : on compare l'avant et
+// l'après pour savoir ce qui a été ajouté (frappe, collage, agent qui modifie en plusieurs morceaux ou
+// réécrit le fichier), et on remet l'avant tel quel quand un collage est refusé. Avant, seul un
+// changement en un morceau était regardé et le retrait passait par « Annuler » dans l'éditeur affiché :
+// le code d'un agent d'intelligence artificielle restait (bug signalé le 2026-12-14).
+const snapshots = new Map<string, string>();
+let restoring = false;
+
+/** Ce qu'il faut faire d'un ajout : rien, le compter, ou le refuser (plus de collage). */
+async function judgeInsert(inserted: string, found: FoundExercise, viaDisk: boolean): Promise<"ignore" | "counted" | "refused"> {
+  if (!(inserted.includes("\n") || inserted.length > 25)) return "ignore";
+  const clip = viaDisk ? "" : await vscode.env.clipboard.readText();
+  const pasted = !!clip && clip.replace(/\r\n/g, "\n").trim() === inserted.trim();
+  // Écrit sur le disque par un autre programme (agent) : un bloc compte toujours, presse-papiers ou pas.
   const block = !pasted && isBlockInsert(inserted, ownBlocks);
-  if (!pasted && !block) return;
-  const what = pasted ? "coller du code" : "insérer un bloc de code d’un coup (un assistant d’intelligence artificielle ?)";
+  if (!pasted && !block) return "ignore";
+  const what = pasted ? "coller du code" : viaDisk ? "faire écrire du code par un agent d’intelligence artificielle" : "insérer un bloc de code d’un coup (un assistant d’intelligence artificielle ?)";
 
   const now = Date.now();
   const st = pasteStatus(local.pasteTimes, now);
   if (!st.allowed) {
-    if (vscode.window.activeTextEditor?.document === e.document) await vscode.commands.executeCommand("undo");
     const at = new Date(st.nextAt!).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
     mishkaSays(`Stop ! Tu as déjà utilisé tes ${PASTE_LIMIT} collages des dernières 24 h, alors j’ai retiré ce code. Prochain collage possible à ${at}. D’ici là, tape-le toi-même : c’est comme ça qu’on apprend.`, true, { left: 0, limit: PASTE_LIMIT });
-    return;
+    return "refused";
   }
   local = { ...local, pasteTimes: withPaste(local.pasteTimes, now), usedPaste: { ...local.usedPaste, [found.exercise.id]: true } };
   saveLocal();
@@ -365,6 +371,63 @@ async function onPaste(e: vscode.TextDocumentChangeEvent, found: FoundExercise) 
     left === 0,
     { left, limit: PASTE_LIMIT },
   );
+  return "counted";
+}
+
+/** Remet `before` dans le document (ouvert ou non à l'écran), puis l'enregistre. */
+async function restoreDocument(doc: vscode.TextDocument, before: string, after: string, inserted: string) {
+  const now = doc.getText();
+  // Rien n'a bougé depuis : on remet l'avant. Sinon (l'élève a tapé entre-temps), on retire juste l'ajout.
+  const text = now === after ? before : now.includes(inserted) ? now.replace(inserted, "") : before;
+  const edit = new vscode.WorkspaceEdit();
+  edit.replace(doc.uri, new vscode.Range(0, 0, doc.lineCount, 0), text);
+  restoring = true;
+  try {
+    await vscode.workspace.applyEdit(edit);
+    await doc.save();
+  } finally {
+    restoring = false;
+  }
+  snapshots.set(doc.uri.toString(), doc.getText());
+}
+
+async function onDocChange(e: vscode.TextDocumentChangeEvent, found: FoundExercise) {
+  const key = e.document.uri.toString();
+  const after = e.document.getText();
+  const before = snapshots.get(key) ?? local.code[found.exercise.id] ?? found.exercise.starter;
+  snapshots.set(key, after);
+  if (resetting || restoring) return;
+  if (e.reason === vscode.TextDocumentChangeReason.Undo || e.reason === vscode.TextDocumentChangeReason.Redo) return;
+  // Mise en forme (indentation, espaces) : rien de nouveau, même si beaucoup de lignes ont bougé.
+  if (squash(before) === squash(after)) return;
+  const inserted = insertedPart(before, after);
+  if ((await judgeInsert(inserted, found, false)) === "refused") await restoreDocument(e.document, before, after, inserted);
+}
+
+/** Fichier d'exercice modifié sur le disque alors qu'il n'est pas ouvert (agent qui écrit directement). */
+async function onDiskChange(uri: vscode.Uri) {
+  if (restoring || vscode.workspace.textDocuments.some((d) => d.uri.toString() === uri.toString())) return;
+  const found = findExercise((uri.path.split("/").pop() ?? "").replace(/\.(algo|py)$/, ""));
+  if (!found) return;
+  const after = new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+  const before = local.code[found.exercise.id] ?? found.exercise.starter;
+  if (squash(before) === squash(after)) return;
+  const inserted = insertedPart(before, after);
+  const verdict = await judgeInsert(inserted, found, true);
+  if (verdict === "refused") {
+    restoring = true;
+    try {
+      await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(before));
+    } finally {
+      restoring = false;
+    }
+    return;
+  }
+  if (after !== before) {
+    local = { ...local, code: { ...local.code, [found.exercise.id]: after } };
+    saveLocal();
+    schedulePush();
+  }
 }
 
 // ---------- présence : le site affiche « En ce moment dans VS Code » ----------
@@ -552,6 +615,9 @@ export async function activate(context: vscode.ExtensionContext) {
 
   let saveTimer: NodeJS.Timeout | undefined;
   const heartbeat = setInterval(() => beat(), 60_000);
+  // Fichiers d'exercice écrits sur le disque par un autre programme (un agent) alors qu'ils sont fermés.
+  const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, "**/*.{algo,py}"));
+  for (const doc of vscode.workspace.textDocuments) if (exerciseOf(doc)) snapshots.set(doc.uri.toString(), doc.getText());
   context.subscriptions.push(
     { dispose: () => clearInterval(heartbeat) },
     vscode.window.onDidChangeWindowState((w) => w.focused && beat()),
@@ -589,7 +655,7 @@ export async function activate(context: vscode.ExtensionContext) {
       const found = exerciseOf(e.document);
       if (!found || !e.contentChanges.length) return;
       scheduleDiagnose(e.document, found);
-      void onPaste(e, found);
+      void onDocChange(e, found);
       if (found.exercise.id === panelExercise) {
         notifyTyping();
         beat();
@@ -599,7 +665,14 @@ export async function activate(context: vscode.ExtensionContext) {
       saveTimer = setTimeout(saveLocal, 800);
       schedulePush();
     }),
-    vscode.workspace.onDidCloseTextDocument((doc) => diagnostics.delete(doc.uri)),
+    vscode.workspace.onDidCloseTextDocument((doc) => {
+      diagnostics.delete(doc.uri);
+      snapshots.delete(doc.uri.toString());
+    }),
+    vscode.workspace.onDidOpenTextDocument((doc) => exerciseOf(doc) && snapshots.set(doc.uri.toString(), doc.getText())),
+    watcher,
+    watcher.onDidChange(onDiskChange),
+    watcher.onDidCreate(onDiskChange),
   );
 
   updateContext();

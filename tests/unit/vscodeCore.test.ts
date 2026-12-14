@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  emptyLocal, exerciseFileName, findExercise, finishedChapter, isBlockInsert, mergeWithAccount, squash, nextExercise, recordPass, treeOf, verdictFor,
+  emptyLocal, exerciseFileName, findExercise, finishedChapter, insertedPart, isBlockInsert, mergeWithAccount, squash, nextExercise, recordPass, treeOf, verdictFor,
 } from "../../vscode-extension/src/core";
 
 describe("extension VS Code : logique du parcours", () => {
@@ -75,5 +75,16 @@ describe("extension VS Code : logique du parcours", () => {
     const own = "POUR i DE 1 A 10 FAIRE\n\t\nFINPOUR";
     expect(isBlockInsert("POUR i DE 1 A 10 FAIRE\n        \n    FINPOUR", new Set([squash(own)]))).toBe(false);
     expect(isBlockInsert("total = total + prix * quantite - remise_du_jour", new Set())).toBe(true);
+  });
+
+  it("retrouve ce qu'un agent a ajouté, même en plusieurs morceaux ou fichier réécrit", () => {
+    expect(insertedPart("a = 1\nAFFICHER(a)", "a = 1\nb = a * 2\nc = b + 1\nAFFICHER(a)")).toBe("b = a * 2\nc = b + 1\n");
+    // Deux morceaux d'un coup : tout ce qui est entre la première et la dernière différence.
+    expect(insertedPart("x\ny\nz", "x\nAAA\ny\nBBB\nz")).toBe("AAA\ny\nBBB");
+    expect(insertedPart("abc", "abc")).toBe("");
+    expect(insertedPart("abcdef", "abf")).toBe("");
+    expect(insertedPart("", "total = 0")).toBe("total = 0");
+    // Fins de ligne Windows réécrites par un agent : pas un ajout.
+    expect(insertedPart("a\nb", "a\r\nb")).toBe("");
   });
 });

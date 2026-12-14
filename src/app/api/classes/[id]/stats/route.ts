@@ -1,6 +1,6 @@
 import { ObjectId } from "mongodb";
 import { devoirExercises } from "@/lib/devoirs";
-import { findExerciseEntry } from "@/lib/staffExercises";
+import { customTitles, exerciseLabel } from "@/lib/cloud/customs";
 import { auth } from "@/auth";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
@@ -79,11 +79,12 @@ export async function GET(
 
   // Devoirs de la classe
   const classDevoirs = await devoirs.find({ classId: new ObjectId(id) }).sort({ createdAt: -1 }).toArray();
+  const titles = await customTitles(classDevoirs.flatMap((d) => devoirExercises(d)));
   const devoirRows = classDevoirs.map((d) => ({
     id: d._id.toHexString(),
     title: d.title,
     exerciseId: d.exerciseId,
-    exercises: devoirExercises(d).map((x) => ({ id: x, title: findExerciseEntry(x)?.exerciseTitle ?? x, chapterTitle: findExerciseEntry(x)?.chapterTitle ?? "" })),
+    exercises: devoirExercises(d).map((x) => exerciseLabel(x, titles)),
     dueDate: d.dueDate?.toISOString() ?? null,
     startAt: d.startAt?.toISOString() ?? null,
     endAt: d.endAt?.toISOString() ?? null,
