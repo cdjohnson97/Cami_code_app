@@ -23,14 +23,14 @@ type Data = {
   notes: Note[];
 };
 
-export function StudentLivePanel({ classId, studentId, onClose }: { classId: string; studentId: string; onClose: () => void }) {
+export function StudentLivePanel({ classId, studentId, exerciseId, onClose }: { classId: string; studentId: string; exerciseId?: string; onClose: () => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   const [line, setLine] = useState<number | null>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [showInstr, setShowInstr] = useState(false);
-  const url = `/api/classes/${classId}/live/${studentId}`;
+  const url = `/api/classes/${classId}/live/${studentId}${exerciseId ? `?exercice=${encodeURIComponent(exerciseId)}` : ""}`;
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // Le parent recrée onClose à chaque rendu (son horloge tourne chaque seconde) : on le garde dans une référence.
   const closeRef = useRef(onClose);

@@ -1010,6 +1010,9 @@ plus disponible, donc **conçus de zéro**, pas portés.
 
 ## Nouvelles versions : Mishka les annonce, carte « Quoi de neuf » (2026-12-13)
 
+- **Depuis le 2026-12-14 (décision de l'utilisateur)** : la carte « Quoi de neuf » n'annonce **que les versions
+  `major: true`**. Les autres restent dans Réglages → « Voir les nouveautés ». L'annonce de mise à jour de Mishka
+  (`UpdatePrompt`) apparaît toujours. Ne mets `major` que sur un vrai grand changement pour l'élève.
 - **`lib/changelog.ts` (`RELEASES`)** : les notes de version, la plus récente EN HAUT, numéro `x.y.z`.
   **À chaque mise en production qui change quelque chose pour l'élève, ajoute une entrée** (titre + 2 ou 3 points
   écrits pour l'élève). `tests/unit/changelog.test.ts` vérifie l'ordre et le format. `APP_RELEASE` = la première.
@@ -1203,6 +1206,21 @@ défi de la semaine). Design : `docs/superpowers/specs/2026-12-14-classe-en-dire
   en une minute au plus. Les toasts SweetAlert n'ont plus le flou d'arrière-plan des fenêtres (`cami-swal-toast-container`).
   Vérifié dans Chromium avec l'API simulée (prof : ouvrir, commenter ; élève : bulle, ligne surlignée, « lu ») ;
   **pas** contre une base, et le panneau VS Code n'a pas été testé à l'œil.
+
+## Tableau de bord enseignant (2026-12-14)
+
+L'accueil `/enseignant` (demande de l'utilisateur : « il n'y a presque rien à part créer une classe ») est un tableau
+de bord vivant et cliquable. Design : `docs/superpowers/specs/2026-12-14-tableau-enseignant-design.md`.
+- Une route, `GET /api/enseignant/tableau` (rôle relu en base, classes dont on est propriétaire) : élèves avec leur
+  carte en direct (`liveCard`), réussites des 14 derniers jours (`completedAt`), commentaires lus, exercices où ça
+  bloque par classe et pour « all » (`hardestExercises` de `adminStats`), devoirs avec « réussi / total ».
+- Filtre par classe, jours en heure locale et fil d'activité dans le navigateur : `lib/teacherDashboard.ts` (testé).
+- Graphiques SVG maison (`components/staff/dashboard/charts.tsx` : `DailyBars`, `Donut`, `HBars`), pas de bibliothèque
+  (Recharts reste dans `package.json` mais n'est plus importé nulle part). Tout est cliquable : part de l'anneau →
+  liste des élèves ; jour → activité de ce jour ; classe → filtre ; élève ou exercice bloquant → `StudentLivePanel`
+  (prop `exerciseId`) ; devoir → `/enseignant/classes/[id]?onglet=devoirs`. « Nouvelle classe » dans une fenêtre.
+- Vérifié dans Chromium avec l'API simulée (ordinateur et 390 px, sans débordement, zéro erreur console). Pas contre
+  une base.
 
 ## Commandes utiles
 
