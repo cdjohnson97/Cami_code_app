@@ -24,5 +24,7 @@ Dockerfile
 docker-compose.yml
 .dockerignore
 
-# Extension VS Code (projet à part, pas dans l image du site)
+# Extension VS Code (projet à part) : seul son code source entre dans l image, parce que
+# tests/unit/vscodeCore.test.ts l importe et que `next build` vérifie aussi les types des tests.
 vscode-extension
+!vscode-extension/src
