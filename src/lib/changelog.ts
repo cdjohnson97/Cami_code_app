@@ -10,6 +10,16 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.18.0",
+    date: "2026-12-15",
+    title: "Le défi de la semaine",
+    items: [
+      { emoji: "🏆", text: "Ton prof lance un défi : un exercice pour toute la classe, avec un classement." },
+      { emoji: "🥇", text: "Les premières places vont à ceux qui réussissent sans aide et avec le moins d’essais ratés." },
+      { emoji: "🏫", text: "Le défi en cours s’affiche sur ton accueil, dans la carte « Ma classe »." },
+    ],
+  },
+  {
     version: "1.17.0",
     date: "2026-12-15",
     title: "Ton espace classe",

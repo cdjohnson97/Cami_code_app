@@ -23,7 +23,8 @@ const CELL = {
   todo: { label: "—", color: "var(--ink-faint)", bg: "transparent", text: "pas fait" },
 } as const;
 
-function ExercisePicker({ selected, onChange }: { selected: string[]; onChange: (ids: string[]) => void }) {
+/** `single` : un seul exercice (défi de la semaine) ; cocher en remplace un autre. */
+export function ExercisePicker({ selected, onChange, single = false }: { selected: string[]; onChange: (ids: string[]) => void; single?: boolean }) {
   // Les exercices écrits par le ou la prof (« Mes exercices ») passent en premier.
   const [mine, setMine] = useState<{ id: string; title: string }[]>([]);
   useEffect(() => {
@@ -50,6 +51,7 @@ function ExercisePicker({ selected, onChange }: { selected: string[]; onChange: 
   const q = fold(query.trim());
   const toggle = (id: string) => {
     if (selected.includes(id)) onChange(selected.filter((x) => x !== id));
+    else if (single) onChange([id]);
     else if (selected.length >= MAX_DEVOIR_EXERCISES) void alertError(`${MAX_DEVOIR_EXERCISES} exercices au plus par devoir.`);
     else onChange([...selected, id]);
   };
@@ -90,7 +92,7 @@ function ExercisePicker({ selected, onChange }: { selected: string[]; onChange: 
                       </label>
                     </li>
                   ))}
-                  {!q && (
+                  {!q && !single && (
                     <li>
                       <button
                         type="button"

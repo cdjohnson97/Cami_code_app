@@ -1321,6 +1321,23 @@ tests, `runCustom`), le vrai moteur du cours, 200 000 étapes au plus.
   prof : notifications, pas de « Parcours », badge décerné, discussion ; accueil : fenêtre une seule fois, pastille ;
   éditeur : exemple, remplissage, avertissements). **Pas** contre une base.
 
+## Défi de la semaine (2026-12-15)
+
+Quatrième partie du programme classes. Le ou la prof (propriétaire, ou admin) lance un défi : **un seul exercice** du cours ou
+écrit par un prof (`custom:<id>`), jusqu'à une date de fin (une semaine par défaut, entre 1 h et 31 jours, `challengeWindow`).
+Un seul défi à la fois : en lancer un autre arrête celui en cours, gardé dans « Défis précédents » (5 derniers, podium).
+- Collection `class_challenges` ; route `api/classes/[id]/defi` (GET : élève membre, prof, admin via `classViewer` ; POST /
+  DELETE : prof propriétaire ou admin). Le classement est calculé à la lecture depuis la progression (`completedAt`,
+  `passAttempts`, `usedSolution`/`usedPaste`) ou `custom_submissions` (`passedAt`, `attempts`, `pasted`).
+- Règles pures et testées (`lib/challenge.ts`, `challengeBoard`) : seules les réussites **pendant** le défi sont classées ;
+  d'abord sans aide, puis le moins d'essais ratés, puis la plus rapide. À part : déjà réussi avant (ou sans date), réussi
+  après la fin, en train d'essayer, pas commencé.
+- UI commune `components/class/ChallengePanel.tsx` : onglet « Défi » de la classe côté prof (sélecteur `ExercisePicker` en
+  mode `single`) et « Défi de la semaine » dans `/eleve`. `/api/eleve/nouveautes` renvoie `defi` (le défi en cours pas encore
+  réussi), affiché dans `ClassHomeCard` ; il n'entre pas dans la pastille.
+- Vérifié dans Chromium avec l'API **simulée** (élève : classement, « (toi) », défis précédents, 390 px sans débordement ;
+  prof : sélection d'un seul exercice, lancement, arrêt). **Pas** contre une base.
+
 ## Commandes utiles
 
 ```bash
