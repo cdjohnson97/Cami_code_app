@@ -21,14 +21,15 @@ import {
 import { devoirWhen } from "@/lib/devoirs";
 import { Icon } from "@/components/staff/icons";
 import { ClassChat } from "@/components/class/ClassChat";
+import { ChallengePanel } from "@/components/class/ChallengePanel";
 
 type Annonce = { id: string; title: string; content: string; createdAt: string };
 type DevoirExercise = { id: string; title: string; chapterId: string | null; chapterTitle: string; href?: string | null; custom?: boolean; status?: "passed" | "started" | "todo"; late?: boolean };
 type Devoir = { id: string; exerciseId: string; exercises?: DevoirExercise[]; title: string; dueDate: string | null; startAt?: string | null; endAt?: string | null; createdAt: string; passed?: number; total?: number; state?: "done" | "in_progress" | "todo" };
 type Badge = { id: string; name: string; description: string; icon: string; mine?: boolean };
-type News = { counts?: { devoirs: number; annonces: number; badges: number; messages: number } };
-type TabKey = "devoirs" | "examens" | "exercices" | "discussion" | "annonces" | "badges";
-const TAB_KEYS: TabKey[] = ["devoirs", "examens", "exercices", "discussion", "annonces", "badges"];
+type News = { counts?: { devoirs: number; annonces: number; badges: number; messages: number; defi?: number } };
+type TabKey = "devoirs" | "examens" | "exercices" | "defi" | "discussion" | "annonces" | "badges";
+const TAB_KEYS: TabKey[] = ["devoirs", "examens", "exercices", "defi", "discussion", "annonces", "badges"];
 type Me = { role: string; classId: string | null; name: string | null; email: string | null; preferences?: { name?: string | null } | null };
 
 const DAY = 86_400_000;
@@ -263,6 +264,7 @@ export default function ElevePage() {
           { key: "devoirs", label: "Devoirs", icon: "calendar", count: news?.devoirs || undefined },
           { key: "examens", label: "Examens", icon: "clock", count: exams.filter((d) => d.state !== "done").length || undefined },
           { key: "exercices", label: "Exercices du prof", icon: "edit", count: customs.filter((e) => e.status !== "passed").length || undefined },
+          { key: "defi", label: "Défi de la semaine", icon: "trophy", count: news?.defi ? 1 : undefined },
           { key: "discussion", label: "Discussion", icon: "users", count: news?.messages || undefined },
           { key: "annonces", label: "Annonces", icon: "megaphone", count: news?.annonces || undefined },
           { key: "badges", label: "Badges", icon: "trophy", count: news?.badges || undefined },
@@ -305,6 +307,11 @@ export default function ElevePage() {
                 })}
               </div>
             )}
+          </TabPanel>
+        )}
+        {tab === "defi" && (
+          <TabPanel k="defi">
+            <ChallengePanel classId={classe.id} />
           </TabPanel>
         )}
         {tab === "discussion" && (

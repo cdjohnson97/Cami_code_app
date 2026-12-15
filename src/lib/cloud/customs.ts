@@ -33,7 +33,7 @@ export async function customStates(ids: string[], studentIds: ObjectId[]): Promi
   for (const s of subs) {
     const key = s.studentId.toHexString();
     const map = out.get(key) ?? {};
-    map[`custom:${s.exerciseId.toHexString()}`] = { passed: s.passed, passedAt: s.passedAt?.getTime() ?? null, started: true, pasted: s.pasted };
+    map[`custom:${s.exerciseId.toHexString()}`] = { passed: s.passed, passedAt: s.passedAt?.getTime() ?? null, started: true, pasted: s.pasted, attempts: s.attempts ?? 0 };
     out.set(key, map);
   }
   return out;

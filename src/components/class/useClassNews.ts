@@ -11,7 +11,8 @@ export type ClassNews = {
   classId: string | null;
   className?: string;
   total: number;
-  counts?: { devoirs: number; annonces: number; badges: number; messages: number };
+  counts?: { devoirs: number; annonces: number; badges: number; messages: number; defi?: number };
+  defi?: { title: string; endAt: number; href: string | null } | null;
   devoirs?: { id: string; title: string; exam: boolean; when: string; count: number }[];
   annonces?: { id: string; title: string; content: string; createdAt: string }[];
   badges?: { id: string; name: string; icon: string }[];

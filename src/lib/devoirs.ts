@@ -18,7 +18,7 @@ export function devoirExercises(d: { exerciseId?: string; exerciseIds?: string[]
 export const isCustomId = (id: unknown): id is string => typeof id === "string" && /^custom:[0-9a-f]{24}$/.test(id);
 export const customObjectId = (id: string) => id.slice("custom:".length);
 /** Où en est un·e élève sur un exercice de prof (collection custom_submissions, corrigé par le serveur). */
-export type CustomState = { passed: boolean; passedAt: number | null; started: boolean; pasted: boolean };
+export type CustomState = { passed: boolean; passedAt: number | null; started: boolean; pasted: boolean; attempts?: number };
 
 export function cleanExerciseIds(v: unknown): string[] | null {
   if (!Array.isArray(v)) return null;
@@ -34,7 +34,7 @@ export type DevoirCell = { exerciseId: string; status: ExerciseStatus; late: boo
 export type ExamWindow = { startAt?: number | null; endAt?: number | null };
 export type DevoirRow = { cells: DevoirCell[]; passed: number; total: number; state: "done" | "in_progress" | "todo" };
 
-const starterOf = (id: string) => {
+export const starterOf = (id: string) => {
   const entry = findExerciseEntry(id);
   return entry ? findChapterEntry(entry.chapterId)?.chapter.exercises.find((e) => e.id === id)?.starter ?? "" : "";
 };

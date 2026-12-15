@@ -35,6 +35,7 @@ import { LiveBoard } from "@/components/staff/LiveBoard";
 import { DevoirsTab, type DevoirItem } from "@/components/staff/DevoirsTab";
 import { BadgeAwards, type AwardBadge } from "@/components/staff/BadgeAwards";
 import { ClassChat } from "@/components/class/ClassChat";
+import { ChallengePanel } from "@/components/class/ChallengePanel";
 
 type Student = { id: string; name: string | null; email: string | null; completed: number; total: number; pct: number; streak: number; lastVisitDay: string | null };
 type Devoir = DevoirItem;
@@ -48,7 +49,7 @@ type StatsResponse = {
   devoirs: Devoir[];
 };
 
-type TabKey = "live" | "eleves" | "devoirs" | "discussion" | "annonces" | "badges" | "partage";
+type TabKey = "live" | "eleves" | "devoirs" | "defi" | "discussion" | "annonces" | "badges" | "partage";
 
 const BACK = { href: "/enseignant", label: "Mes classes" };
 const BADGE_ICONS = ["🏅", "⭐", "🚀", "🧠", "💡", "🔥", "🎯", "🏆", "🌟", "💪"];
@@ -69,7 +70,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
   // ?onglet=devoirs (lien du tableau de bord) ouvre directement cet onglet.
   const [tab, setTab] = useState<TabKey>(() => {
     const asked = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("onglet") : null;
-    return (["live", "eleves", "devoirs", "discussion", "annonces", "badges", "partage"] as const).find((k) => k === asked) ?? "live";
+    return (["live", "eleves", "devoirs", "defi", "discussion", "annonces", "badges", "partage"] as const).find((k) => k === asked) ?? "live";
   });
   const [badgeIcon, setBadgeIcon] = useState("🏅");
   const [busy, setBusy] = useState(false);
@@ -233,6 +234,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
           { key: "live", label: "En direct", icon: "clock" },
           { key: "eleves", label: "Élèves", icon: "users", count: students.length },
           { key: "devoirs", label: "Devoirs", icon: "calendar", count: devoirs.length },
+          { key: "defi", label: "Défi", icon: "trophy" },
           { key: "discussion", label: "Discussion", icon: "users" },
           { key: "annonces", label: "Annonces", icon: "megaphone", count: annonces.length },
           { key: "badges", label: "Badges", icon: "trophy", count: badges.length },
@@ -242,6 +244,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
 
       <TabPanel k={tab}>
         {tab === "live" && <LiveBoard classId={id} />}
+        {tab === "defi" && <ChallengePanel classId={id} />}
         {tab === "discussion" && (
           <div>
             <p className="m-0 mb-3 text-[13.5px]" style={{ color: "var(--ink-soft)" }}>
