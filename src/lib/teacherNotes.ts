@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useSyncExternalStore } from "react";
 import type { TeacherNote } from "./liveNotes";
 
@@ -36,7 +37,7 @@ export function dismissNote(id: string) {
   const note = state.notes.find((n) => n.id === id);
   const stillMarked = note && state.marked?.exerciseId === note.exerciseId && state.marked.line === note.line;
   set({ notes: state.notes.filter((n) => n.id !== id), marked: stillMarked ? null : state.marked });
-  void fetch(`/api/notes/${id}/lu`, { method: "POST" }).catch(() => undefined);
+  void apiFetch(`/api/notes/${id}/lu`, { method: "POST" }).catch(() => undefined);
 }
 
 export function useTeacherNotes(): TeacherNote[] {

@@ -1338,6 +1338,36 @@ Un seul défi à la fois : en lancer un autre arrête celui en cours, gardé dan
 - Vérifié dans Chromium avec l'API **simulée** (élève : classement, « (toi) », défis précédents, 390 px sans débordement ;
   prof : sélection d'un seul exercice, lancement, arrêt). **Pas** contre une base.
 
+## Logiciel Windows (Electron, 2026-12-15)
+
+Plan : `docs/superpowers/plans/2026-12-12-applis-bureau-mobile.md` (étapes 1 à 4 faites ; Android et nouveautés poussées restent).
+- **Parcours ↔ serveur** : tout appel passe par `apiFetch` (`lib/api.ts`) et toute connexion par `lib/authClient.ts`. Sur le
+  web, rien ne change (même adresse, cookie, Auth.js importé à la demande). Dans une appli, `window.kyacodeNatif`
+  (`lib/plateforme.ts`, interface `PontNatif`) donne le serveur et le jeton d'appareil (90 j, le même que VS Code) ;
+  un 401 oublie le jeton sans toucher à la progression. **N'écris plus `fetch("/api/…")` dans le parcours.**
+- **Serveur** : `currentUserId()` (`lib/app/requestUser.ts`) = session du site **ou** jeton, utilisé par `classes`,
+  `classes/[id]`, `eleve/nouveautes`, `presence` et `classViewer` (`/api/me` et les notes passaient déjà par
+  `userIdFromRequest`). CORS dans `src/proxy.ts` pour les seules origines de `lib/cors.ts` (`app://kyacode`, Capacitor).
+  `/api/me` renvoie aussi `id`.
+- **Build embarqué** : `npm run build:embarque` (Vite, `vite.embarque.config.mts`, entrée `embarque/`) → `dist-embarque/`
+  + `routes.json`. `next/navigation`, `next/link`, `next/dynamic` sont remplacés par `embarque/shims/` ; un lien vers une
+  page hors du parcours (espace classe, connexion…) s'ouvre sur le site dans le navigateur. `KYACODE_API` change le serveur.
+- **Electron** (`electron/`, son propre `package.json` avec seulement `electron-updater`) : `main.cjs` sert `dist-embarque`
+  sous `app://kyacode` (index.html pour toute page du parcours), jeton chiffré par `safeStorage`, `kyacode://auth?code=…`
+  (instance unique), rappels locaux (`lib/rappels.ts`, testé, `RappelsNatifs`), zone de notification (fermer = rester en
+  arrière-plan, décochable dans le menu de l'icône). Pas de service worker, de bandeau d'installation ni d'annonce de
+  mise à jour du site dans une appli. Installeur : `npm run electron:build` → `dist-electron/` (pense à `npm install`
+  dans `electron/` d'abord, sinon electron-builder embarque les 355 Mo du site).
+- **Electron 43, pas 45** : la 45 plante au démarrage sur la machine de l'utilisateur (`0xc0000005`).
+- **Pièges de test** : depuis Claude (Bash, PowerShell, même le panneau Terminal), Electron ne démarre pas : l'isolation
+  de l'appli Claude empêche le bac à sable de Chromium et le verrou d'instance (`Lock file can not be created`).
+  `--no-sandbox --user-data-dir=<dossier hors AppData>` et `KYACODE_ESSAI=1` vont plus loin, sans fiabilité ; la dernière
+  étape de l'installeur NSIS (qui lance l'exe) échoue aussi. **Lancer et construire l'installeur hors de Claude.**
+  Le parcours embarqué, lui, se teste dans Chromium (Playwright) avec un faux `window.kyacodeNatif` (`addInitScript`).
+- Vérifié : tests unitaires (`api`, `cors`, `rappels`), Playwright sur `dist-embarque` avec pont simulé (jeton envoyé,
+  navigation et retour, hors-ligne, connexion ouverte dans le navigateur), CORS et jeton refusé sur le serveur de dev.
+  **Pas vérifié** : la fenêtre Electron elle-même, l'aller-retour de connexion, les notifications, l'installeur.
+
 ## Commandes utiles
 
 ```bash

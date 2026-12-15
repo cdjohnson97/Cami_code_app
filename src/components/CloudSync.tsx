@@ -1,7 +1,9 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useEffect, useRef } from "react";
-import { getSession } from "next-auth/react";
+import { sessionActuelle, terminerConnexion } from "@/lib/authClient";
+import { pontNatif } from "@/lib/plateforme";
 import { cloudEnabled } from "@/lib/cloud/config";
 import {
   mergeProgress,
@@ -53,11 +55,9 @@ export function CloudSync() {
       return;
     }
     let cancelled = false;
-    getSession()
-      .then((session) => {
-        if (cancelled) return;
-        const u = session?.user;
-        setUser(u?.id ? { id: u.id, email: u.email ?? null, name: u.name ?? null, image: u.image ?? null } : null);
+    sessionActuelle()
+      .then((u) => {
+        if (!cancelled) setUser(u);
       })
       .catch(() => {
         if (!cancelled) setUser(null);
@@ -65,8 +65,14 @@ export function CloudSync() {
       .finally(() => {
         if (!cancelled) setAuthLoading(false);
       });
+    // Appli (PC, Android) : la connexion se fait dans le navigateur, qui rappelle l'appli avec un code
+    // (kyacode://auth?code=…). Une fois le jeton rangé, on relit tout, comme après une connexion sur le site.
+    const stop = pontNatif()?.surConnexion((code) => {
+      void terminerConnexion(code).then((ok) => ok && window.location.reload());
+    });
     return () => {
       cancelled = true;
+      stop?.();
     };
   }, [setUser, setAuthLoading]);
 
@@ -79,7 +85,7 @@ export function CloudSync() {
     (async () => {
       setSyncStatus("syncing");
       try {
-        const res = await fetch("/api/me", { cache: "no-store" });
+        const res = await apiFetch("/api/me", { cache: "no-store" });
         if (!res.ok) throw new Error(`GET /api/me → ${res.status}`);
         const remote = (await res.json()) as RemoteData;
         setIsAdmin(remote.role === "admin");
@@ -123,7 +129,7 @@ export function CloudSync() {
       const current = useAuthStore.getState().user;
       if (!current || readyForUser.current !== current.id) return;
       try {
-        const res = await fetch("/api/me", { cache: "no-store" });
+        const res = await apiFetch("/api/me", { cache: "no-store" });
         if (!res.ok) return;
         const remote = (await res.json()) as RemoteData;
         if (!remote.progress || readyForUser.current !== current.id) return;
@@ -167,7 +173,7 @@ export function CloudSync() {
       inFlight = true;
       setSyncStatus("syncing");
       try {
-        const res = await fetch("/api/me", {
+        const res = await apiFetch("/api/me", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),

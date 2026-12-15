@@ -1,5 +1,5 @@
+import { currentUserId } from "@/lib/app/requestUser";
 import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
 import { cloudEnabled } from "./config";
 import { collections, type ClassDoc } from "./mongo";
 
@@ -10,7 +10,7 @@ export type ClassViewer = { me: ObjectId; role: "student" | "teacher" | "admin";
 
 export async function classViewer(classId: string): Promise<ClassViewer | number> {
   if (!cloudEnabled) return 404;
-  const id = (await auth())?.user?.id;
+  const id = await currentUserId(); // session du site ou jeton d'appli
   if (!id || !ObjectId.isValid(id)) return 401;
   if (!ObjectId.isValid(classId)) return 400;
   const me = new ObjectId(id);

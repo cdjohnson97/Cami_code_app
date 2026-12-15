@@ -15,3 +15,16 @@ export async function userIdFromRequest(request: Request): Promise<ObjectId | nu
     : (await auth())?.user?.id;
   return id && ObjectId.isValid(id) ? new ObjectId(id) : null;
 }
+
+/**
+ * Comme `userIdFromRequest`, sans avoir la requête sous la main (lit ses en-têtes via `next/headers`) : l'id de
+ * la session du site ou du jeton d'appareil (logiciel PC, Android, VS Code), en texte. Pour les routes du parcours.
+ */
+export async function currentUserId(): Promise<string | null> {
+  if (!cloudEnabled) return null;
+  const { headers } = await import("next/headers");
+  const h = await headers();
+  const match = /^Bearer\s+(\S+)$/i.exec(h.get("authorization") ?? "");
+  const id = match ? await verifyAppToken(match[1], process.env.AUTH_SECRET ?? "") : (await auth())?.user?.id;
+  return id && ObjectId.isValid(id) ? id : null;
+}

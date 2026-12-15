@@ -1,0 +1,59 @@
+import { apiFetch } from "./api";
+import { pontNatif } from "./plateforme";
+import type { AuthUser } from "@/store/useAuthStore";
+
+// Connexion du parcours, sur le web comme dans les applis. Le web garde Auth.js (cookie de session). Les applis
+// (logiciel PC, Android) ouvrent la connexion habituelle dans le vrai navigateur (/app-connexion), qui les rappelle
+// par kyacode://auth?code=… ; le code est échangé contre un jeton d'appareil de 90 jours (POST /api/app/jeton).
+// `next-auth/react` est importé à la demande : le parcours embarqué dans une appli n'en a pas besoin.
+
+export const RETOUR_APPLI = "kyacode://auth";
+
+/** Qui est connecté·e : la session du site, ou le compte du jeton d'appareil (null hors-ligne ou sans jeton). */
+export async function sessionActuelle(): Promise<AuthUser | null> {
+  const pont = pontNatif();
+  if (!pont) {
+    const { getSession } = await import("next-auth/react");
+    const u = (await getSession())?.user;
+    return u?.id ? { id: u.id, email: u.email ?? null, name: u.name ?? null, image: u.image ?? null } : null;
+  }
+  if (!(await pont.lireJeton())) return null;
+  const r = await apiFetch("/api/me", { cache: "no-store" });
+  if (!r.ok) return null;
+  const me = (await r.json()) as { id?: string; name?: string | null; email?: string | null };
+  return me.id ? { id: me.id, email: me.email ?? null, name: me.name ?? null, image: null } : null;
+}
+
+/** Ouvre la connexion. Sur le web, `retour` est la page où revenir (la page actuelle par défaut). */
+export async function ouvrirConnexion(retour?: string): Promise<void> {
+  const pont = pontNatif();
+  if (!pont) {
+    const { signIn } = await import("next-auth/react");
+    await signIn("google", { redirectTo: retour ?? window.location.pathname });
+    return;
+  }
+  await pont.ouvrirExterne(`${pont.serveur.replace(/\/$/, "")}/app-connexion?retour=${encodeURIComponent(RETOUR_APPLI)}`);
+}
+
+/** Appli : échange le code reçu contre un jeton d'appareil, rangé par l'appli. */
+export async function terminerConnexion(code: string): Promise<boolean> {
+  const pont = pontNatif();
+  if (!pont || !code) return false;
+  const r = await apiFetch("/api/app/jeton", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code }),
+  }).catch(() => null);
+  if (!r?.ok) return false;
+  const { token } = (await r.json()) as { token?: string };
+  if (!token) return false;
+  await pont.ecrireJeton(token);
+  return true;
+}
+
+export async function deconnexion(): Promise<void> {
+  const pont = pontNatif();
+  if (pont) return pont.ecrireJeton(null);
+  const { signOut } = await import("next-auth/react");
+  await signOut({ redirect: false });
+}

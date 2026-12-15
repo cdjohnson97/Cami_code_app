@@ -1,0 +1,11 @@
+{
+  "name": "kyacode",
+  "productName": "KyaCode",
+  "version": "0.1.0",
+  "description": "KyaCode : apprendre à coder, de l'algorithmique à l'intelligence artificielle",
+  "author": "KyaCode",
+  "main": "main.cjs",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

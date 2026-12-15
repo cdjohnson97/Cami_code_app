@@ -3,6 +3,7 @@
 // Première connexion : le profil, étape par étape (prénom + nom, pays, code de classe), puis Mishka
 // présente Kya et son atelier. Affiché une seule fois par compte (`profileDone`, synchronisé), seulement
 // une fois le compte relu (`syncStatus === "synced"`), jamais pendant les histoires plein écran.
+import { apiFetch } from "@/lib/api";
 import { useState, type FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
@@ -68,7 +69,7 @@ function ProfileSteps() {
     setBusy(true);
     setClassMsg(null);
     try {
-      const res = await fetch("/api/classes", {
+      const res = await apiFetch("/api/classes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "join", code: code.trim() }),

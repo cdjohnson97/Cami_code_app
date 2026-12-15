@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useEffect, useSyncExternalStore } from "react";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -24,7 +25,7 @@ let timer: number | null = null;
 let users = 0;
 
 async function refresh() {
-  const r = await fetch("/api/eleve/nouveautes", { cache: "no-store" }).catch(() => null);
+  const r = await apiFetch("/api/eleve/nouveautes", { cache: "no-store" }).catch(() => null);
   value = r?.ok ? ((await r.json()) as ClassNews) : null;
   subs.forEach((f) => f());
 }

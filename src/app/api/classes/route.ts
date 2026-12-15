@@ -1,5 +1,5 @@
+import { currentUserId } from "@/lib/app/requestUser";
 import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { isPlainObject } from "@/lib/cloud/shape";
@@ -17,8 +17,7 @@ const error = (status: number, message: string) => Response.json({ error: messag
 
 async function currentUser() {
   if (!cloudEnabled) return null;
-  const session = await auth();
-  const id = session?.user?.id;
+  const id = await currentUserId(); // session du site ou jeton d'appli
   return id && ObjectId.isValid(id) ? new ObjectId(id) : null;
 }
 

@@ -1,5 +1,5 @@
+import { currentUserId } from "@/lib/app/requestUser";
 import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { checkAdminAccess } from "@/app/admin/access";
@@ -13,8 +13,7 @@ export async function GET(
 ) {
   if (!cloudEnabled) return error(403, "Backend non configuré");
 
-  const session = await auth();
-  const userId = session?.user?.id;
+  const userId = await currentUserId(); // session du site ou jeton d'appli
   if (!userId || !ObjectId.isValid(userId)) return error(401, "Non connecté");
 
   const { id } = await context.params;
@@ -99,8 +98,7 @@ export async function PATCH(
 ) {
   if (!cloudEnabled) return error(403, "Backend non configuré");
 
-  const session = await auth();
-  const userId = session?.user?.id;
+  const userId = await currentUserId(); // session du site ou jeton d'appli
   if (!userId || !ObjectId.isValid(userId)) return error(401, "Non connecté");
 
   const { id } = await context.params;

@@ -1,6 +1,8 @@
 "use client";
 
-import { signOut } from "next-auth/react";
+import { apiFetch } from "@/lib/api";
+import { deconnexion } from "./authClient";
+import { estAppli } from "./plateforme";
 import { pickPreferences, pickProgress } from "@/lib/cloud/shape";
 import { useAppStore } from "@/store/useAppStore";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -16,7 +18,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 export async function signOutSafely({ force = false, staffRole }: { force?: boolean; staffRole?: "teacher" | "admin" } = {}): Promise<boolean> {
   if (!force) {
     const state = useAppStore.getState();
-    const saved = await fetch("/api/me", {
+    const saved = await apiFetch("/api/me", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ progress: pickProgress(state), preferences: pickPreferences(state) }),
@@ -43,8 +45,9 @@ export async function signOutSafely({ force = false, staffRole }: { force?: bool
   // prénom est redemandé par le profil de la prochaine connexion. On part sur la page « Au revoir ».
   useAppStore.getState().markNameAsked();
   // Sans redirection par Auth.js (elle passait par « / ») : on remplace la page nous-mêmes.
-  await signOut({ redirect: false }).catch(() => {});
-  window.location.replace("/au-revoir");
+  await deconnexion().catch(() => {});
+  // La page « Au revoir » est une page du site ; le parcours embarqué dans une appli revient à l'accueil.
+  window.location.replace(estAppli() ? "/" : "/au-revoir");
   return true;
 }
 
