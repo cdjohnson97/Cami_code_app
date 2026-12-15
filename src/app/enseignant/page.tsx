@@ -25,7 +25,7 @@ import { Icon, type IconName } from "@/components/staff/icons";
 import { DailyBars, Donut, HBars, type Slice } from "@/components/staff/dashboard/charts";
 import { StudentLivePanel } from "@/components/staff/StudentLivePanel";
 import { ActivityRow, ago } from "@/components/staff/ActivityList";
-import { activityFeed, dailyCounts, liveSplit, pickClass, type Dashboard, type DashStudent } from "@/lib/teacherDashboard";
+import { activityFeed, dailyCounts, liveSplit, pickClass, teacherNotifications, type Dashboard, type DashStudent, type TeacherNotif } from "@/lib/teacherDashboard";
 import type { LiveState } from "@/lib/classLive";
 
 // L'accueil de l'espace enseignant : un tableau de bord vivant et cliquable de toutes ses classes
@@ -276,14 +276,15 @@ function Board({
         return { key: c.id, label: c.name, value: avg, max: 100, text: `${avg} %`, sub: `${inC.length} élève${inC.length > 1 ? "s" : ""}` };
       });
 
+  const notifs = teacherNotifications(data, classId);
   const upcoming = [...view.devoirs].sort((a, b) => (a.dueDate ?? Infinity) - (b.dueDate ?? Infinity)).filter((d) => !d.dueDate || d.dueDate > data.now - 7 * DAY).slice(0, 6);
 
   return (
     <>
       <PageHeader
-        eyebrow="Espace enseignant"
-        title={cls ? cls.name : "Mes classes"}
-        subtitle={cls ? <>Code d’invitation <b>{cls.code}</b> · tout le tableau ci-dessous concerne cette classe.</> : "Ce qui se passe dans tes classes, en direct. Clique sur un graphique pour aller plus loin."}
+        eyebrow={cls ? `Espace enseignant · ${cls.name}` : "Espace enseignant"}
+        title={`${greeting(data.now)}${data.name ? `, ${data.name}` : ""} !`}
+        subtitle={cls ? <>Code d’invitation <b>{cls.code}</b> · tout le tableau ci-dessous concerne cette classe.</> : notifs.length ? `${notifs.length} chose${notifs.length > 1 ? "s" : ""} à regarder dans tes classes. Clique sur une notification pour y aller.` : "Tout est calme dans tes classes. Clique sur un graphique pour aller plus loin."}
         mood={split.stuck ? "think" : "wave"}
         actions={
           <div className="flex flex-wrap gap-2">
@@ -319,6 +320,16 @@ function Board({
         })}
         {stale && <span className="ml-auto text-[12.5px]" style={{ color: "#E8902A" }}>Connexion perdue, nouvel essai…</span>}
       </div>
+
+      <NotificationsCard
+        notifs={notifs}
+        now={data.now}
+        onOpen={(n) => {
+          if (n.kind === "chat") window.location.assign(`/enseignant/classes/${n.classId}?onglet=discussion`);
+          else if (n.kind === "finished") window.location.assign(`/enseignant/classes/${n.classId}?onglet=devoirs`);
+          else if (n.studentId) openStudent(n.studentId, n.classId);
+        }}
+      />
 
       <StatGrid>
         <StatCard index={0} icon="users" label="Élèves" value={view.students.length} />
@@ -516,3 +527,43 @@ function Board({
     </>
   );
 }
+
+function greeting(now: number) {
+  const h = new Date(now).getHours();
+  return h < 5 ? "Bonsoir" : h < 18 ? "Bonjour" : "Bonsoir";
+}
+
+const NOTIF_LOOK: Record<TeacherNotif["kind"], { icon: string; bg: string }> = {
+  stuck: { icon: "🆘", bg: "var(--warn-soft)" },
+  finished: { icon: "✅", bg: "var(--success-soft)" },
+  chat: { icon: "💬", bg: "var(--accent-soft)" },
+};
+
+/** Notifications de l'accueil : élèves bloqué·e·s, devoirs terminés, messages non lus (lib/teacherDashboard.ts). */
+function NotificationsCard({ notifs, now, onOpen }: { notifs: TeacherNotif[]; now: number; onOpen: (n: TeacherNotif) => void }) {
+  return (
+    <Card className="mb-6 p-4 md:p-5">
+      <div className="mb-3 flex items-center gap-2">
+        <span className="text-[18px]" aria-hidden>🔔</span>
+        <h2 className="m-0 text-[16px] font-semibold">Notifications</h2>
+        {notifs.length > 0 && <span className="rounded-full px-2 text-[12px] font-bold text-white" style={{ background: "#E5484D" }}>{notifs.length}</span>}
+      </div>
+      {notifs.length === 0 ? (
+        <p className="m-0 text-[13.5px]" style={{ color: "var(--ink-faint)" }}>Rien de nouveau : personne n’est bloqué, et il n’y a pas de message en attente.</p>
+      ) : (
+        <ul className="m-0 flex max-h-72 list-none flex-col gap-1.5 overflow-y-auto p-0 [scrollbar-width:thin]">
+          {notifs.slice(0, 30).map((n, i) => (
+            <motion.li key={`${n.kind}-${n.studentId ?? n.classId}-${n.at}-${i}`} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25, delay: Math.min(i, 8) * 0.03, ease }}>
+              <button type="button" onClick={() => onOpen(n)} className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[13.5px] hover:bg-[var(--bg-soft)]">
+                <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-[15px]" style={{ background: NOTIF_LOOK[n.kind].bg }} aria-hidden>{NOTIF_LOOK[n.kind].icon}</span>
+                <span className="min-w-0 flex-1">{n.text}</span>
+                <span className="flex-none text-[12px]" style={{ color: "var(--ink-faint)" }}>{ago(now - n.at)}</span>
+              </button>
+            </motion.li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+

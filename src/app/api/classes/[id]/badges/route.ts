@@ -43,6 +43,10 @@ export async function GET(
       icon: b.icon,
       createdBy: b.createdBy.toHexString(),
       createdAt: b.createdAt.toISOString(),
+      // Le ou la prof voit à qui le badge a été décerné ; l'élève voit seulement s'il l'a reçu.
+      ...(role === "admin" || cls.teacherId.equals(userId)
+        ? { awardedTo: (b.awards ?? []).map((x) => x.userId.toHexString()) }
+        : { mine: (b.awards ?? []).some((x) => x.userId.equals(userId)), awardedCount: (b.awards ?? []).length }),
     })),
   });
 }
@@ -101,3 +105,43 @@ export async function POST(
     },
   });
 }
+
+// PATCH /api/classes/[id]/badges { badgeId, studentId, award } : décerner (ou retirer) un badge à un·e élève de la classe.
+export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
+  const userId = await currentUser();
+  if (!userId) return error(401, "Non connecté");
+  const { id } = await context.params;
+  if (!ObjectId.isValid(id)) return error(400, "ID de classe invalide");
+  const { users, classes, classBadges } = collections();
+  const [me, cls] = await Promise.all([users.findOne({ _id: userId }, { projection: { role: 1 } }), classes.findOne({ _id: new ObjectId(id) })]);
+  if (!cls) return error(404, "Classe introuvable");
+  if (me?.role !== "admin" && !cls.teacherId.equals(userId)) return error(403, "Vous n'êtes pas l'enseignant de cette classe");
+  const body = (await request.json().catch(() => null)) as { badgeId?: unknown; studentId?: unknown; award?: unknown } | null;
+  if (typeof body?.badgeId !== "string" || !ObjectId.isValid(body.badgeId) || typeof body.studentId !== "string" || !ObjectId.isValid(body.studentId))
+    return error(400, "Badge ou élève invalide");
+  const student = new ObjectId(body.studentId);
+  if (!(cls.members ?? []).some((m) => m.role === "student" && m.userId.equals(student))) return error(400, "Cet élève n'est pas dans la classe");
+  const filter = { _id: new ObjectId(body.badgeId), classId: cls._id };
+  if (body.award === false) await classBadges.updateOne(filter, { $pull: { awards: { userId: student } } });
+  else {
+    const r = await classBadges.updateOne({ ...filter, "awards.userId": { $ne: student } }, { $push: { awards: { userId: student, at: new Date() } } });
+    if (!r.matchedCount && !(await classBadges.findOne(filter, { projection: { _id: 1 } }))) return error(404, "Badge introuvable");
+  }
+  return Response.json({ ok: true });
+}
+
+// DELETE /api/classes/[id]/badges?badge=<id> : supprimer un badge (prof propriétaire ou admin).
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
+  const userId = await currentUser();
+  if (!userId) return error(401, "Non connecté");
+  const { id } = await context.params;
+  const badge = new URL(request.url).searchParams.get("badge");
+  if (!ObjectId.isValid(id) || !badge || !ObjectId.isValid(badge)) return error(400, "Badge invalide");
+  const { users, classes, classBadges } = collections();
+  const [me, cls] = await Promise.all([users.findOne({ _id: userId }, { projection: { role: 1 } }), classes.findOne({ _id: new ObjectId(id) })]);
+  if (!cls) return error(404, "Classe introuvable");
+  if (me?.role !== "admin" && !cls.teacherId.equals(userId)) return error(403, "Vous n'êtes pas l'enseignant de cette classe");
+  await classBadges.deleteOne({ _id: new ObjectId(badge), classId: cls._id });
+  return Response.json({ ok: true });
+}
+
