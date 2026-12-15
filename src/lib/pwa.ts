@@ -1,3 +1,4 @@
+import { estAppli } from "./plateforme";
 import { useSyncExternalStore } from "react";
 
 // Browser-side PWA plumbing: service worker registration and install state. The install event
@@ -60,7 +61,8 @@ let lastCheck = 0;
 const CHECK_EVERY_MS = 30 * 60 * 1000;
 
 export function updatesSupported(): boolean {
-  return process.env.NODE_ENV === "production" && typeof navigator !== "undefined" && "serviceWorker" in navigator;
+  // Pas de service worker dans le logiciel PC / l'appli Android : elles embarquent déjà le parcours et ont leurs propres mises à jour.
+  return process.env.NODE_ENV === "production" && typeof navigator !== "undefined" && "serviceWorker" in navigator && !estAppli();
 }
 
 function setUpdateState(next: UpdateState) {

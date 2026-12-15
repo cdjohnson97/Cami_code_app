@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useEffect } from "react";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { useAppStore } from "@/store/useAppStore";
@@ -25,7 +26,7 @@ export function LiveBeat() {
       lastSent = Date.now();
       const s = useAppStore.getState();
       const exerciseId = s.lastPlace?.exerciseId ?? null;
-      void fetch("/api/presence", {
+      void apiFetch("/api/presence", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ exerciseId, fails: exerciseId ? s.failedAttempts[exerciseId] ?? 0 : 0 }),

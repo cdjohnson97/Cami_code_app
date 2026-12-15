@@ -1,5 +1,7 @@
 "use client";
 
+import { RappelsNatifs } from "@/components/RappelsNatifs";
+import { estAppli } from "@/lib/plateforme";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -162,6 +164,7 @@ export function AppShell() {
   const key = route.view === "chapter" ? `chapter:${route.chapterId}` : route.view;
   // « L'histoire de Kya » is full screen: no sidebar, no menu, nothing but Kya and her story.
   const story = STORY_VIEWS.includes(route.view as View);
+  const appli = estAppli(); // AppShell n'est rendu que dans le navigateur (ssr:false)
 
   return (
     <>
@@ -222,8 +225,10 @@ export function AppShell() {
         <ChapterTravelOverlay />
         <CloudSync />
         <LiveBeat />
-        {!story && <InstallBanner />}
-        <UpdatePrompt />
+        {/* Le site seulement : une appli (PC, Android) est déjà installée et se met à jour elle-même. */}
+        {!story && !appli && <InstallBanner />}
+        {!appli && <UpdatePrompt />}
+        {appli && <RappelsNatifs />}
         {!story && !splash && <TeacherNoteBubble />}
         {!story && !splash && <WhatsNew />}
       </div>
