@@ -18,4 +18,5 @@ contextBridge.exposeInMainWorld("kyacodeNatif", {
   },
   programmerRappels: (rappels) => ipcRenderer.invoke("kyacode:rappels", rappels),
   version: () => arg("kyacode-version"),
+  couleursBarre: (fond, texte) => ipcRenderer.send("kyacode:barre", { fond: String(fond), texte: String(texte) }),
 });

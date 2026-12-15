@@ -14,7 +14,7 @@
     "test:e2e": "playwright test",
     "build:embarque": "vite build -c vite.embarque.config.mts",
     "electron:dev": "npm run build:embarque && electron electron",
-    "electron:build": "npm run build:embarque && electron-builder --win --config electron-builder.config.cjs --publish never"
+    "electron:build": "npm run build:embarque && node scripts/electron-build.cjs"
   },
   "dependencies": {
     "@auth/mongodb-adapter": "^3.11.3",
