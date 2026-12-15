@@ -121,6 +121,17 @@ export type ClassMessageDoc = {
   createdAt: Date;
 };
 
+/** Défi de la semaine d'une classe (lib/challenge.ts) : un exercice du parcours ou `custom:<id>`. */
+export type ClassChallengeDoc = {
+  _id: ObjectId;
+  classId: ObjectId;
+  exerciseId: string;
+  startAt: Date;
+  endAt: Date;
+  createdBy: ObjectId;
+  createdAt: Date;
+};
+
 /** Code à usage unique (2 min) qui ramène un jeton d'appareil vers VS Code. `_id` = le code. */
 export type AppCodeDoc = { _id: string; userId: ObjectId; expiresAt: Date };
 
@@ -180,5 +191,6 @@ export function collections() {
     customExercises: db.collection<CustomExerciseDoc>("custom_exercises"),
     customSubmissions: db.collection<CustomSubmissionDoc>("custom_submissions"),
     classMessages: db.collection<ClassMessageDoc>("class_messages"),
+    classChallenges: db.collection<ClassChallengeDoc>("class_challenges"),
   };
 }

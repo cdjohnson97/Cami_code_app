@@ -37,6 +37,11 @@ export function ClassHomeCard() {
           <span className="block text-[13px]" style={{ color: parts.length ? "var(--accent)" : "var(--ink-soft)" }}>
             {parts.length ? parts.join(" · ") : "Devoirs, examens, discussion et annonces de ta classe."}
           </span>
+          {news.defi && (
+            <span className="mt-0.5 block text-[13px] font-semibold" style={{ color: "#B7791F" }}>
+              🏆 Défi de la semaine : {news.defi.title}
+            </span>
+          )}
         </span>
         <span className="flex-none rounded-full px-3 py-1.5 text-[13px] font-semibold" style={{ background: "var(--accent)", color: "var(--accent-ink)" }}>
           Mon espace classe
