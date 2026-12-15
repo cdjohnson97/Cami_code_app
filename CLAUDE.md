@@ -1356,7 +1356,7 @@ Plan : `docs/superpowers/plans/2026-12-12-applis-bureau-mobile.md` (étapes 1 à
   sous `app://kyacode` (index.html pour toute page du parcours), jeton chiffré par `safeStorage`, `kyacode://auth?code=…`
   (instance unique), rappels locaux (`lib/rappels.ts`, testé, `RappelsNatifs`), zone de notification (fermer = rester en
   arrière-plan, décochable dans le menu de l'icône). Pas de service worker, de bandeau d'installation ni d'annonce de
-  mise à jour du site dans une appli. Installeur : `npm run electron:build` → `dist-electron/` (pense à `npm install`
+  mise à jour du site dans une appli. Installeur : `npm run electron:build` (`scripts/electron-build.cjs`) → **`~/KyaCode-installeur/`**, hors du projet : `default-workspace` porte l’étiquette Windows « intégrité faible », héritée par tout `.exe` fabriqué dedans, qui ne peut alors plus écrire dans `%TEMP%` (« Error writing temporary file »). Le script corrige aussi un bug d’electron-builder 26.18 (environnement vidé, sans TEMP, pour l’installeur intermédiaire). Pense à `npm install`
   dans `electron/` d'abord, sinon electron-builder embarque les 355 Mo du site).
 - **Electron 43, pas 45** : la 45 plante au démarrage sur la machine de l'utilisateur (`0xc0000005`).
 - **Pièges de test** : depuis Claude (Bash, PowerShell, même le panneau Terminal), Electron ne démarre pas : l'isolation

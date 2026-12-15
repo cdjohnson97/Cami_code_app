@@ -1,0 +1,26 @@
+/* Styles du parcours embarqué : ceux du site, et les classes Tailwind cherchées dans src/
+   (sinon Tailwind ne regarde que embarque/ et la mise en page disparaît). */
+@import "../src/app/globals.css";
+@source "../src";
+
+/* Logiciel PC : notre barre de titre (embarque/barre.ts). Les boutons de Windows se posent par-dessus, à droite.
+   La page commence sous la barre : tout ce qui se colle en haut ou prend toute la hauteur est décalé d'autant. */
+html.kya-bureau { --kya-barre: 34px; }
+#kya-barre {
+  position: fixed; inset: 0 0 auto 0; height: var(--kya-barre); z-index: 2147483000;
+  display: flex; align-items: center; gap: 8px; padding-left: 12px;
+  background: var(--sidebar); color: var(--ink); border-bottom: 1px solid var(--line);
+  font-family: var(--font-display), serif; font-size: 13px; font-weight: 600;
+  -webkit-app-region: drag; user-select: none;
+}
+#kya-barre b { color: var(--accent); font-weight: 600; }
+html.kya-bureau body { padding-top: var(--kya-barre); }
+html.kya-bureau .h-screen { height: calc(100vh - var(--kya-barre)); }
+html.kya-bureau .min-h-screen { min-height: calc(100vh - var(--kya-barre)); }
+html.kya-bureau .h-dvh { height: calc(100dvh - var(--kya-barre)); }
+html.kya-bureau .min-h-dvh { min-height: calc(100dvh - var(--kya-barre)); }
+html.kya-bureau .fixed.top-0, html.kya-bureau .sticky.top-0 { top: var(--kya-barre); }
+@media (min-width: 48rem) {
+  html.kya-bureau .md\:h-screen { height: calc(100vh - var(--kya-barre)); }
+  html.kya-bureau .md\:top-0 { top: var(--kya-barre); }
+}

@@ -34,6 +34,8 @@ export default defineConfig({
   publicDir: `${root}public`,
   envDir: false as unknown as string,
   plugins: [react(), tailwindcss(), routesEtMenage()],
+  // Tailwind passe par son plugin Vite : pas de postcss.config.mjs (celui de Next) en plus.
+  css: { postcss: { plugins: [] } },
   resolve: {
     alias: [
       { find: /^@\//, replacement: `${root}src/` },
