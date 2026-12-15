@@ -1293,6 +1293,34 @@ tests, `runCustom`), le vrai moteur du cours, 200 000 étapes au plus.
 - Vérifié : tests unitaires (`customExercise.test.ts`, `devoirs.test.ts`) et Chromium avec l'API **simulée** (prof : test raté
   puis réussi, création ; élève : exécuter, vérifier raté puis réussi, énoncé échappé). **Pas** contre une base.
 
+## Espace classe, discussion, badges décernés, accueil des profs (2026-12-15)
+
+- **Nouveautés de l'élève** : `users.seen` garde la dernière visite de chaque rubrique (`devoirs`, `annonces`, `badges`,
+  `chat:<classe>`). `GET /api/eleve/nouveautes` compte ce qui est arrivé depuis (`lib/classNews.ts`, testé) ; `POST`
+  `{ keys }` les marque vues (ouvrir l'onglet suffit). `useClassNews` (une requête partagée, toutes les 2 min) alimente
+  `ClassHomeCard` (accueil : carte « Ma classe » + pastille rouge), `ClassMenuLink` (menu) et la fenêtre « Du nouveau dans
+  ta classe ! » (une fois par visite, `sessionStorage` `cami_class_news_shown`, posée **à l'ouverture**, sinon le double
+  effet du mode strict l'empêchait de s'ouvrir).
+- **`/eleve` en onglets** : Devoirs / Examens (un examen = `endAt`) / Exercices du prof / Discussion / Annonces (frise dans
+  un cadre qui défile) / Badges (« ✓ Reçu » ou « À gagner »). `?onglet=` ouvre un onglet.
+- **Discussion de classe** (`class_messages`, `api/classes/[id]/messages`, `components/class/ClassChat.tsx`) : élèves
+  membres, prof propriétaire, admin (`lib/cloud/classAccess.ts`, rôle relu en base). Réponse à un message précis
+  (`replyTo`), suppression par l'auteur·rice ou le ou la prof, 20 messages/min, 1000 caractères. Relue toutes les 5 s.
+- **Badges** : avant, le prof créait des badges que personne ne recevait. Maintenant `awards: { userId, at }[]`,
+  `PATCH /api/classes/[id]/badges { badgeId, studentId, award }` et `DELETE ?badge=` (propriétaire ou admin),
+  `BadgeAwards.tsx` (cases à cocher par élève).
+- **Prof / admin** : plus de bouton « Parcours » dans leur espace, mais « Se déconnecter » (`signOutSafely({ staffRole })`) ;
+  `/au-revoir` affiche alors une page sobre (`cami_bye_role`). Accueil prof : « Bonjour, <prénom> ! » et carte
+  Notifications (`teacherNotifications`, testé : élèves bloqué·e·s en tête, devoirs terminés, messages non lus), données
+  `finished` / `chat` / `name` ajoutées à `/api/enseignant/tableau`. Accueil admin : salutation + blocages en cours.
+- **Éditeur d'exercices des profs** : « Comment ça marche ? » (3 étapes), 4 exemples complets (`CUSTOM_EXAMPLES`, testés :
+  solution acceptée, départ refusé), aperçu « Ta solution affiche », bouton « Remplir avec ce qu'affiche ma solution »
+  (`expectedFor`) et avertissements (`testWarnings` : code ajouté qui recopie la solution, guillemets, rien d'affiché,
+  `print(...)` dans la sortie attendue).
+- Vérifié dans Chromium avec l'API **simulée** (élève : onglets, réponse dans la discussion, frise qui défile, badges ;
+  prof : notifications, pas de « Parcours », badge décerné, discussion ; accueil : fenêtre une seule fois, pastille ;
+  éditeur : exemple, remplissage, avertissements). **Pas** contre une base.
+
 ## Commandes utiles
 
 ```bash

@@ -33,11 +33,13 @@ import {
 import { Icon } from "@/components/staff/icons";
 import { LiveBoard } from "@/components/staff/LiveBoard";
 import { DevoirsTab, type DevoirItem } from "@/components/staff/DevoirsTab";
+import { BadgeAwards, type AwardBadge } from "@/components/staff/BadgeAwards";
+import { ClassChat } from "@/components/class/ClassChat";
 
 type Student = { id: string; name: string | null; email: string | null; completed: number; total: number; pct: number; streak: number; lastVisitDay: string | null };
 type Devoir = DevoirItem;
 type Annonce = { id: string; title: string; content: string; createdAt: string };
-type Badge = { id: string; name: string; description: string; icon: string };
+type Badge = AwardBadge;
 type ClassInfo = { id: string; code: string; name: string; memberCount: number; codeExpiresAt: string | null; maxStudents: number | null };
 type StatsResponse = {
   class: ClassInfo;
@@ -46,7 +48,7 @@ type StatsResponse = {
   devoirs: Devoir[];
 };
 
-type TabKey = "live" | "eleves" | "devoirs" | "annonces" | "badges" | "partage";
+type TabKey = "live" | "eleves" | "devoirs" | "discussion" | "annonces" | "badges" | "partage";
 
 const BACK = { href: "/enseignant", label: "Mes classes" };
 const BADGE_ICONS = ["🏅", "⭐", "🚀", "🧠", "💡", "🔥", "🎯", "🏆", "🌟", "💪"];
@@ -67,7 +69,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
   // ?onglet=devoirs (lien du tableau de bord) ouvre directement cet onglet.
   const [tab, setTab] = useState<TabKey>(() => {
     const asked = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("onglet") : null;
-    return (["live", "eleves", "devoirs", "annonces", "badges", "partage"] as const).find((k) => k === asked) ?? "live";
+    return (["live", "eleves", "devoirs", "discussion", "annonces", "badges", "partage"] as const).find((k) => k === asked) ?? "live";
   });
   const [badgeIcon, setBadgeIcon] = useState("🏅");
   const [busy, setBusy] = useState(false);
@@ -231,6 +233,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
           { key: "live", label: "En direct", icon: "clock" },
           { key: "eleves", label: "Élèves", icon: "users", count: students.length },
           { key: "devoirs", label: "Devoirs", icon: "calendar", count: devoirs.length },
+          { key: "discussion", label: "Discussion", icon: "users" },
           { key: "annonces", label: "Annonces", icon: "megaphone", count: annonces.length },
           { key: "badges", label: "Badges", icon: "trophy", count: badges.length },
           { key: "partage", label: "Inviter", icon: "qr" },
@@ -239,6 +242,14 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
 
       <TabPanel k={tab}>
         {tab === "live" && <LiveBoard classId={id} />}
+        {tab === "discussion" && (
+          <div>
+            <p className="m-0 mb-3 text-[13.5px]" style={{ color: "var(--ink-soft)" }}>
+              Tes élèves s’écrivent ici. Tu peux répondre à tout le monde, ou à un message précis (« Répondre »), et supprimer un message déplacé.
+            </p>
+            <ClassChat classId={id} />
+          </div>
+        )}
         {tab === "eleves" &&
           (students.length === 0 ? (
             <Card>
@@ -381,32 +392,10 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
             </Card>
             {badges.length === 0 ? (
               <Card>
-                <EmptyState title="Aucun badge pour l'instant" text="Les badges de classe s'affichent dans l'espace de tes élèves." mood="victory" />
+                <EmptyState title="Aucun badge pour l'instant" text="Crée un badge (entraide, persévérance, défi réussi…), puis décerne-le aux élèves qui le méritent : ils le verront dans leur espace." mood="victory" />
               </Card>
             ) : (
-              <div className="grid content-start gap-3 sm:grid-cols-2">
-                {badges.map((b, i) => (
-                  <motion.div
-                    key={b.id}
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    whileHover={{ y: -3, rotate: -1 }}
-                    transition={{ duration: 0.3, delay: i * 0.05, ease }}
-                  >
-                    <Card className="flex items-center gap-3 p-4">
-                      <span className="flex h-12 w-12 flex-none items-center justify-center rounded-full text-[26px]" style={{ background: "var(--warn-soft)" }}>
-                        {b.icon}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block font-semibold">{b.name}</span>
-                        <span className="block text-[12.5px]" style={{ color: "var(--ink-soft)" }}>
-                          {b.description}
-                        </span>
-                      </span>
-                    </Card>
-                  </motion.div>
-                ))}
-              </div>
+              <BadgeAwards classId={id} badges={badges} students={students.map((x) => ({ id: x.id, name: x.name }))} onChange={() => void load()} />
             )}
           </div>
         )}

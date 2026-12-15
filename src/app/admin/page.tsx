@@ -1,3 +1,4 @@
+import { auth } from "@/auth";
 import Link from "next/link";
 import { collections } from "@/lib/cloud/mongo";
 import { totalExerciseCount, completedCount } from "@/lib/progress";
@@ -73,13 +74,20 @@ export default async function AdminPage() {
   const avgPct = learners.length ? Math.round(learners.reduce((n, r) => n + r.pct, 0) / learners.length) : 0;
   const completedCourse = learners.filter((r) => r.pct === 100).length;
   const stuckTotal = hardest.reduce((n, s) => n + s.stuck, 0);
+  const firstName = ((await auth())?.user?.name ?? "").split(" ")[0];
+  const hour = Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hourCycle: "h23", timeZone: "Africa/Brazzaville" }).format(new Date()));
+  const hello = hour >= 5 && hour < 18 ? "Bonjour" : "Bonsoir";
 
   return (
     <Shell>
       <PageHeader
-        eyebrow="Tableau de bord"
-        title="Suivi des apprenant·es"
-        subtitle="Qui avance, où ça coince, et le détail de chaque compte, exercice par exercice."
+        eyebrow="Administration · suivi des apprenant·es"
+        title={`${hello}${firstName ? `, ${firstName}` : ""} !`}
+        subtitle={
+          stuckTotal
+            ? `${stuckTotal} blocage${stuckTotal > 1 ? "s" : ""} en cours : regarde « Exercices où ça bloque » ci-dessous. Le détail de chaque compte est en bas.`
+            : "Aucun blocage en cours. Le détail de chaque compte, exercice par exercice, est en bas."
+        }
         mood="coding"
       />
 

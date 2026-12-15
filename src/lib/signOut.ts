@@ -13,7 +13,7 @@ import { useAuthStore } from "@/store/useAuthStore";
  * Returns false when the save failed (offline, server error): the caller can then offer a
  * forced sign-out instead of silently losing unsynced work.
  */
-export async function signOutSafely({ force = false }: { force?: boolean } = {}): Promise<boolean> {
+export async function signOutSafely({ force = false, staffRole }: { force?: boolean; staffRole?: "teacher" | "admin" } = {}): Promise<boolean> {
   if (!force) {
     const state = useAppStore.getState();
     const saved = await fetch("/api/me", {
@@ -29,6 +29,10 @@ export async function signOutSafely({ force = false }: { force?: boolean } = {})
   const name = useAppStore.getState().name;
   try {
     if (name) sessionStorage.setItem("cami_bye_name", name);
+    // Prof ou admin : une page « Au revoir » à eux (pas de conseil de révision ni de « continuer sans compte »).
+    const role = staffRole ?? useAuthStore.getState().role;
+    if (role === "teacher" || role === "admin") sessionStorage.setItem("cami_bye_role", role);
+    else sessionStorage.removeItem("cami_bye_role");
   } catch {}
   // Un voile couvre tout de suite la page : sinon, pendant la déconnexion (aller-retour serveur), l'appli
   // vidée se redessinait et l'accueil apparaissait un instant avant « Au revoir ».

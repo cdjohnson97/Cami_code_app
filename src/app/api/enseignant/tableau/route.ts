@@ -22,7 +22,7 @@ export async function GET() {
   const me = (await auth())?.user?.id;
   if (!me || !ObjectId.isValid(me)) return error(401, "Non connecté");
   const meId = new ObjectId(me);
-  const { users, classes, progress, preferences, devoirs, liveNotes } = collections();
+  const { users, classes, progress, preferences, devoirs, liveNotes, classMessages } = collections();
   const viewer = await users.findOne({ _id: meId }, { projection: { role: 1 } });
   if (viewer?.role !== "teacher" && viewer?.role !== "admin") return error(403, "Réservé aux enseignant·e·s");
 
@@ -86,7 +86,36 @@ export async function GET() {
     hardest[k] = hard(students.filter((s) => s.classIds.includes(k)).map((s) => s.id));
   }
 
+  // Devoirs terminés : tous leurs exercices réussis ; la date = la dernière réussite.
+  const doneAt = (studentId: string, x: string): number | null =>
+    isCustomId(x) ? (customDone.get(studentId)?.[x]?.passedAt ?? null) : ((progById.get(studentId)?.completedAt as Record<string, number> | undefined)?.[x] ?? null);
+  const finished: NonNullable<Dashboard["finished"]> = [];
+  for (const d of devs) {
+    const k = d.classId.toHexString();
+    const exIds = devoirExercises(d);
+    for (const s of students.filter((x) => x.classIds.includes(k))) {
+      if (!exIds.every((x) => passedEx(s.id, x))) continue;
+      const at = Math.max(...exIds.map((x) => doneAt(s.id, x) ?? 0));
+      if (at > now - 14 * DAY) finished.push({ devoirId: d._id.toHexString(), title: d.title, classId: k, studentId: s.id, at });
+    }
+  }
+  // Discussion de chaque classe : messages des autres depuis la dernière lecture.
+  const meDoc = await users.findOne({ _id: meId }, { projection: { seen: 1, name: 1 } });
+  const myPref = await preferences.findOne({ _id: meId }, { projection: { name: 1 } });
+  const chat = await Promise.all(
+    cls.map(async (c) => {
+      const k = c._id.toHexString();
+      const seenAt = meDoc?.seen?.[`chat:${k}`];
+      const filter = { classId: c._id, authorId: { $ne: meId }, ...(seenAt ? { createdAt: { $gt: seenAt } } : {}) };
+      const [unread, last] = await Promise.all([classMessages.countDocuments(filter), classMessages.findOne(filter, { sort: { createdAt: -1 } })]);
+      return { classId: k, unread, last: last ? { author: last.authorName, text: last.text, at: last.createdAt.getTime() } : null };
+    }),
+  );
+
   const body: Dashboard = {
+    name: ((myPref?.name as string | undefined) || meDoc?.name || "").split(" ")[0] || undefined,
+    finished: finished.sort((a, b) => b.at - a.at).slice(0, 40),
+    chat,
     now,
     classes: cls.map((c) => ({ id: c._id.toHexString(), name: c.name, code: c.code })),
     students,

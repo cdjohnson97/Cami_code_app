@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityFeed, dailyCounts, filterFeed, helpOf, liveSplit, pickClass, type DashStudent, type Dashboard } from "@/lib/teacherDashboard";
+import { activityFeed, dailyCounts, filterFeed, helpOf, liveSplit, pickClass, teacherNotifications, type DashStudent, type Dashboard } from "@/lib/teacherDashboard";
 
 const DAY = 86_400_000;
 const now = new Date(2026, 11, 14, 15, 0).getTime(); // 14 déc. 2026, 15 h (heure locale)
@@ -71,3 +71,25 @@ describe("tableau de bord enseignant", () => {
     expect(filterFeed(feed, "all", "grace").map((f) => f.studentName)).toEqual(["Grâce"]);
   });
 });
+
+describe("notifications de l'accueil enseignant", () => {
+  const d: Dashboard = {
+    ...dash,
+    finished: [{ devoirId: "d1", title: "Les variables", classId: "B", studentId: "3", at: now - 3 * 60_000 }],
+    chat: [
+      { classId: "A", unread: 2, last: { author: "Junior", text: "Comment on fait la boucle ?", at: now - 60_000 } },
+      { classId: "B", unread: 0, last: null },
+    ],
+  };
+  it("élève bloqué·e en tête, puis messages et devoir terminé, du plus récent au plus ancien", () => {
+    const n = teacherNotifications(d, null);
+    expect(n.map((x) => x.kind)).toEqual(["stuck", "chat", "finished"]);
+    expect(n.find((x) => x.kind === "finished")!.text).toBe("Bénie a terminé le devoir « Les variables ».");
+    expect(n.find((x) => x.kind === "chat")!.text).toContain("2 nouveaux messages");
+  });
+  it("suit le filtre de classe", () => {
+    expect(teacherNotifications(d, "B").map((x) => x.kind)).toEqual(["finished"]);
+    expect(teacherNotifications(d, "A").map((x) => x.kind).sort()).toEqual(["chat", "stuck"]);
+  });
+});
+

@@ -1,5 +1,6 @@
 "use client";
 
+import { ClassMenuLink } from "@/components/class/ClassHome";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
@@ -251,6 +252,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </motion.div>
         ))}
         <StaffLink />
+        <ClassMenuLink />
         <SignOutItem onNavigate={onNavigate} />
       </div>
     </>
