@@ -1,8 +1,9 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { signIn } from "next-auth/react";
+import { ouvrirConnexion } from "@/lib/authClient";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { signOutSafely } from "@/lib/signOut";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -33,7 +34,7 @@ export function AccountCard() {
     let cancelled = false;
     (async () => {
       try {
-        const r = await fetch("/api/me");
+        const r = await apiFetch("/api/me");
         if (!r.ok) return;
         const d = await r.json();
         if (!cancelled) setRole(d.role ?? null);
@@ -50,7 +51,7 @@ export function AccountCard() {
 
   function signInWithGoogle() {
     setRedirecting(true);
-    void signIn("google", { redirectTo: window.location.pathname }); // back to this page (Réglages)
+    void ouvrirConnexion(window.location.pathname); // back to this page (Réglages) ; dans une appli : le navigateur
   }
 
   /**

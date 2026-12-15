@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -39,7 +40,7 @@ export function ChallengePanel({ classId }: { classId: string }) {
   const [now] = useState(() => Date.now());
 
   const load = useCallback(async () => {
-    const r = await fetch(`/api/classes/${classId}/defi`, { cache: "no-store" });
+    const r = await apiFetch(`/api/classes/${classId}/defi`, { cache: "no-store" });
     const d = (await r.json().catch(() => ({}))) as Data & { error?: string };
     if (!r.ok) return setError(d.error ?? "Impossible de charger le défi.");
     setData(d);
@@ -50,7 +51,7 @@ export function ChallengePanel({ classId }: { classId: string }) {
 
   async function stop() {
     if (!(await confirmAction({ title: "Arrêter le défi maintenant ?", text: "Le classement est figé tel qu’il est.", confirm: "Arrêter", danger: true }))) return;
-    const r = await fetch(`/api/classes/${classId}/defi`, { method: "DELETE" });
+    const r = await apiFetch(`/api/classes/${classId}/defi`, { method: "DELETE" });
     if (!r.ok) return void alertError("Impossible d’arrêter le défi.");
     void load();
   }
@@ -192,7 +193,7 @@ function NewChallenge({ classId, replacing, onDone }: { classId: string; replaci
     if (!picked.length) return void alertError("Choisis l’exercice du défi.");
     if (replacing && !(await confirmAction({ title: "Remplacer le défi en cours ?", text: "Il s’arrête maintenant, son classement est gardé dans « Défis précédents ».", confirm: "Lancer le nouveau défi", icon: "question" }))) return;
     setBusy(true);
-    const r = await fetch(`/api/classes/${classId}/defi`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ exerciseId: picked[0], endAt: new Date(end).toISOString() }) });
+    const r = await apiFetch(`/api/classes/${classId}/defi`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ exerciseId: picked[0], endAt: new Date(end).toISOString() }) });
     const d = (await r.json().catch(() => ({}))) as { error?: string };
     setBusy(false);
     if (!r.ok) return void alertError(d.error ?? "Impossible de lancer le défi.");

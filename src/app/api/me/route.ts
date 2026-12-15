@@ -24,6 +24,7 @@ export async function GET(request: Request) {
   ]);
 
   return Response.json({
+    id: userId.toHexString(),
     role: user?.role ?? "student",
     classId: user?.classId?.toHexString() ?? null,
     name: user?.name ?? null,

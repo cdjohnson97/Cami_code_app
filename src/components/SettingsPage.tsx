@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { alertError, toast } from "@/lib/swal";
@@ -75,7 +76,7 @@ export function SettingsPage() {
   useEffect(() => {
     if (!cloudEnabled) return;
     let cancelled = false;
-    fetch("/api/me")
+    apiFetch("/api/me")
       .then((r) => (r.ok ? r.json() : null))
       .then(async (data) => {
         if (cancelled) return;
@@ -83,7 +84,7 @@ export function SettingsPage() {
         // users.classId (`data.classId`) fait foi : une classe rejointe par QR code (/rejoindre)
         // n'est pas encore dans les préférences synchronisées.
         if (data?.classId || data?.preferences?.classId) {
-          const r2 = await fetch("/api/classes");
+          const r2 = await apiFetch("/api/classes");
           if (r2.ok) {
             const d = await r2.json();
             setMyClass(d.class ?? null);
@@ -93,7 +94,7 @@ export function SettingsPage() {
       .catch(() => {});
 
     if (role === "teacher" || role === "admin") {
-      fetch("/api/classes")
+      apiFetch("/api/classes")
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (cancelled) return;
@@ -113,7 +114,7 @@ export function SettingsPage() {
     if (!name) return;
     setCreating(true);
     setClassMsg(null);
-    const r = await fetch("/api/classes", {
+    const r = await apiFetch("/api/classes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "create", name }),
@@ -132,7 +133,7 @@ export function SettingsPage() {
     if (!joinCode.trim()) return;
     setJoining(true);
     setClassMsg(null);
-    const r = await fetch("/api/classes", {
+    const r = await apiFetch("/api/classes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "join", code: joinCode }),
@@ -405,7 +406,7 @@ export function SettingsPage() {
                       const body: Record<string, unknown> = {};
                       if (expiresAt !== undefined) body.codeExpiresAt = expiresAt;
                       if (maxStudents !== undefined) body.maxStudents = maxStudents === "" ? null : maxStudents;
-                      fetch(`/api/classes/${classId}`, {
+                      apiFetch(`/api/classes/${classId}`, {
                         method: "PATCH",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify(body),

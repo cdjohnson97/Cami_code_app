@@ -1,5 +1,5 @@
+import { currentUserId } from "@/lib/app/requestUser";
 import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { notesFor, recordBeat } from "@/lib/cloud/live";
 import { cleanExerciseId } from "@/lib/app/presence";
@@ -11,7 +11,7 @@ import { rateLimit } from "@/lib/rateLimit";
 
 export async function POST(request: Request) {
   if (!cloudEnabled) return Response.json({ error: "Comptes désactivés" }, { status: 404 });
-  const id = (await auth())?.user?.id;
+  const id = await currentUserId(); // session du site ou jeton d'appli
   if (!id || !ObjectId.isValid(id)) return Response.json({ error: "Non connecté" }, { status: 401 });
   if (!rateLimit(`beat:${id}`, 20, 5 * 60_000)) return Response.json({ error: "Trop d'appels" }, { status: 429 });
   let body: { exerciseId?: unknown; fails?: unknown } = {};

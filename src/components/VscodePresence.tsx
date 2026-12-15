@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { cloudEnabled } from "@/lib/cloud/config";
@@ -35,7 +36,7 @@ export function VscodePresence({ compact = false }: { compact?: boolean }) {
     const load = async () => {
       if (document.hidden) return;
       try {
-        const res = await fetch("/api/app/presence", { cache: "no-store" });
+        const res = await apiFetch("/api/app/presence", { cache: "no-store" });
         if (!res.ok || stop) return;
         const v = ((await res.json()) as { vscode: PresenceView | null }).vscode;
         setP(v);

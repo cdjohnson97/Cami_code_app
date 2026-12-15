@@ -1,5 +1,5 @@
+import { currentUserId } from "@/lib/app/requestUser";
 import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { chatKey, newsCount, SEEN_KEYS, unseen } from "@/lib/classNews";
@@ -14,7 +14,7 @@ const LIST = 5;
 
 async function student() {
   if (!cloudEnabled) return null;
-  const id = (await auth())?.user?.id;
+  const id = await currentUserId(); // session du site ou jeton d'appli
   if (!id || !ObjectId.isValid(id)) return null;
   const me = new ObjectId(id);
   const user = await collections().users.findOne({ _id: me }, { projection: { role: 1, classId: 1, seen: 1 } });

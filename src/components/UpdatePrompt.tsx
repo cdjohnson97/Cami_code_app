@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { applyUpdate, formatVersion, useUpdateState } from "@/lib/pwa";
@@ -27,7 +28,7 @@ export function UpdatePrompt() {
   useEffect(() => {
     if (status !== "available") return;
     let alive = true;
-    fetch("/api/version", { cache: "no-store" })
+    apiFetch("/api/version", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((v) => {
         if (alive && v && typeof v.version === "string") setIncoming({ version: v.version, title: String(v.title ?? "") });

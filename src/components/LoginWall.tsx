@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { ouvrirConnexion } from "@/lib/authClient";
 import { flatChapters } from "@/lib/progress";
 import { Mascot } from "./Mascot";
 import { AppLink } from "./AppLink";
@@ -30,7 +30,7 @@ export function LoginWall({ chapterTitle }: { chapterTitle: string }) {
         disabled={redirecting}
         onClick={() => {
           setRedirecting(true);
-          void signIn("google", { redirectTo: window.location.pathname });
+          void ouvrirConnexion(window.location.pathname);
         }}
       >
         {redirecting ? "Redirection…" : "Se connecter avec Google"}
