@@ -1,4 +1,4 @@
-// Installeur Windows de KyaCode : npm run electron:build → dist-electron/KyaCode Setup <version>.exe
+// Installeur Windows de KyaCode : npm run electron:build → ~/KyaCode-installeur/KyaCode Setup <version>.exe (voir scripts/electron-build.cjs)
 // Le logiciel n'embarque que electron/ (son propre package.json) et le parcours construit (dist-embarque/).
 module.exports = {
   appId: "com.kyacode.app",

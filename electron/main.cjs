@@ -82,6 +82,10 @@ function creerFenetre() {
     icon: ICONE,
     backgroundColor: "#F4F7FB",
     autoHideMenuBar: true,
+    // Barre de titre aux couleurs de KyaCode : la page dessine la barre (embarque/barre.ts), Windows garde
+    // ses boutons, recolorés à chaque changement de thème (kyacode:barre).
+    titleBarStyle: "hidden",
+    titleBarOverlay: { color: "#E9EFF6", symbolColor: "#10233A", height: 34 },
     show: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
@@ -196,6 +200,11 @@ ipcMain.handle("kyacode:rappels", (_e, rappels) => {
       n.show();
     }, dans));
   }
+});
+const COULEUR = /^#[0-9a-f]{6}$/i;
+ipcMain.on("kyacode:barre", (_e, couleurs) => {
+  const { fond, texte } = couleurs || {};
+  if (fenetre && COULEUR.test(fond) && COULEUR.test(texte)) fenetre.setTitleBarOverlay({ color: fond, symbolColor: texte });
 });
 ipcMain.on("kyacode:pret", (e) => {
   if (codeEnAttente) e.sender.send("kyacode:connexion", codeEnAttente);

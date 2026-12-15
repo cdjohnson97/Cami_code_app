@@ -26,7 +26,7 @@ const eslintConfig = defineConfig([
   globalIgnores(["dist-embarque/**", "dist-electron/**", "electron/node_modules/**"]),
   // Electron (processus principal, preload en bac à sable) et electron-builder : CommonJS obligatoire.
   {
-    files: ["electron/**/*.cjs", "electron-builder.config.cjs"],
+    files: ["electron/**/*.cjs", "electron-builder.config.cjs", "scripts/electron-build.cjs"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
   {
