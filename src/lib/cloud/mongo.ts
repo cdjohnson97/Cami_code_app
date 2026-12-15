@@ -35,6 +35,8 @@ export type UserDoc = {
   vscode?: { seenAt: Date; exerciseId: string | null };
   /** Dernier signe de vie, site ou VS Code, pour l'onglet « En direct » de la classe (lib/classLive.ts). */
   live?: import("@/lib/classLive").Live;
+  /** Dernière visite de chaque rubrique de la classe (`devoirs`, `annonces`, `badges`, `chat:<classe>`), pour les notifications. */
+  seen?: Record<string, Date>;
 };
 
 /** One document per user, `_id` = the user's `_id`. */
@@ -103,6 +105,20 @@ export type ClassBadgeDoc = {
   icon: string;
   createdBy: ObjectId;
   createdAt: Date;
+  /** Élèves qui ont reçu ce badge (décerné par le ou la prof), avec la date. */
+  awards?: { userId: ObjectId; at: Date }[];
+};
+
+/** Un message de la discussion de classe ; `replyTo` = le message auquel il répond. */
+export type ClassMessageDoc = {
+  _id: ObjectId;
+  classId: ObjectId;
+  authorId: ObjectId;
+  authorName: string;
+  role: "student" | "teacher" | "admin";
+  text: string;
+  replyTo: ObjectId | null;
+  createdAt: Date;
 };
 
 /** Code à usage unique (2 min) qui ramène un jeton d'appareil vers VS Code. `_id` = le code. */
@@ -163,5 +179,6 @@ export function collections() {
     liveNotes: db.collection<LiveNoteDoc>("live_notes"),
     customExercises: db.collection<CustomExerciseDoc>("custom_exercises"),
     customSubmissions: db.collection<CustomSubmissionDoc>("custom_submissions"),
+    classMessages: db.collection<ClassMessageDoc>("class_messages"),
   };
 }

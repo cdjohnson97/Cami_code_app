@@ -85,3 +85,93 @@ export function textToHtml(text: string): string {
     .join("");
 }
 
+
+// ---- Aides pour l'enseignant·e qui écrit ses tests (2026-12-15) ----
+
+/** Ce qu'affiche la solution suivie du code ajouté d'un test : de quoi remplir « Sortie attendue ». */
+export function expectedFor(lang: CustomExercise["lang"], solution: string, call: string): { output: string; error: string | null } {
+  const r = runCustom(lang, call.trim() ? `${solution}\n${call}` : solution);
+  return { output: norm(r.output), error: r.error };
+}
+
+export type TestWarning = { kind: "repeat" | "quotes" | "silent" | "code-in-expected"; text: string };
+
+/** Les erreurs fréquentes en écrivant un test, expliquées simplement. */
+export function testWarnings(lang: CustomExercise["lang"], solution: string, t: CustomTest): TestWarning[] {
+  const out: TestWarning[] = [];
+  const lines = (s: string) => s.replace(/\r\n/g, "\n").split("\n").map((l) => l.trim()).filter(Boolean);
+  const solLines = new Set(lines(solution));
+  const callLines = lines(t.call);
+  if (callLines.length && callLines.every((l) => solLines.has(l)))
+    out.push({ kind: "repeat", text: "Le code ajouté recopie ta solution : il sera exécuté deux fois. Laisse-le vide, ou mets seulement un appel, par ex. print(carre(3))." });
+  const run = solution.trim() ? expectedFor(lang, solution, t.call) : null;
+  const exp = t.expected.trim();
+  if (/^(["'])[\s\S]*\1$/.test(exp) && exp.length >= 2 && !(run && /^["']/.test(run.output)))
+    out.push({ kind: "quotes", text: "Les guillemets ne s’affichent pas à l’écran : écris la sortie attendue sans eux (nom, pas \"nom\")." });
+  if (run && !run.error && !run.output)
+    out.push({
+      kind: "silent",
+      text: lang === "python" ? "Ta solution n’affiche rien. S’il s’agit d’une fonction, appelle-la dans le code ajouté : print(ma_fonction(3))." : "Ta solution n’affiche rien : ajoute un AFFICHER(...).",
+    });
+  if (/\b(print|AFFICHER)\s*\(/.test(exp)) out.push({ kind: "code-in-expected", text: "La sortie attendue est ce qui S’AFFICHE, pas du code : mets le résultat (par ex. 9), pas print(...)." });
+  return out;
+}
+
+/** Des exercices complets, prêts à reprendre, pour montrer aux profs comment tout remplir. */
+export const CUSTOM_EXAMPLES: { name: string; why: string; exercise: CustomExercise }[] = [
+  {
+    name: "Afficher un message",
+    why: "Le plus simple : le programme affiche quelque chose tout seul. Code ajouté vide, sortie attendue = ce qui s’affiche.",
+    exercise: {
+      title: "Mbote Kya !",
+      instr: "Écris un programme qui affiche exactement :\n`Mbote Kya !`",
+      lang: "python",
+      starter: "# Écris ton code ici\n",
+      solution: 'print("Mbote Kya !")\n',
+      tests: [{ call: "", expected: "Mbote Kya !", hidden: false }],
+    },
+  },
+  {
+    name: "Une fonction, plusieurs cas",
+    why: "L’élève écrit une fonction ; chaque test l’appelle avec d’autres valeurs. Le test caché empêche de tricher avec print(9).",
+    exercise: {
+      title: "Le carré",
+      instr: "Écris la fonction `carre(n)` qui renvoie n × n.\n\nExemple : `carre(3)` renvoie 9.",
+      lang: "python",
+      starter: "def carre(n):\n    # à toi de jouer\n    return 0\n",
+      solution: "def carre(n):\n    return n * n\n",
+      tests: [
+        { call: "print(carre(3))", expected: "9", hidden: false },
+        { call: "print(carre(-4))", expected: "16", hidden: true },
+        { call: "print(carre(0))", expected: "0", hidden: true },
+      ],
+    },
+  },
+  {
+    name: "Plusieurs lignes affichées",
+    why: "Quand le programme affiche plusieurs lignes, la sortie attendue a les mêmes lignes, dans le même ordre.",
+    exercise: {
+      title: "Compter jusqu’à 5",
+      instr: "Avec une boucle POUR, affiche les nombres de 1 à 5, un par ligne.",
+      lang: "pseudo",
+      starter: "POUR i DE 1 A 3\n    AFFICHER(i)\nFINPOUR\n",
+      solution: "POUR i DE 1 A 5\n    AFFICHER(i)\nFINPOUR\n",
+      tests: [{ call: "", expected: "1\n2\n3\n4\n5", hidden: false }],
+    },
+  },
+  {
+    name: "Une liste en entrée",
+    why: "Le code ajouté peut préparer des données (une liste) avant d’appeler la fonction.",
+    exercise: {
+      title: "Le total du panier",
+      instr: "Écris `total(prix)` qui renvoie la somme des prix de la liste, avec une boucle (sans `sum`).",
+      lang: "python",
+      starter: "def total(prix):\n    s = 0\n    # parcours la liste\n    return s\n",
+      solution: "def total(prix):\n    s = 0\n    for p in prix:\n        s = s + p\n    return s\n",
+      tests: [
+        { call: "print(total([500, 1000, 250]))", expected: "1750", hidden: false },
+        { call: "print(total([]))", expected: "0", hidden: true },
+      ],
+    },
+  },
+];

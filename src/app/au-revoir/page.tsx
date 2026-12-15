@@ -9,6 +9,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useStandaloneApp } from "@/lib/standalone";
 import { useWide } from "@/lib/useWide";
 import { KyaDesk } from "@/components/KyaDesk";
+import { Mascot } from "@/components/Mascot";
 
 const TIPS = [
   "Relis ton dernier exercice demain matin : 5 minutes suffisent pour qu’il reste gravé.",
@@ -23,14 +24,18 @@ export default function AuRevoirPage() {
   const reduced = !!useReducedMotion();
   const [name, setName] = useState<string | null>(null);
   const [tip, setTip] = useState(TIPS[0]);
+  const [staff, setStaff] = useState<"teacher" | "admin" | null>(null);
   useEffect(() => {
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- lu une fois, dans le navigateur seulement
       setName(sessionStorage.getItem("cami_bye_name"));
+      const r = sessionStorage.getItem("cami_bye_role");
+      setStaff(r === "teacher" || r === "admin" ? r : null);
     } catch {}
     setTip(TIPS[Math.floor(Math.random() * TIPS.length)]);
   }, []);
 
+  if (staff) return <StaffBye name={name} admin={staff === "admin"} reduced={reduced} />;
   return (
     <main className="min-h-dvh px-4 py-8 md:px-8" style={{ background: "var(--bg)", color: "var(--ink)" }}>
       <div className="mx-auto flex max-w-[980px] flex-col gap-6">
@@ -86,3 +91,32 @@ export default function AuRevoirPage() {
     </main>
   );
 }
+
+/** Départ d'un·e prof ou d'un·e admin : sobre, sans conseil de révision ni « continuer sans compte ». */
+function StaffBye({ name, admin, reduced }: { name: string | null; admin: boolean; reduced: boolean }) {
+  return (
+    <main className="flex min-h-dvh items-center justify-center px-4 py-10" style={{ background: "var(--bg)", color: "var(--ink)" }}>
+      <motion.div
+        initial={reduced ? false : { opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-[520px] rounded-(--radius) border p-7 text-center"
+        style={{ background: "var(--paper)", borderColor: "var(--line)", boxShadow: "var(--shadow)" }}
+      >
+        <div className="mx-auto w-fit">
+          <Mascot size={96} mood="wave" />
+        </div>
+        <h1 className="m-0 mt-3 text-[clamp(26px,4vw,36px)] leading-tight">À bientôt{name ? `, ${name}` : ""} !</h1>
+        <p className="m-0 mt-2 text-[15.5px]" style={{ color: "var(--ink-soft)" }}>
+          {admin
+            ? "Tu es bien déconnecté·e de l’espace admin."
+            : "Tu es bien déconnecté·e. Tes élèves continuent d’avancer : leur activité, leurs devoirs et leurs messages t’attendront à ta prochaine connexion."}
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link href="/login" className="btn-primary no-underline">🔑 Me reconnecter</Link>
+        </div>
+      </motion.div>
+    </main>
+  );
+}
+

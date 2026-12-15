@@ -1,5 +1,6 @@
 "use client";
 
+import { ClassHomeCard } from "@/components/class/ClassHome";
 import { VscodePresence } from "./VscodePresence";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -213,6 +214,7 @@ export function HomeDashboard() {
       </motion.section>
 
       <StaffBanner />
+      <ClassHomeCard />
 
       <VscodePresence />
 

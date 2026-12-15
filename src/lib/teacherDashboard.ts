@@ -31,7 +31,32 @@ export type Dashboard = {
   /** Exercices où ça bloque, par classe et pour « all ». */
   hardest: Record<string, DashHard[]>;
   devoirs: DashDevoir[];
+  /** Prénom affiché de l'enseignant·e (accueil « Bonjour … »). */
+  name?: string;
+  /** Devoirs terminés par un·e élève (tous les exercices réussis), 14 derniers jours. */
+  finished?: { devoirId: string; title: string; classId: string; studentId: string; at: number }[];
+  /** Messages non lus dans la discussion de chaque classe. */
+  chat?: { classId: string; unread: number; last: { author: string; text: string; at: number } | null }[];
 };
+
+export type TeacherNotif = { kind: "stuck" | "finished" | "chat"; at: number; classId: string; studentId?: string; text: string };
+
+/** Les notifications de l'accueil enseignant : élèves bloqué·e·s en tête, puis devoirs finis et messages, du plus récent au plus ancien. */
+export function teacherNotifications(d: Dashboard, classId: string | null): TeacherNotif[] {
+  const inClass = (c: string) => !classId || c === classId;
+  const nameOf = new Map(d.students.map((s) => [s.id, s.name]));
+  const out: TeacherNotif[] = [];
+  for (const s of d.students)
+    if (s.card.state === "stuck" && s.classIds.some(inClass))
+      out.push({ kind: "stuck", at: s.card.seenAt ?? d.now, classId: s.classIds.find(inClass)!, studentId: s.id, text: `${s.name} semble bloqué·e sur « ${s.card.exerciseTitle ?? "un exercice"} »${s.card.fails ? ` (${s.card.fails} essais ratés)` : ""}.` });
+  for (const f of d.finished ?? [])
+    if (inClass(f.classId)) out.push({ kind: "finished", at: f.at, classId: f.classId, studentId: f.studentId, text: `${nameOf.get(f.studentId) ?? "Un·e élève"} a terminé le devoir « ${f.title} ».` });
+  for (const c of d.chat ?? [])
+    if (c.unread && inClass(c.classId) && c.last)
+      out.push({ kind: "chat", at: c.last.at, classId: c.classId, text: `${c.unread} nouveau${c.unread > 1 ? "x" : ""} message${c.unread > 1 ? "s" : ""} dans la discussion. Dernier, de ${c.last.author} : « ${c.last.text.slice(0, 80)} »` });
+  // Les élèves bloqué·e·s d'abord (c'est urgent), puis le reste du plus récent au plus ancien.
+  return out.sort((a, b) => Number(b.kind === "stuck") - Number(a.kind === "stuck") || b.at - a.at);
+}
 
 /** Le tableau réduit à une classe (null = toutes). */
 export function pickClass(d: Dashboard, classId: string | null) {

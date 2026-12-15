@@ -1,5 +1,6 @@
 "use client";
 
+import { signOutSafely } from "@/lib/signOut";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -150,13 +151,25 @@ export function StaffShell({ children, back }: { children: ReactNode; back?: boo
             </Link>
 
             <div className="ml-auto flex items-center gap-2 md:order-3">
-              <Link
-                href="/"
-                className="hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium no-underline transition-colors hover:border-[var(--accent)] sm:inline-flex"
-                style={{ borderColor: "var(--line-strong)", color: "var(--ink-soft)" }}
-              >
-                <Icon name="home" size={15} /> Parcours
-              </Link>
+              {/* Le bouton « Parcours » reste pour l'élève ; prof et admin ont « Se déconnecter » à la place. */}
+              {area === "student" ? (
+                <Link
+                  href="/"
+                  className="hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium no-underline transition-colors hover:border-[var(--accent)] sm:inline-flex"
+                  style={{ borderColor: "var(--line-strong)", color: "var(--ink-soft)" }}
+                >
+                  <Icon name="home" size={15} /> Parcours
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void signOutSafely({ force: true, staffRole: area === "admin" ? "admin" : "teacher" })}
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors hover:border-[var(--accent)]"
+                  style={{ borderColor: "var(--line-strong)", color: "var(--ink-soft)" }}
+                >
+                  <Icon name="logout" size={15} /> <span className="hidden sm:inline">Se déconnecter</span>
+                </button>
+              )}
               <ThemeToggle ready={ready} />
             </div>
 
