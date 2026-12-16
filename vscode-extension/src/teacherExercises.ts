@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
-import type { CustomTest } from "@/lib/customExercise";
-import { emptyLocal, findExercise, treeOf } from "./core";
+import { gradeCustom, runCustom, type CustomTest } from "@/lib/customExercise";
+import { emptyLocal, findExercise, treeOf, verdictFor, type Lang } from "./core";
+import { LIVE_SCHEME } from "./teacher";
 
 // Côté prof, à la place du parcours de l'élève : « Exercices à donner » (les siens et ceux du cours, tous ouverts, avec
 // la solution) et « Devoirs donnés » (qui a réussi). Mêmes routes que le site : un exercice donné = un devoir par classe.
@@ -51,7 +52,7 @@ export class TeacherExercises implements vscode.Disposable {
   private devView: vscode.TreeView<DevNode>;
   private subs: vscode.Disposable[];
 
-  constructor(private api: Api, private serverUrl: () => string) {
+  constructor(private api: Api, private serverUrl: () => string, private dir: vscode.Uri, private show: (lines: string[] | null, error: string | null) => void) {
     this.exView = vscode.window.createTreeView<ExNode>("kyacode.donner", { treeDataProvider: { onDidChangeTreeData: this.exChanged.event, getChildren: (n) => this.children(n), getTreeItem: (n) => this.item(n) } });
     this.devView = vscode.window.createTreeView<DevNode>("kyacode.devoirs", { treeDataProvider: { onDidChangeTreeData: this.devChanged.event, getChildren: (n) => this.devoirChildren(n), getTreeItem: (n) => this.devoirItem(n) } });
     const shown = (e: { visible: boolean }) => { if (e.visible && Date.now() - this.loadedAt > 60_000) void this.load(); };
@@ -61,6 +62,8 @@ export class TeacherExercises implements vscode.Disposable {
       vscode.workspace.registerTextDocumentContentProvider(PREVIEW_SCHEME, { onDidChange: this.previewChanged.event, provideTextDocumentContent: (uri) => this.preview(uri.query) }),
       vscode.commands.registerCommand("kyacode.previewExercise", (n: ExNode | string) => this.open(typeof n === "string" ? n : n.kind === "exercise" ? n.id : "")),
       vscode.commands.registerCommand("kyacode.giveExercise", (n?: ExNode) => this.give(n?.kind === "exercise" ? n.id : undefined)),
+      vscode.commands.registerCommand("kyacode.tryExercise", (n?: ExNode) => n?.kind === "exercise" && this.tryIt(n.id)),
+      vscode.commands.registerCommand("kyacode.newDraft", () => this.draft()),
       vscode.commands.registerCommand("kyacode.refreshExercises", () => this.load()),
       vscode.commands.registerCommand("kyacode.writeExercise", () => vscode.env.openExternal(vscode.Uri.parse(`${this.serverUrl()}/enseignant/exercices`))),
     ];
@@ -138,7 +141,7 @@ export class TeacherExercises implements vscode.Disposable {
     item.contextValue = "exerciceADonner";
     item.iconPath = given.length ? new vscode.ThemeIcon("check", new vscode.ThemeColor("testing.iconPassed")) : new vscode.ThemeIcon("file-code");
     item.description = given.length ? `donné à ${given.map((c) => c.name).join(", ")}` : "";
-    item.tooltip = "Clique pour voir l’énoncé et la solution. L’avion en papier le donne à une classe.";
+    item.tooltip = "Clique pour voir l’énoncé et la solution. ▶ l’essaie. L’avion en papier le donne à une classe.";
     item.command = { command: "kyacode.previewExercise", title: "Voir l’énoncé et la solution", arguments: [node.id] };
     return item;
   }
@@ -171,6 +174,67 @@ export class TeacherExercises implements vscode.Disposable {
   }
 
   private titleOf = (id: string) => this.mine.find((e) => e.id === id)?.title ?? findExercise(id)?.exercise.title ?? "";
+
+  // ---------- essayer ----------
+  // Une copie à part (dossier « essais ») : ni progression d'élève, ni limite de collages, rien n'est envoyé.
+
+  private async openFile(name: string, text: string) {
+    const uri = vscode.Uri.joinPath(this.dir, name);
+    try {
+      await vscode.workspace.fs.stat(uri);
+    } catch {
+      await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(text));
+    }
+    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri), { viewColumn: vscode.ViewColumn.One, preview: false });
+  }
+
+  private async tryIt(id: string) {
+    const own = this.mine.find((e) => e.id === id);
+    const found = own ? null : findExercise(id);
+    const lang = own?.lang ?? found?.lang;
+    if (lang) await this.openFile(`${id.replace(":", "-")}.${lang === "python" ? "py" : "algo"}`, own?.starter ?? found!.exercise.starter);
+  }
+
+  private async draft() {
+    const pick = await vscode.window.showQuickPick([{ label: "Python", file: "brouillon.py", text: 'print("Mbote !")\n' }, { label: "Pseudocode", file: "brouillon.algo", text: 'AFFICHER("Mbote !")\n' }], { title: "Un brouillon pour essayer du code" });
+    if (pick) await this.openFile(pick.file, pick.text);
+  }
+
+  /** Le langage d'un essai du ou de la prof, ou du code d'un·e élève ouvert en lecture seule ; `check` : il a un correcteur. */
+  codeOf(doc: vscode.TextDocument | undefined): { id: string; lang: Lang; check: boolean } | null {
+    if (!doc) return null;
+    const essai = doc.uri.scheme === "file" && doc.uri.fsPath.toLowerCase().startsWith(this.dir.fsPath.toLowerCase());
+    const m = /([^/]+)\.(py|algo)$/.exec(doc.uri.path);
+    if (!m || !(essai || doc.uri.scheme === LIVE_SCHEME)) return null;
+    return { id: m[1].replace(/^custom-/, "custom:"), lang: m[2] === "py" ? "python" : "pseudo", check: essai && m[1] !== "brouillon" };
+  }
+
+  /** Exécute le fichier affiché si c'est un essai ou le code d'un·e élève (sinon `false` : c'est un exercice d'élève). */
+  run(doc: vscode.TextDocument | undefined): boolean {
+    const c = this.codeOf(doc);
+    if (!c) return false;
+    const r = runCustom(c.lang, doc!.getText());
+    this.show(r.error ? null : r.output ? r.output.split("\n") : [], r.error && `${r.output ? `${r.output}\n` : ""}${r.error}`);
+    return true;
+  }
+
+  check(doc: vscode.TextDocument | undefined): boolean {
+    const c = this.codeOf(doc);
+    if (!c) return false;
+    this.run(doc);
+    if (!c.check) return true;
+    const found = findExercise(c.id);
+    const own = this.mine.find((e) => e.id === c.id);
+    if (!found && !own) void vscode.window.showWarningMessage("Cet exercice n’est plus disponible : impossible de le corriger.");
+    else {
+      const v = found ? verdictFor(found, doc!.getText()) : null;
+      const results = own ? gradeCustom({ lang: c.lang, tests: own.tests }, doc!.getText()).results : [];
+      const pass = v ? v.pass : results.every((r) => r.ok);
+      const text = v ? v.message : `${results.filter((r) => r.ok).length} test${results.length > 1 ? "s" : ""} réussi${results.length > 1 ? "s" : ""} sur ${results.length}.`;
+      void (pass ? vscode.window.showInformationMessage(`✓ Réussi. ${text}`) : vscode.window.showWarningMessage(`Pas encore. ${text}`));
+    }
+    return true;
+  }
 
   // ---------- donner ----------
 

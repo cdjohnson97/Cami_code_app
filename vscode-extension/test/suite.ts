@@ -213,6 +213,20 @@ export async function run() {
       assert.match(preview.getText(), /Affiche la table[\s\S]*print\(7\)/);
       await exercises.send(own.id, [{ id: "c1", label: "3e A" }], "2027-01-08");
       assert.deepEqual(given, [{ classId: "c1", exerciseIds: [own.id], title: own.title, dueDate: "2027-01-08" }]);
+      // Essayer : une copie à part, exécutée et corrigée, sans toucher à la progression.
+      const tabs = () => vscode.window.tabGroups.all.flatMap((g) => g.tabs).map((t) => t.label);
+      assert.ok(tabs().some((l) => l.startsWith("Bienvenue")), tabs().join(", "));
+      const before = JSON.stringify((api as { progress: () => LocalProgress }).progress());
+      await vscode.commands.executeCommand("kyacode.tryExercise", { kind: "exercise", id: own.id, title: own.title });
+      const essai = vscode.window.activeTextEditor!;
+      assert.match(essai.document.fileName, /custom-abc\.py$/);
+      assert.deepEqual(exercises.codeOf(essai.document), { id: own.id, lang: "python", check: true });
+      await setText(essai, "print(7)");
+      assert.equal(exercises.run(essai.document), true);
+      assert.equal(exercises.check(essai.document), true);
+      assert.equal(exercises.codeOf(doc)?.lang, "pseudo"); // le code d'un·e élève : exécutable, pas corrigeable
+      assert.equal(exercises.codeOf(doc)?.check, false);
+      assert.equal(JSON.stringify((api as { progress: () => LocalProgress }).progress()), before);
       const [devClass] = await exercises.devoirChildren();
       const [devoir] = await exercises.devoirChildren(devClass);
       const [who] = await exercises.devoirChildren(devoir);
