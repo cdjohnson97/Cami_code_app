@@ -9,6 +9,8 @@ Le parcours KyaCode dans VS Code : les mêmes exercices, le même moteur et les 
 - **Se connecter** ouvre KyaCode dans le navigateur ; la progression suit ensuite le compte (site, téléphone).
   Sans compte, elle reste sur l'ordinateur.
 - Collages limités à 5 par 24 h, comptés avec le site.
+- **Compte enseignant** : la vue **Mes élèves en direct** montre chaque classe (élèves bloqué·e·s en tête). Un clic
+  ouvre le code de l'élève, relu toutes les 3 s ; le « + » dans la marge laisse un mot sur une ligne.
 
 Réglage : `kyacode.serveur` (adresse du site, par défaut celui de production).
 

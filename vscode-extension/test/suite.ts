@@ -1,7 +1,10 @@
 // Test d'intégration lancé DANS VS Code (`npm run test:vscode`) : vraies commandes, vrai éditeur.
 import * as assert from "node:assert/strict";
 import { appendFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import * as vscode from "vscode";
+import { describe, type TeacherSpace } from "../src/teacher";
 import { emptyLocal, findExercise, treeOf, type LocalProgress } from "../src/core";
 
 const log = (line: string) => {
@@ -133,5 +136,76 @@ export async function run() {
     const now = new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
     assert.equal(now.replace(/\r\n/g, "\n"), kept.replace(/\r\n/g, "\n"));
   });
-}
 
+  await step("compte enseignant : élèves en direct, code relu tout seul, mot sur une ligne", async () => {
+    const t0 = Date.now();
+    let code = first.exercise.starter;
+    let role = "teacher";
+    const notes: { id: string; line: number; text: string; createdAt: number; readAt: number | null }[] = [];
+    const posted: unknown[] = [];
+    const anonymous: string[] = [];
+    const card = { id: "e1", name: "Merveille", state: "stuck", seenAt: t0, via: "web", exerciseId: first.exercise.id, exerciseTitle: first.exercise.title, chapterTitle: "", since: t0 - 720_000, fails: 6, done: false };
+    const server = createServer(async (req, res) => {
+      let body = "";
+      for await (const c of req) body += c;
+      const json = (d: unknown, status = 200) => void res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(d));
+      const path = req.url!.split("?")[0];
+      if (path === "/api/app/jeton") return json({ token: "essai" });
+      if (req.headers.authorization !== "Bearer essai") anonymous.push(path);
+      if (path === "/api/me") return json(req.method === "PUT" ? { ok: true } : { role, progress: null, preferences: null });
+      if (path === "/api/classes") return json({ classes: [{ id: "c1", name: "3e A" }, { id: "c2", name: "Autre" }] });
+      if (path === "/api/classes/c2/live") return json({ error: "Accès refusé" }, 403);
+      if (path === "/api/classes/c1/live") return json({ now: t0, students: [card] });
+      if (path === "/api/classes/c1/live/e1") {
+        if (req.method === "POST") {
+          const n = JSON.parse(body);
+          posted.push(n);
+          notes.push({ id: "n1", line: n.line, text: n.text, createdAt: t0, readAt: null });
+          return json({ id: "n1" }, 201);
+        }
+        return json({ now: t0, card, exercise: { ...first.exercise, chapter: "", lang: "pseudo" }, code, notes });
+      }
+      json({}, 404);
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const config = vscode.workspace.getConfiguration("kyacode");
+    try {
+      await config.update("serveur", `http://127.0.0.1:${(server.address() as AddressInfo).port}`, vscode.ConfigurationTarget.Global);
+      const { teacher, finishSignIn, signOut } = api as unknown as { teacher: TeacherSpace; finishSignIn: (c: string) => Promise<void>; signOut: () => Promise<void> };
+      await finishSignIn("code");
+      await wait(1000);
+      const [cls, other] = teacher.children();
+      assert.equal((teacher.children(cls)[0] as { card: { name: string } }).card.name, "Merveille");
+      assert.match((teacher.children(other)[0] as { label: string }).label, /réservé/);
+      assert.match(describe(card as never, t0), /12 min · 6 essais ratés/);
+
+      await vscode.commands.executeCommand("kyacode.openStudent", "c1", "e1");
+      const doc = vscode.window.activeTextEditor!.document;
+      assert.equal(doc.uri.scheme, "kyacode-eleve");
+      assert.equal(doc.languageId, "kyacode-pseudo");
+      assert.equal(doc.getText(), first.exercise.starter);
+      const lenses = await vscode.commands.executeCommand<vscode.CodeLens[]>("vscode.executeCodeLensProvider", doc.uri);
+      assert.match(lenses[0].command!.title, /Merveille/);
+
+      code = "x = 1\nAFFICHER(x)";
+      await wait(4000);
+      assert.equal(doc.getText(), code);
+
+      const thread = { uri: doc.uri, range: new vscode.Range(1, 0, 1, 0), comments: [], dispose() {} } as unknown as vscode.CommentThread;
+      await teacher.send({ thread, text: " Bien vu ! " });
+      assert.deepEqual(posted, [{ exerciseId: first.exercise.id, line: 2, text: "Bien vu !" }]);
+      assert.deepEqual(anonymous, []);
+
+      await signOut();
+      assert.match((teacher.children()[0] as { label: string }).label, /Chargement/);
+      role = "student";
+      await finishSignIn("code");
+      await wait(500);
+      assert.match((teacher.children()[0] as { label: string }).label, /Chargement/);
+      await signOut();
+    } finally {
+      await config.update("serveur", undefined, vscode.ConfigurationTarget.Global);
+      server.close();
+    }
+  });
+}

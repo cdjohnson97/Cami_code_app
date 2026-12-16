@@ -38,7 +38,7 @@ type UserRow = {
   classes: { id: string; name: string; role: string }[];
 };
 
-type ClassRow = { id: string; code: string; name: string; memberCount: number };
+type ClassRow = { id: string; code: string; name: string; memberCount: number; teacher: { id: string; name: string } | null };
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -80,14 +80,38 @@ export default function AdminClassesPage() {
   async function handleCreateClass(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const name = String(new FormData(form).get("name") ?? "").trim();
+    const fd = new FormData(form);
+    const name = String(fd.get("name") ?? "").trim();
     if (!name) return;
     setCreating(true);
-    const r = await post({ action: "create", name });
+    const r = await post({ action: "create", name, teacherId: fd.get("teacherId") || undefined });
     setCreating(false);
     if (!r.ok) return void alertError(r.error ?? "Impossible de créer la classe.");
     form.reset();
     void toast(`Classe « ${name} » créée`);
+    void load();
+  }
+
+  async function handleChangeTeacher(c: ClassRow, select: HTMLSelectElement) {
+    const t = users.find((u) => u.id === select.value);
+    if (!t) return;
+    const ok = await confirmAction({
+      title: `Confier « ${c.name} » à ${t.name || t.email || "ce compte"} ?`,
+      text: c.teacher ? `${c.teacher.name} n'aura plus accès à cette classe. Les élèves et les devoirs restent.` : "La classe apparaîtra dans son espace enseignant.",
+      confirm: "Confier",
+      icon: "question",
+    });
+    if (!ok) {
+      select.value = c.teacher?.id ?? "";
+      return;
+    }
+    const r = await fetch(`/api/classes/${c.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ teacherId: t.id }) });
+    if (!r.ok) {
+      select.value = c.teacher?.id ?? "";
+      const d = await r.json().catch(() => ({}));
+      return void alertError((d as { error?: string }).error ?? "Impossible de changer le ou la prof.");
+    }
+    void toast("Classe confiée");
     void load();
   }
 
@@ -113,10 +137,10 @@ export default function AdminClassesPage() {
       action: "addMember",
       classId: fd.get("classId"),
       userId: fd.get("userId"),
-      memberRole: fd.get("memberRole") || "student",
+      memberRole: "student",
     });
-    if (!r.ok) return void alertError(r.error ?? "Impossible d'ajouter le membre.");
-    void toast("Membre ajouté");
+    if (!r.ok) return void alertError(r.error ?? "Impossible d'ajouter l'élève.");
+    void toast("Élève ajouté·e");
     void load();
   }
 
@@ -182,7 +206,7 @@ export default function AdminClassesPage() {
       </Shell>
     );
 
-  const teachers = users.filter((u) => u.role === "teacher").length;
+  const profs = users.filter((u) => u.role === "teacher");
   const students = users.filter((u) => u.role === "student").length;
 
   return (
@@ -190,14 +214,14 @@ export default function AdminClassesPage() {
       <PageHeader
         eyebrow="Administration"
         title="Classes et rôles"
-        subtitle="Crée des classes, partage leur code, et choisis qui enseigne."
+        subtitle="Crée les classes et confie chacune à un·e prof. Toi seul·e peux en créer."
         mood="idea"
       />
 
       <StatGrid>
         <StatCard index={0} icon="school" label="Classes" value={classes.length} />
         <StatCard index={1} icon="users" tone="success" label="Élèves" value={students} />
-        <StatCard index={2} icon="book" tone="ia" label="Enseignant·es" value={teachers} />
+        <StatCard index={2} icon="book" tone="ia" label="Enseignant·es" value={profs.length} />
         <StatCard index={3} icon="user" tone="warn" label="Comptes" value={users.length} />
       </StatGrid>
 
@@ -217,6 +241,14 @@ export default function AdminClassesPage() {
               <form onSubmit={handleCreateClass} className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
                 <Field label="Nouvelle classe" className="flex-1">
                   <input name="name" maxLength={60} required placeholder="Ex. : Terminale C — Lycée Savorgnan" className={fieldCls} style={fieldStyle} />
+                </Field>
+                <Field label="Prof de la classe" className="sm:w-64">
+                  <select name="teacherId" defaultValue="" className={fieldCls} style={fieldStyle}>
+                    <option value="">À choisir plus tard</option>
+                    {profs.map((t) => (
+                      <option key={t.id} value={t.id}>{t.name || t.email || "(sans nom)"}</option>
+                    ))}
+                  </select>
                 </Field>
                 <Button type="submit" icon="plus" disabled={creating}>
                   {creating ? "Création…" : "Créer la classe"}
@@ -250,6 +282,22 @@ export default function AdminClassesPage() {
                           </Link>
                           <Button size="sm" variant="danger" icon="trash" title={`Supprimer ${c.name}`} onClick={() => void handleDeleteClass(c)} />
                         </div>
+                        <label className="mb-4 block text-[12.5px]" style={{ color: c.teacher ? "var(--ink-soft)" : "var(--warn)" }}>
+                          {c.teacher ? "Prof" : "Pas encore de prof"}
+                          <select
+                            key={c.teacher?.id ?? ""}
+                            defaultValue={c.teacher?.id ?? ""}
+                            aria-label={`Prof de ${c.name}`}
+                            onChange={(e) => void handleChangeTeacher(c, e.currentTarget)}
+                            className={`${fieldCls} mt-1 py-1.5 text-[13.5px]`}
+                            style={fieldStyle}
+                          >
+                            {!c.teacher && <option value="">{profs.length ? "Choisir un·e prof…" : "Aucun compte enseignant"}</option>}
+                            {profs.map((t) => (
+                              <option key={t.id} value={t.id}>{t.name || t.email || "(sans nom)"}</option>
+                            ))}
+                          </select>
+                        </label>
                         <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
                           <CodeChip code={c.code} size="sm" />
                           <Link
@@ -270,10 +318,10 @@ export default function AdminClassesPage() {
               </motion.div>
             )}
 
-            {classes.length > 0 && users.length > 0 && (
-              <Panel icon="plus" title="Ajouter un membre à une classe" className="mt-10">
+            {classes.length > 0 && students > 0 && (
+              <Panel icon="plus" title="Ajouter un·e élève à une classe" className="mt-10">
                 <Card className="p-4 md:p-5">
-                  <form onSubmit={handleAddMember} className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_1.4fr_0.8fr_auto] md:items-end">
+                  <form onSubmit={handleAddMember} className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_1.4fr_auto] md:items-end">
                     <Field label="Classe">
                       <select name="classId" className={fieldCls} style={fieldStyle}>
                         {classes.map((c) => (
@@ -283,19 +331,13 @@ export default function AdminClassesPage() {
                         ))}
                       </select>
                     </Field>
-                    <Field label="Compte">
+                    <Field label="Élève">
                       <select name="userId" className={fieldCls} style={fieldStyle}>
-                        {users.map((u) => (
+                        {users.filter((u) => u.role === "student").map((u) => (
                           <option key={u.id} value={u.id}>
                             {u.name || "(sans nom)"} — {u.email || "—"}
                           </option>
                         ))}
-                      </select>
-                    </Field>
-                    <Field label="En tant que">
-                      <select name="memberRole" className={fieldCls} style={fieldStyle}>
-                        <option value="student">Élève</option>
-                        <option value="teacher">Enseignant·e</option>
                       </select>
                     </Field>
                     <Button type="submit" icon="plus">

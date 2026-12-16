@@ -228,6 +228,10 @@ export function GuidePage() {
                 <li>Les <b>collages</b> comptent comme sur le site (5 par 24 h, partagés entre le site et VS Code).</li>
                 <li>Un <b>bloc de code arrivé d’un coup</b> (une suggestion d’assistant d’intelligence artificielle acceptée avec Tab) compte aussi comme un collage. Les blocs proposés par KyaCode ne comptent pas.</li>
                 <li>Chaque réussite est <b>revérifiée par le serveur</b> avec le correcteur du cours.</li>
+                <li>
+                  <b>Tu es enseignant·e ?</b> Avec ton compte, VS Code affiche <b>« Mes élèves en direct »</b> : clique sur un
+                  élève pour voir son code, puis sur le <b>+</b> à gauche d’une ligne pour lui laisser un mot.
+                </li>
                 <li>Quand tu travailles dans VS Code, le site affiche <b>« En ce moment dans VS Code »</b> sur ton accueil.</li>
               </ul>
             </Card>

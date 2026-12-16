@@ -88,8 +88,8 @@ admin pour suivre la progression d'un groupe, active le backend :
    - **`/admin/classes`** : toutes les classes, leurs membres, et le rôle de chaque compte
      (élève, enseignant, admin).
 6. **Espace enseignant** (`/enseignant`) : un admin passe un compte en `"teacher"` depuis
-   `/admin/classes` (ou dans Atlas). L'enseignant·e crée ses classes ; chacune a un **code
-   d'invitation** (avec date d'expiration et nombre maximal d'élèves en option). Par classe :
+   `/admin/classes` (ou dans Atlas). Seul un admin crée les classes
+   (`/admin/classes`) et confie chacune à un·e enseignant·e ; chacune a un **code d'invitation** (avec date d'expiration et nombre maximal d'élèves en option). Par classe :
    statistiques de progression, devoirs (un exercice du cours + date limite) et leur suivi,
    annonces, badges de classe, export CSV des résultats.
 7. **Espace élève** (`/eleve`) : l'élève rejoint une classe en saisissant le code dans

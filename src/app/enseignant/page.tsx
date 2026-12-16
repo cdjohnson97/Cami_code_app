@@ -1,15 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { alertError, toast } from "@/lib/swal";
 import {
   Avatar,
   Button,
   Card,
   CodeChip,
-  Field,
   Loading,
   Message,
   PageHeader,
@@ -18,15 +16,14 @@ import {
   StatCard,
   StatGrid,
   ease,
-  fieldCls,
-  fieldStyle,
 } from "@/components/staff/kit";
 import { ProfWelcome } from "@/components/staff/ProfWelcome";
 import { Icon, type IconName } from "@/components/staff/icons";
 import { DailyBars, Donut, HBars, type Slice } from "@/components/staff/dashboard/charts";
 import { StudentLivePanel } from "@/components/staff/StudentLivePanel";
 import { ActivityRow, ago } from "@/components/staff/ActivityList";
-import { activityFeed, dailyCounts, liveSplit, pickClass, teacherNotifications, type Dashboard, type DashStudent, type TeacherNotif } from "@/lib/teacherDashboard";
+import { activityFeed, dailyCounts, liveSplit, pickClass, teacherNotifications, type Dashboard, type DashStudent } from "@/lib/teacherDashboard";
+import { useTeacherBoard } from "@/store/useTeacherBoard";
 import type { LiveState } from "@/lib/classLive";
 
 // L'accueil de l'espace enseignant : un tableau de bord vivant et cliquable de toutes ses classes
@@ -43,7 +40,7 @@ const STATE_LOOK: Record<LiveState, { label: string; color: string }> = {
 };
 
 const STEPS: { icon: IconName; title: string; text: string }[] = [
-  { icon: "plus", title: "Crée une classe", text: "Un code d'invitation à 6 caractères et un QR code sont générés." },
+  { icon: "school", title: "Reçois ta classe", text: "L'administrateur la crée et te la confie. Elle a un code à 6 caractères et un QR code." },
   { icon: "qr", title: "Partage le code", text: "Les élèves le saisissent dans Réglages, ou scannent le QR code." },
   { icon: "clock", title: "Suis-les en direct", text: "Qui travaille, sur quoi, qui bloque. Ouvre leur code et laisse-leur un mot." },
   { icon: "chart", title: "Pilote ta classe", text: "Réussites jour par jour, exercices où ça bloque, devoirs." },
@@ -59,8 +56,6 @@ export default function EnseignantDashboard() {
   const [day, setDay] = useState<number | null>(null);
   const [hard, setHard] = useState<string | null>(null);
   const [open, setOpen] = useState<{ student: string; classId: string; exerciseId?: string } | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [newClass, setNewClass] = useState(false);
 
   const load = useCallback(async () => {
     if (document.hidden) return;
@@ -69,7 +64,9 @@ export default function EnseignantDashboard() {
       if (r.status === 401) throw new Error("Connecte-toi d'abord pour ouvrir ton espace enseignant.");
       if (r.status === 403) throw new Error("Cet espace est réservé aux enseignant·e·s.");
       if (!r.ok) throw new Error("Impossible de charger tes classes.");
-      setData((await r.json()) as Dashboard);
+      const d = (await r.json()) as Dashboard;
+      setData(d);
+      useTeacherBoard.getState().publish(d); // la cloche du menu lit les mêmes données
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Impossible de charger tes classes.");
@@ -90,56 +87,6 @@ export default function EnseignantDashboard() {
 
   const closePanel = useCallback(() => setOpen(null), []);
 
-  // Échap ferme la fenêtre « Nouvelle classe ».
-  useEffect(() => {
-    if (!newClass) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setNewClass(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [newClass]);
-
-  async function handleCreateClass(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const fd = new FormData(form);
-    const name = String(fd.get("name") ?? "").trim();
-    if (!name) return;
-    const codeExpiresAt = String(fd.get("codeExpiresAt") ?? "") || undefined;
-    const maxStudents = String(fd.get("maxStudents") ?? "");
-    setCreating(true);
-    const r = await fetch("/api/classes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "create", name, codeExpiresAt, maxStudents: maxStudents ? Number(maxStudents) : undefined }),
-    });
-    setCreating(false);
-    if (!r.ok) {
-      const d = await r.json().catch(() => ({}));
-      return void alertError((d as { error?: string }).error ?? "Impossible de créer la classe.");
-    }
-    form.reset();
-    setNewClass(false);
-    void toast(`Classe « ${name} » créée : partage son code avec tes élèves`);
-    void load();
-  }
-
-  const createForm = (
-    <form onSubmit={handleCreateClass} className="grid grid-cols-1 gap-3 md:grid-cols-[1.6fr_1fr_0.8fr_auto] md:items-end">
-      <Field label="Nom de la classe">
-        <input name="name" required maxLength={60} placeholder="Ex. : 3e A" className={fieldCls} style={fieldStyle} autoFocus />
-      </Field>
-      <Field label="Le code expire le">
-        <input name="codeExpiresAt" type="date" className={fieldCls} style={fieldStyle} />
-      </Field>
-      <Field label="Élèves max.">
-        <input name="maxStudents" type="number" min={1} max={1000} placeholder="—" className={fieldCls} style={fieldStyle} />
-      </Field>
-      <Button type="submit" icon="plus" disabled={creating}>
-        {creating ? "Création…" : "Créer"}
-      </Button>
-    </form>
-  );
-
   if (error && !data)
     return (
       <Shell>
@@ -157,14 +104,11 @@ export default function EnseignantDashboard() {
       </Shell>
     );
 
-  // ----- Aucune classe : on explique et on crée la première -----
+  // ----- Aucune classe : seul·e l'admin en crée, on explique la suite -----
   if (data.classes.length === 0)
     return (
       <Shell>
-        <PageHeader eyebrow="Espace enseignant" title="Bienvenue !" subtitle="Crée ta première classe : ton tableau de bord s'animera dès que tes élèves travailleront." figure={<ProfWelcome stuck={false} finished={0} />} />
-        <Panel icon="plus" title="Crée ta première classe" description="Le code d'invitation est généré tout seul. La date d'expiration et le nombre d'élèves sont facultatifs.">
-          <Card className="p-4 md:p-5">{createForm}</Card>
-        </Panel>
+        <PageHeader eyebrow="Espace enseignant" title="Bienvenue !" subtitle="Tu n'as pas encore de classe. L'administrateur de KyaCode en crée une et te la confie : elle apparaîtra ici toute seule." figure={<ProfWelcome stuck={false} finished={0} />} />
         <Panel icon="sparkle" title="Comment ça marche">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((s, i) => (
@@ -201,27 +145,10 @@ export default function EnseignantDashboard() {
         hard={hard}
         setHard={setHard}
         openStudent={(student, cid, exerciseId) => setOpen({ student, classId: cid, exerciseId })}
-        onNewClass={() => setNewClass(true)}
         stale={!!error}
       />
       <AnimatePresence>
         {open && <StudentLivePanel key={`${open.student}-${open.exerciseId ?? ""}`} classId={open.classId} studentId={open.student} exerciseId={open.exerciseId} onClose={closePanel} />}
-      </AnimatePresence>
-      <AnimatePresence>
-        {newClass && (
-          <motion.div className="fixed inset-0 z-50 flex items-center justify-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <button aria-label="Fermer" className="absolute inset-0 cursor-default" style={{ background: "color-mix(in srgb, var(--ink) 35%, transparent)" }} onClick={() => setNewClass(false)} />
-            <motion.div role="dialog" aria-label="Nouvelle classe" initial={{ y: 20, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 20, scale: 0.97 }} className="relative w-full max-w-[760px]">
-              <Card className="p-5">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="m-0 font-display text-[22px]">Nouvelle classe</h2>
-                  <button onClick={() => setNewClass(false)} aria-label="Fermer" style={{ color: "var(--ink-soft)" }}><Icon name="x" /></button>
-                </div>
-                {createForm}
-              </Card>
-            </motion.div>
-          </motion.div>
-        )}
       </AnimatePresence>
     </Shell>
   );
@@ -238,7 +165,6 @@ function Board({
   hard,
   setHard,
   openStudent,
-  onNewClass,
   stale,
 }: {
   data: Dashboard;
@@ -251,7 +177,6 @@ function Board({
   hard: string | null;
   setHard: (h: string | null) => void;
   openStudent: (student: string, classId: string, exerciseId?: string) => void;
-  onNewClass: () => void;
   stale: boolean;
 }) {
   const view = useMemo(() => pickClass(data, classId), [data, classId]);
@@ -285,7 +210,7 @@ function Board({
       <PageHeader
         eyebrow={cls ? `Espace enseignant · ${cls.name}` : "Espace enseignant"}
         title={`${greeting(data.now)}${data.name ? `, ${data.name}` : ""} !`}
-        subtitle={cls ? <>Code d’invitation <b>{cls.code}</b> · tout le tableau ci-dessous concerne cette classe.</> : notifs.length ? `${notifs.length} chose${notifs.length > 1 ? "s" : ""} à regarder dans tes classes. Clique sur une notification pour y aller.` : "Tout est calme dans tes classes. Clique sur un graphique pour aller plus loin."}
+        subtitle={cls ? <>Code d’invitation <b>{cls.code}</b> · tout le tableau ci-dessous concerne cette classe.</> : notifs.length ? `${notifs.length} chose${notifs.length > 1 ? "s" : ""} à regarder dans tes classes : clique sur la cloche, en haut.` : "Tout est calme dans tes classes. Clique sur un graphique pour aller plus loin."}
         figure={<ProfWelcome stuck={split.stuck > 0} finished={notifs.filter((n) => n.kind === "finished").length} />}
         actions={
           <div className="flex flex-wrap gap-2">
@@ -294,7 +219,6 @@ function Board({
                 <Button variant="soft" icon="arrowRight">Ouvrir la classe</Button>
               </Link>
             )}
-            <Button icon="plus" onClick={onNewClass}>Nouvelle classe</Button>
           </div>
         }
       />
@@ -321,16 +245,6 @@ function Board({
         })}
         {stale && <span className="ml-auto text-[12.5px]" style={{ color: "#E8902A" }}>Connexion perdue, nouvel essai…</span>}
       </div>
-
-      <NotificationsCard
-        notifs={notifs}
-        now={data.now}
-        onOpen={(n) => {
-          if (n.kind === "chat") window.location.assign(`/enseignant/classes/${n.classId}?onglet=discussion`);
-          else if (n.kind === "finished") window.location.assign(`/enseignant/classes/${n.classId}?onglet=devoirs`);
-          else if (n.studentId) openStudent(n.studentId, n.classId);
-        }}
-      />
 
       <StatGrid>
         <StatCard index={0} icon="users" label="Élèves" value={view.students.length} />
@@ -533,38 +447,3 @@ function greeting(now: number) {
   const h = new Date(now).getHours();
   return h < 5 ? "Bonsoir" : h < 18 ? "Bonjour" : "Bonsoir";
 }
-
-const NOTIF_LOOK: Record<TeacherNotif["kind"], { icon: string; bg: string }> = {
-  stuck: { icon: "🆘", bg: "var(--warn-soft)" },
-  finished: { icon: "✅", bg: "var(--success-soft)" },
-  chat: { icon: "💬", bg: "var(--accent-soft)" },
-};
-
-/** Notifications de l'accueil : élèves bloqué·e·s, devoirs terminés, messages non lus (lib/teacherDashboard.ts). */
-function NotificationsCard({ notifs, now, onOpen }: { notifs: TeacherNotif[]; now: number; onOpen: (n: TeacherNotif) => void }) {
-  return (
-    <Card className="mb-6 p-4 md:p-5">
-      <div className="mb-3 flex items-center gap-2">
-        <span className="text-[18px]" aria-hidden>🔔</span>
-        <h2 className="m-0 text-[16px] font-semibold">Notifications</h2>
-        {notifs.length > 0 && <span className="rounded-full px-2 text-[12px] font-bold text-white" style={{ background: "#E5484D" }}>{notifs.length}</span>}
-      </div>
-      {notifs.length === 0 ? (
-        <p className="m-0 text-[13.5px]" style={{ color: "var(--ink-faint)" }}>Rien de nouveau : personne n’est bloqué, et il n’y a pas de message en attente.</p>
-      ) : (
-        <ul className="m-0 flex max-h-72 list-none flex-col gap-1.5 overflow-y-auto p-0 [scrollbar-width:thin]">
-          {notifs.slice(0, 30).map((n, i) => (
-            <motion.li key={`${n.kind}-${n.studentId ?? n.classId}-${n.at}-${i}`} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25, delay: Math.min(i, 8) * 0.03, ease }}>
-              <button type="button" onClick={() => onOpen(n)} className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[13.5px] hover:bg-[var(--bg-soft)]">
-                <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-[15px]" style={{ background: NOTIF_LOOK[n.kind].bg }} aria-hidden>{NOTIF_LOOK[n.kind].icon}</span>
-                <span className="min-w-0 flex-1">{n.text}</span>
-                <span className="flex-none text-[12px]" style={{ color: "var(--ink-faint)" }}>{ago(now - n.at)}</span>
-              </button>
-            </motion.li>
-          ))}
-        </ul>
-      )}
-    </Card>
-  );
-}
-

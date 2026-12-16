@@ -1,6 +1,7 @@
 "use client";
 
 import { signOutSafely } from "@/lib/signOut";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -13,6 +14,9 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { toast, alertError } from "@/lib/swal";
 import type { AppState, MascotMood } from "@/lib/types";
 import { Icon, type IconName } from "./icons";
+
+// Chargée à part, dans le navigateur : seul l'espace enseignant s'en sert. Sa place est gardée en attendant.
+const TeacherBell = dynamic(() => import("./TeacherBell"), { ssr: false, loading: () => <span className="h-9 w-9" /> });
 
 // The building blocks of the staff spaces (/admin, /enseignant, /eleve): one shell with the
 // theme switch and the navigation, then cards, figures, tabs and fields in KyaCode's tokens.
@@ -85,6 +89,7 @@ const AREAS: Record<Area, { label: string; nav: NavItem[] }> = {
     label: "Espace enseignant",
     nav: [
       { href: "/enseignant", label: "Mes classes", icon: "school" },
+      { href: "/enseignant/discussions", label: "Discussions", icon: "chat" },
       { href: "/enseignant/activite", label: "Activité", icon: "sparkle" },
       { href: "/enseignant/exercices", label: "Exercices", icon: "puzzle" },
       { href: "/enseignant/parametres", label: "Paramètres", icon: "settings" },
@@ -136,21 +141,22 @@ export function StaffShell({ children, back }: { children: ReactNode; back?: boo
           className="sticky top-0 z-30 border-b backdrop-blur-xl"
           style={{ borderColor: "var(--line)", background: "color-mix(in srgb, var(--bg) 78%, transparent)" }}
         >
-          <div className="mx-auto flex max-w-[1120px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:px-8">
+          <div className="relative mx-auto flex max-w-[1120px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:px-8">
             <Link href={nav[0].href} className="flex items-center gap-2 no-underline" style={{ color: "var(--ink)" }}>
               <Mascot mood="happy" size={34} variant="2d" interactive={false} />
               <span className="font-display text-[19px] font-semibold leading-none">
                 Kya<span style={{ color: "var(--accent)" }}>Code</span>
               </span>
               <span
-                className="hidden rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide sm:inline-block"
+                className="hidden rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide sm:inline-block lg:hidden"
                 style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
               >
                 {label}
               </span>
             </Link>
 
-            <div className="ml-auto flex items-center gap-2 md:order-3">
+            <div className="ml-auto flex items-center gap-2 lg:order-3">
+              {area === "teacher" && <TeacherBell />}
               {/* Le bouton « Parcours » reste pour l'élève ; prof et admin ont « Se déconnecter » à la place. */}
               {area === "student" ? (
                 <Link
@@ -176,7 +182,8 @@ export function StaffShell({ children, back }: { children: ReactNode; back?: boo
             {nav.length > 1 && (
               <nav
                 aria-label={label}
-                className="order-last -mx-1 flex w-full gap-1 overflow-x-auto px-1 md:order-2 md:w-auto md:flex-1 md:justify-center"
+                // Téléphone : toutes les entrées visibles, icône au-dessus du nom (avant, les dernières étaient hors de l'écran).
+                className="order-last -mx-2 grid w-[calc(100%+1rem)] auto-cols-fr grid-flow-col gap-0.5 lg:order-2 lg:mx-0 lg:flex lg:w-auto lg:flex-1 lg:justify-center lg:gap-1"
               >
                 {nav.map((n) => {
                   const active = n.href === current;
@@ -185,18 +192,18 @@ export function StaffShell({ children, back }: { children: ReactNode; back?: boo
                       key={n.href}
                       href={n.href}
                       aria-current={active ? "page" : undefined}
-                      className="relative isolate flex flex-none items-center gap-1.5 rounded-full px-3.5 py-2 text-[13.5px] font-medium no-underline transition-colors"
+                      className="relative isolate flex min-w-0 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[11px] font-medium no-underline transition-colors lg:flex-none lg:flex-row lg:gap-1.5 lg:rounded-full lg:px-3 lg:py-2 lg:text-[13.5px]"
                       style={{ color: active ? "var(--accent-ink)" : "var(--ink-soft)" }}
                     >
                       {active && (
                         <motion.span
                           layoutId="staff-nav-pill"
                           transition={spring}
-                          className="absolute inset-0 -z-10 rounded-full"
+                          className="absolute inset-0 -z-10 rounded-xl lg:rounded-full"
                           style={{ background: "var(--accent)", boxShadow: "var(--shadow)" }}
                         />
                       )}
-                      <Icon name={n.icon} size={16} /> {n.label}
+                      <Icon name={n.icon} size={16} /> <span className="max-w-full truncate">{n.label}</span>
                     </Link>
                   );
                 })}
@@ -621,7 +628,8 @@ export function Tabs<K extends string>({ tabs, value, onChange }: { tabs: TabDef
   return (
     <div
       role="tablist"
-      className="mb-6 flex gap-1 overflow-x-auto rounded-full border p-1"
+      // Téléphone : les onglets passent à la ligne. Une bande qui défile cachait les derniers (« Discussion »).
+      className="mb-6 flex flex-wrap gap-1 rounded-3xl border p-1 lg:flex-nowrap lg:overflow-x-auto lg:rounded-full"
       style={{ background: "var(--paper)", borderColor: "var(--line)", boxShadow: "var(--shadow)" }}
     >
       {tabs.map((t) => {

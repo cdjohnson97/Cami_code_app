@@ -235,7 +235,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
           { key: "eleves", label: "Élèves", icon: "users", count: students.length },
           { key: "devoirs", label: "Devoirs", icon: "calendar", count: devoirs.length },
           { key: "defi", label: "Défi", icon: "trophy" },
-          { key: "discussion", label: "Discussion", icon: "users" },
+          { key: "discussion", label: "Discussion", icon: "chat" },
           { key: "annonces", label: "Annonces", icon: "megaphone", count: annonces.length },
           { key: "badges", label: "Badges", icon: "trophy", count: badges.length },
           { key: "partage", label: "Inviter", icon: "qr" },

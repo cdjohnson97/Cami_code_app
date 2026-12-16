@@ -122,7 +122,10 @@ export default function AdminClassDetailPage({ params }: { params: Promise<{ id:
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "removeMember", classId: id, userId: member.userId }),
     });
-    if (!r.ok) return void alertError("Impossible de retirer le membre.");
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      return void alertError((d as { error?: string }).error ?? "Impossible de retirer le membre.");
+    }
     void toast("Membre retiré");
     void load();
   }
@@ -194,7 +197,7 @@ export default function AdminClassDetailPage({ params }: { params: Promise<{ id:
               </div>
               <h1 className="mb-3 font-display text-[30px] font-semibold leading-tight md:text-[36px]">{data.name}</h1>
               <p className="mb-4 text-[14px]" style={{ color: "var(--ink-soft)" }}>
-                Code d&apos;invitation à partager avec les élèves et les enseignant·es.
+                Code d&apos;invitation à partager avec les élèves.
               </p>
               <CodeChip code={data.code} size="lg" />
               <div className="mt-5 flex flex-wrap gap-2">
