@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useAppStore } from "@/store/useAppStore";
-import { completedCount, flatChapters, totalExerciseCount } from "@/lib/progress";
+import { allChapters, completedCount, totalExerciseCount } from "@/lib/progress";
 import { Mascot } from "./Mascot";
 
 export function CertificatePage() {
@@ -62,7 +62,7 @@ export function CertificatePage() {
         <h2 className="font-display text-[clamp(26px,4vw,36px)] mb-2">{name || "Toi"}</h2>
         <p className="text-[14.5px] m-0" style={{ color: "var(--ink-soft)" }}>a terminé avec succès le parcours</p>
         <h3 className="font-display text-[17px] font-semibold my-1.5" style={{ color: "var(--accent)" }}>
-          KyaCode — Algorithmique, Python et intelligence artificielle
+          KyaCode — Algorithmique, Python, intelligence artificielle, Git et SQL
         </h3>
         <div className="flex justify-center gap-7 flex-wrap my-5">
           <div className="flex flex-col items-center">
@@ -70,7 +70,7 @@ export function CertificatePage() {
             <span className="text-[11.5px] mt-0.5" style={{ color: "var(--ink-faint)" }}>exercices réussis</span>
           </div>
           <div className="flex flex-col items-center">
-            <b className="font-display text-2xl">{flatChapters().length}</b>
+            <b className="font-display text-2xl">{allChapters().length}</b>
             <span className="text-[11.5px] mt-0.5" style={{ color: "var(--ink-faint)" }}>chapitres complétés</span>
           </div>
           <div className="flex flex-col items-center">

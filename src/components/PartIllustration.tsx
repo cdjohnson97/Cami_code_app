@@ -20,9 +20,42 @@ export function PartIllustration({
       return <AvanceIllustration size={size} interactive={interactive} />;
     case "ia":
       return <IAIllustration size={size} interactive={interactive} />;
+    case "git":
+      return <GitIllustration size={size} />;
+    case "sql":
+      return <SqlIllustration size={size} />;
     default:
       return null;
   }
+}
+
+/** 5. Git : une branche part de la ligne principale, puis la rejoint */
+function GitIllustration({ size }: { size: number }) {
+  const line = { fill: "none", strokeWidth: 6, strokeLinecap: "round" as const };
+  return (
+    <svg viewBox="0 0 160 140" width={size} height={(size * 140) / 160} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <ellipse cx="80" cy="70" rx="68" ry="56" fill="var(--accent-soft)" opacity="0.6" />
+      <path d="M 20 92 L 140 92" stroke="var(--accent)" {...line} />
+      <path d="M 45 92 C 60 92 55 48 72 48 L 92 48 C 109 48 104 92 119 92" stroke="var(--part-python)" {...line} />
+      {[[22, 92], [45, 92], [82, 92], [119, 92]].map(([cx, cy]) => <circle key={cx} cx={cx} cy={cy} r="9" fill="var(--paper)" stroke="var(--accent)" strokeWidth="5" />)}
+      {[70, 94].map((cx) => <circle key={cx} cx={cx} cy="48" r="9" fill="var(--paper)" stroke="var(--part-python)" strokeWidth="5" />)}
+    </svg>
+  );
+}
+
+/** 6. SQL : une table, et la ligne qu'on cherchait */
+function SqlIllustration({ size }: { size: number }) {
+  return (
+    <svg viewBox="0 0 160 140" width={size} height={(size * 140) / 160} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <ellipse cx="80" cy="70" rx="68" ry="56" fill="var(--part-sql-soft)" opacity="0.7" />
+      <rect x="32" y="30" width="96" height="80" rx="9" fill="var(--paper)" stroke="var(--part-sql)" strokeWidth="5" />
+      <path d="M 32 50 H 128 V 39 Q 128 30 119 30 H 41 Q 32 30 32 39 Z" fill="var(--part-sql)" />
+      <rect x="26" y="66" width="108" height="20" rx="6" fill="var(--part-sql)" />
+      {[58, 76, 98].map((y) => (
+        <path key={y} d={`M 43 ${y} H 64 M 76 ${y} H 90 M 102 ${y} H 117`} stroke={y === 76 ? "var(--paper)" : "var(--line-strong)"} strokeWidth="5" strokeLinecap="round" />
+      ))}
+    </svg>
+  );
 }
 
 /** 1. Algorithmique : Kya résout un labyrinthe logique et connecte des blocs de puzzle */

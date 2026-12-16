@@ -63,7 +63,7 @@ export function NotificationCenter() {
       setCompletionDate(new Date().toISOString());
       setModal({
         title: "🏆 Le voyage est un succès !",
-        message: `Bravo${name ? ", " + name : ""} — tu as appris à coder, du tout premier affichage jusqu'à l'intelligence artificielle. Variables, conditions, boucles, fonctions, classes, mini-IA : la logique est là, prête à affronter n'importe quel imprévu. La suite de l'histoire ? Elle est à toi de l'écrire, avec ton propre code.`,
+        message: `Bravo${name ? ", " + name : ""} — tu as appris à coder, du tout premier affichage jusqu'à l'intelligence artificielle. Variables, conditions, boucles, fonctions, classes, mini-IA, Git, SQL : la logique est là, prête à affronter n'importe quel imprévu. La suite de l'histoire ? Elle est à toi de l'écrire, avec ton propre code.`,
         mood: "celebrate",
         cta: { label: "🎓 Voir mon certificat", onClick: () => goTo("certificat") },
       });
@@ -73,7 +73,7 @@ export function NotificationCenter() {
     if (isLastChapterOfPhase(phase, chapter)) {
       setModal({
         title: "🎉 Partie terminée !",
-        message: `${phase.label} est terminée${name ? ", " + name : ""} ! Une nouvelle partie du voyage commence.`,
+        message: `${phase.label} est terminée${name ? ", " + name : ""} ! ${nextChapterAfter(chapter.id) ? "Une nouvelle partie du voyage commence." : "Tu sais interroger une vraie base de données."}`,
         mood: "clap",
       });
       const next = nextChapterAfter(chapter.id);

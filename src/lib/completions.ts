@@ -3,6 +3,9 @@
 // Spellings follow the curriculum's own conventions (FINSI / FINPOUR in one word, TANT QUE and
 // SINON SI in two) so a suggestion never teaches a form the exercises don't use.
 
+import { MARKET } from "./sql/course";
+import { SQL_FUNCTIONS } from "./sql/engine";
+
 export type CompletionKind = "variable" | "function" | "snippet" | "keyword" | "method";
 
 export type Completion = {
@@ -115,7 +118,13 @@ const METHODS: Completion[] = [
   ["get", "dictionnaire"], ["keys", "dictionnaire"], ["values", "dictionnaire"], ["items", "dictionnaire"],
 ].map(([name, detail]) => ({ label: name, insert: `${name}($0)`, kind: "method" as const, detail }));
 
-const VOCABULARY: Record<string, Completion[]> = { python: PYTHON, pseudo: PSEUDO };
+const SQL: Completion[] = [
+  ...["SELECT", "FROM", "WHERE", "ORDER BY", "GROUP BY", "HAVING", "LIMIT", "JOIN", "LEFT JOIN", "ON", "AND", "OR", "NOT", "IN", "LIKE", "BETWEEN", "IS NULL", "IS NOT NULL", "AS", "DESC", "DISTINCT", "INSERT INTO", "VALUES", "UPDATE", "SET", "DELETE FROM", "CREATE TABLE", "PRIMARY KEY", "NOT NULL", "INTEGER", "TEXT", "REAL"].map((w) => kw(w)),
+  ...SQL_FUNCTIONS.map((f) => fn(f, "fonction")),
+  ...Object.entries(MARKET).flatMap(([t, { cols }]): Completion[] => [{ label: t, insert: t, kind: "variable", detail: "table" }, ...cols.map((c): Completion => ({ label: c.name, insert: c.name, kind: "variable", detail: "colonne" }))]),
+].filter((c, i, all) => all.findIndex((x) => x.label === c.label) === i);
+
+const VOCABULARY: Record<string, Completion[]> = { python: PYTHON, pseudo: PSEUDO, sql: SQL };
 
 // ---------------------------------------------------------------------------------------------
 // Context helpers
@@ -218,19 +227,20 @@ export function getCompletions(code: string, cursor: number, lang: string, manua
   if (member) {
     const before = code.slice(lineStart, from - 1);
     if (!/([A-Za-zÀ-ÖØ-öø-ÿ_][A-Za-zÀ-ÖØ-öø-ÿ0-9_]*|[)\]"'])$/.test(before)) return null; // e.g. "3."
-    candidates = /\bself$/.test(before) && lang === "python" ? [...selfAttributes(code), ...METHODS] : METHODS;
+    candidates = lang === "sql" ? SQL.filter((c) => c.detail === "colonne") : /\bself$/.test(before) && lang === "python" ? [...selfAttributes(code), ...METHODS] : METHODS;
   } else {
     const vocabulary = VOCABULARY[lang] ?? [];
     const known = new Set(vocabulary.map((c) => c.label));
     const others = code.slice(0, from) + code.slice(to); // don't suggest the word being typed itself
-    candidates = [...namesInCode(others, lang, known), ...vocabulary];
+    candidates = lang === "sql" ? vocabulary : [...namesInCode(others, lang, known), ...vocabulary];
   }
 
   // A word that's already complete (SINON, return, total…) closes the automatic popup: otherwise
   // the Enter that ends the line would accept a longer suggestion (SINON → "SINON SI"). Block
   // snippets are exempt — "for" / "SI" are followed by a space, never by Enter, and the whole
   // point is to offer the block once the keyword is typed.
-  const complete = (c: Completion) => c.kind !== "snippet" && (c.label === prefix || plainInsert(c) === prefix);
+  const same = (x: string) => (lang === "sql" ? x.toLowerCase() === prefix.toLowerCase() : x === prefix);
+  const complete = (c: Completion) => c.kind !== "snippet" && (same(c.label) || same(plainInsert(c)));
   if (!manual && prefix && candidates.some(complete)) return null;
 
   const p = prefix.toLowerCase();

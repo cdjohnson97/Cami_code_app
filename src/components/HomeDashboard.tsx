@@ -9,9 +9,8 @@ import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { cloudEnabled } from "@/lib/cloud/config";
-import { CURRICULUM, PHASE_ORDER } from "@/lib/curriculum";
 import { PART_META } from "@/lib/partMeta";
-import { BADGES, chapterDone, completedCount, findChapterEntry, isChapterUnlocked, totalExerciseCount } from "@/lib/progress";
+import { ALL_PARTS, BADGES, chapterDone, completedCount, findChapterEntry, isChapterUnlocked, totalExerciseCount } from "@/lib/progress";
 import { greeting, nextOutfit, resumePoint, timeAgo, weekActivity } from "@/lib/resume";
 import { highlightCode } from "@/lib/highlight";
 import { accord } from "@/lib/genre";
@@ -299,7 +298,7 @@ export function HomeDashboard() {
           { icon: "🔥", value: s.streak, label: s.streak > 1 ? "jours de suite" : "jour de suite", sub: `record : ${s.bestStreak}`, wiggle: true },
           { icon: "✅", value: done, label: done > 1 ? "exercices réussis" : "exercice réussi", sub: `sur ${total}` },
           { icon: "🏅", value: badges, label: badges > 1 ? "badges" : "badge", sub: `sur ${BADGES.length}` },
-          { icon: "🧭", value: pct, suffix: " %", label: "du parcours", sub: `${PHASE_ORDER.filter((p) => (CURRICULUM[p].chapters as Chapter[]).every((c) => chapterDone(c, s.completed))).length} partie(s) finie(s)` },
+          { icon: "🧭", value: pct, suffix: " %", label: "du parcours", sub: `${ALL_PARTS.filter((p) => p.chapters.every((c) => chapterDone(c, s.completed))).length} partie(s) finie(s)` },
         ].map((t, i) => (
           <div key={i} className={`${card} px-4 py-3.5`} style={cardStyle}>
             <motion.span
@@ -385,9 +384,9 @@ export function HomeDashboard() {
           <h3 className="m-0 text-[16px]">Ton parcours</h3>
           <AppLink to="carte" className="text-[13px] font-semibold no-underline" style={{ color: "var(--accent)" }}>🗺️ Voir la carte</AppLink>
         </div>
-        <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {PHASE_ORDER.map((pid, pi) => {
-            const phase = CURRICULUM[pid];
+        <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {ALL_PARTS.map((phase, pi) => {
+            const pid = phase.id;
             const m = PART_META[pid];
             const chapters = phase.chapters as Chapter[];
             const doneCh = chapters.filter((c) => chapterDone(c, s.completed)).length;
