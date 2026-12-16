@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ouvrirConnexion } from "@/lib/authClient";
+import { ouvrirConnexion, ouvrirPageConnexion } from "@/lib/authClient";
 import { flatChapters } from "@/lib/progress";
 import { Mascot } from "./Mascot";
 import { AppLink } from "./AppLink";
@@ -38,7 +38,7 @@ export function LoginWall({ chapterTitle }: { chapterTitle: string }) {
       <button
         className="btn-ghost mt-3"
         onClick={() => {
-          window.location.assign("/login");
+          void ouvrirPageConnexion();
         }}
       >
         Se connecter avec un email

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { routeFromPath } from "@/lib/routes";
 import { pontNatif } from "@/lib/plateforme";
+import { ouvrirPageConnexion } from "@/lib/authClient";
 
 // Remplace `next/navigation` dans le parcours embarqué (logiciel PC, Android). Le parcours navigue déjà avec
 // `history.pushState` (lib/routes.ts) ; ici on prévient React quand l'adresse change.
@@ -42,7 +43,9 @@ export function navigate(href: string, replace = false) {
     return;
   }
   const externe = url.origin === location.origin ? pont?.serveur.replace(/\/$/, "") + url.pathname + url.search + url.hash : url.href;
-  if (pont) void pont.ouvrirExterne(externe);
+  // La connexion doit revenir dans l'appli (voir ouvrirPageConnexion), pas rester sur le site.
+  if (pont && url.origin === location.origin && url.pathname === "/login") void ouvrirPageConnexion();
+  else if (pont) void pont.ouvrirExterne(externe);
   else location.href = externe;
 }
 

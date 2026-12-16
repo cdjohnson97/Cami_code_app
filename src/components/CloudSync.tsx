@@ -4,6 +4,7 @@ import { apiFetch } from "@/lib/api";
 import { useEffect, useRef } from "react";
 import { sessionActuelle, terminerConnexion } from "@/lib/authClient";
 import { pontNatif } from "@/lib/plateforme";
+import { alertError } from "@/lib/swal";
 import { cloudEnabled } from "@/lib/cloud/config";
 import {
   mergeProgress,
@@ -68,7 +69,10 @@ export function CloudSync() {
     // Appli (PC, Android) : la connexion se fait dans le navigateur, qui rappelle l'appli avec un code
     // (kyacode://auth?code=…). Une fois le jeton rangé, on relit tout, comme après une connexion sur le site.
     const stop = pontNatif()?.surConnexion((code) => {
-      void terminerConnexion(code).then((ok) => ok && window.location.reload());
+      void terminerConnexion(code).then((ok) => {
+        if (ok) window.location.reload();
+        else if (ok === false) void alertError("Le code de connexion n’a pas marché. Vérifie ta connexion internet, puis touche de nouveau « Se connecter ».");
+      });
     });
     return () => {
       cancelled = true;

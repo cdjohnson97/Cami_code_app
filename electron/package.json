@@ -1,7 +1,7 @@
 {
   "name": "kyacode",
   "productName": "KyaCode",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "KyaCode : apprendre à coder, de l'algorithmique à l'intelligence artificielle",
   "author": "KyaCode",
   "main": "main.cjs",

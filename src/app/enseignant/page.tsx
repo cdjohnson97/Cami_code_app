@@ -21,6 +21,7 @@ import {
   fieldCls,
   fieldStyle,
 } from "@/components/staff/kit";
+import { ProfWelcome } from "@/components/staff/ProfWelcome";
 import { Icon, type IconName } from "@/components/staff/icons";
 import { DailyBars, Donut, HBars, type Slice } from "@/components/staff/dashboard/charts";
 import { StudentLivePanel } from "@/components/staff/StudentLivePanel";
@@ -160,7 +161,7 @@ export default function EnseignantDashboard() {
   if (data.classes.length === 0)
     return (
       <Shell>
-        <PageHeader eyebrow="Espace enseignant" title="Bienvenue !" subtitle="Crée ta première classe : ton tableau de bord s'animera dès que tes élèves travailleront." mood="wave" />
+        <PageHeader eyebrow="Espace enseignant" title="Bienvenue !" subtitle="Crée ta première classe : ton tableau de bord s'animera dès que tes élèves travailleront." figure={<ProfWelcome stuck={false} finished={0} />} />
         <Panel icon="plus" title="Crée ta première classe" description="Le code d'invitation est généré tout seul. La date d'expiration et le nombre d'élèves sont facultatifs.">
           <Card className="p-4 md:p-5">{createForm}</Card>
         </Panel>
@@ -285,7 +286,7 @@ function Board({
         eyebrow={cls ? `Espace enseignant · ${cls.name}` : "Espace enseignant"}
         title={`${greeting(data.now)}${data.name ? `, ${data.name}` : ""} !`}
         subtitle={cls ? <>Code d’invitation <b>{cls.code}</b> · tout le tableau ci-dessous concerne cette classe.</> : notifs.length ? `${notifs.length} chose${notifs.length > 1 ? "s" : ""} à regarder dans tes classes. Clique sur une notification pour y aller.` : "Tout est calme dans tes classes. Clique sur un graphique pour aller plus loin."}
-        mood={split.stuck ? "think" : "wave"}
+        figure={<ProfWelcome stuck={split.stuck > 0} finished={notifs.filter((n) => n.kind === "finished").length} />}
         actions={
           <div className="flex flex-wrap gap-2">
             {cls && (

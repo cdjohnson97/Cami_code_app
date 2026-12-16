@@ -3,9 +3,9 @@ import { DEFAULT_MISHKA_LOOK, isMishkaLook, MISHKA_ACCESSORIES, MISHKA_OUTFITS, 
 import { achievements, isUnlocked, unlockHint } from "@/lib/kyaUnlocks";
 
 describe("la garde-robe de Mishka", () => {
-  it("offre les deux tenues, le rien et la casquette ; débloque le reste aux paliers de Kya", () => {
+  it("offre les quatre tenues, le rien et la casquette ; débloque le reste aux paliers de Kya", () => {
     const a = achievements({});
-    expect(MISHKA_OUTFITS.filter((o) => isUnlocked(o, a)).map((o) => o.id)).toEqual(["sweat", "pull"]);
+    expect(MISHKA_OUTFITS.filter((o) => isUnlocked(o, a)).map((o) => o.id)).toEqual(["sweat", "pull", "motifs", "bleu"]);
     expect(MISHKA_ACCESSORIES.filter((o) => isUnlocked(o, a)).map((o) => o.id)).toEqual(["aucun", "casquette"]);
     expect(MISHKA_ACCESSORIES.map((o) => o.unlock)).toEqual([
       null,

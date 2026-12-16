@@ -3,12 +3,17 @@
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Mascot } from "./Mascot";
+import { estAppli } from "@/lib/plateforme";
 
 // Launch screen: shown once per app launch (per browser session — not on every navigation or
 // reload), over the app while it finishes loading, then it fades away onto the page.
 
 const SESSION_KEY = "cami_splash_shown";
 const MIN_DURATION_MS = 1900;
+// Logiciel PC et appli Android : Kya salue et « KyaCode » s'écrit lettre par lettre (demande de l'utilisateur) ;
+// un peu plus long, pour que le mot ait le temps de s'écrire. Le site garde l'écran sans texte.
+const MIN_DURATION_APP_MS = 2700;
+const LETTRES = [..."KyaCode"];
 const MIN_DURATION_REDUCED_MS = 500;
 
 export function shouldShowSplash(): boolean {
@@ -21,7 +26,8 @@ export function shouldShowSplash(): boolean {
 
 export function SplashScreen({ ready, onDone }: { ready: boolean; onDone: () => void }) {
   const reduced = useReducedMotion();
-  const minDuration = reduced ? MIN_DURATION_REDUCED_MS : MIN_DURATION_MS;
+  const [appli] = useState(estAppli);
+  const minDuration = reduced ? MIN_DURATION_REDUCED_MS : appli ? MIN_DURATION_APP_MS : MIN_DURATION_MS;
   const [minElapsed, setMinElapsed] = useState(false);
   // Kya walks in from the left, then stops and waves. No text: the mascot is the brand.
   // En mouvement réduit, pas de marche : Kya est « arrivée » d'emblée.
@@ -74,6 +80,22 @@ export function SplashScreen({ ready, onDone }: { ready: boolean; onDone: () => 
           walking={!arrived && !reduced}
         />
       </motion.div>
+
+      {appli && (
+        <div aria-hidden className="mt-5 flex font-display text-[44px] font-semibold leading-none tracking-tight">
+          {LETTRES.map((l, i) => (
+            <motion.span
+              key={i}
+              initial={reduced ? false : { opacity: 0, y: 26, scale: 0.6, rotate: -8 }}
+              animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+              transition={{ delay: 1.05 + i * 0.09, type: "spring", stiffness: 420, damping: 16 }}
+              style={{ color: i < 3 ? "var(--ink)" : "var(--accent)", display: "inline-block" }}
+            >
+              {l}
+            </motion.span>
+          ))}
+        </div>
+      )}
 
       <div className="w-[140px] h-[5px] rounded-full overflow-hidden mt-8" style={{ background: "var(--line)" }}>
         <motion.div

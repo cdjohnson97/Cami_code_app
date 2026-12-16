@@ -598,7 +598,7 @@ export function SettingsPage() {
         </div>
         {MISHKA_READY && MISHKA_TOOL && (
           <p className="mb-0 mt-3 text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
-            Modèle 3D de Mishka créé avec {MISHKA_TOOL} (licence CC BY 4.0).
+            Modèles 3D de Mishka et du Professeur créés avec {MISHKA_TOOL} (licence CC BY 4.0).
           </p>
         )}
       </Section>

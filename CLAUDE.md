@@ -258,7 +258,8 @@ fichiers qui importent `CURRICULUM`.
   les exercices, un personnage au bureau dans le bac à sable, et des animations LottieFiles
   chargées depuis un CDN dans les espaces admin, enseignant et élève) ont été retirées à la demande
   de l'utilisateur, avec `lottie-react`. À leur place : `Mascot` (Kya), ou un emoji pour les petites
-  icônes de titre. N'ajoute pas d'autre personnage.
+  icônes de titre. N'ajoute pas d'autre personnage de ta propre initiative
+  (Mishka puis le Professeur ont été demandés par l'utilisateur).
 - **`next dev` régénère `AGENTS.md`/`CLAUDE.md`** avec un bloc de règles générique s'il ne les
   trouve pas déjà avec ce bloc présent. `AGENTS.md` (dans ce dossier) contient déjà ce bloc
   pour cette raison précise — **ne le supprime pas**, sinon `next dev` écrasera ce fichier
@@ -1367,6 +1368,57 @@ Plan : `docs/superpowers/plans/2026-12-12-applis-bureau-mobile.md` (étapes 1 à
 - Vérifié : tests unitaires (`api`, `cors`, `rappels`), Playwright sur `dist-embarque` avec pont simulé (jeton envoyé,
   navigation et retour, hors-ligne, connexion ouverte dans le navigateur), CORS et jeton refusé sur le serveur de dev.
   **Pas vérifié** : la fenêtre Electron elle-même, l'aller-retour de connexion, les notifications, l'installeur.
+
+## Appli Android (Capacitor 9, 2026-12-15)
+
+- `capacitor.config.ts` (`com.kyacode.app`, `webDir: dist-embarque`), projet `android/` versionné (`local.properties` et
+  `build/` ignorés). Pont : `embarque/pontCapacitor.ts` (installé par `embarque/main.tsx` si `Capacitor.isNativePlatform()`) :
+  jeton dans `Preferences` (**pas chiffré**, contrairement au PC), connexion par `Browser.open` puis `appUrlOpen`
+  (`kyacode://auth`, filtre d'intention dans `AndroidManifest.xml`), rappels par `LocalNotifications` (permission demandée
+  au premier rappel), bouton retour, barre d'état aux couleurs du thème. Origine `https://localhost` (CORS déjà ouvert).
+- `npm run android:apk` → `~/KyaCode-installeur/KyaCode.apk` (APK release signé (voir plus bas), `scripts/android-apk.cjs`, JDK d'Android
+  Studio). Icônes et écran de démarrage : `node scripts/android-icones.mjs` (tête de Kya).
+- **Pas vérifié** : l'émulateur ne démarre pas depuis Claude (reste « offline »). À essayer sur un vrai téléphone.
+
+### Connexion des applis et APK signé (corrigés le 2026-12-15)
+
+Quatre causes empêchaient la connexion d'aboutir dans le logiciel PC ; à ne pas réintroduire :
+- **`new URL("app://kyacode/…").origin` vaut `"null"` dans Node** : `will-navigate` prenait la page du logiciel pour un
+  site étranger et bloquait tout rechargement (donc celui qui suit la connexion). Utiliser `chezNous(u)` (`main.cjs`).
+- « Se connecter avec un email » ouvrait `/login` tout court : connecté·e sur le site, jamais dans l'appli. Dans le
+  parcours, passer par `ouvrirPageConnexion()` / `ouvrirConnexion()` (`authClient.ts`), jamais `location.assign("/login")`.
+- Le code à usage unique était rejoué après le rechargement ; le 401 reçu faisait effacer le jeton neuf par `apiFetch`.
+  L'échange se fait maintenant avec `fetch`, une seule fois par code, et un échec est dit à l'élève.
+- La seconde copie lancée par le lien pouvait utiliser le code elle-même : `app.exit(0)`, pas `app.quit()`.
+- APK : version **release** signée (v1+v2+v3) avec la clé `~/KyaCode-cle-android/` (hors du dépôt, à sauvegarder : sans
+  elle, plus de mise à jour possible). Un APK signé avec une autre clé ne s'installe pas par-dessus : désinstaller avant.
+- **Essais possibles depuis Claude** hors bac à sable : `win-unpacked/KyaCode.exe --user-data-dir=… --remote-debugging-port=…`
+  avec `KYACODE_ESSAI=1` (ne détourne pas `kyacode://`) et `KYACODE_API` vers un faux serveur local ; émulateur Android
+  avec un AVD neuf sans Play Store (les AVD existants restent « unauthorized »).
+- Vérifié ainsi : lien → échange → rechargement → `/api/me` dans le vrai Electron (faux serveur) ; installation, ouverture et
+  réception du lien sur Android 17 (émulateur). Pas vérifié : un vrai compte, un vrai téléphone.
+
+## Le Professeur et les nouvelles tenues de Mishka (2026-12-16)
+
+- **Le Professeur** (c'est son nom, demandé par l'utilisateur) : même squelette Mixamo que Mishka, donc même composant,
+  `Mishka3D` / `MishkaFigure` avec la prop `prof`. Fichiers dans `public/mishka/` (déjà mis en cache par le service
+  worker) : `prof.glb`, `prof-anims.glb` (clips `point` et `fax`), `prof.webp` ; les autres clips viennent de `anims.glb`.
+- Côté élève : `TeacherNoteBubble` (à la place de Kya) : il entre en marchant une fois la 3D chargée (`onReady`), salue, parle ;
+  « Voir la ligne » → `point`. Mishka ne vient pas pendant ce temps (`[data-professeur]`). Côté enseignant :
+  `components/staff/ProfWelcome.tsx` dans `PageHeader` (prop `figure`) : salut, applaudit (devoir terminé), `look` si un·e élève
+  est bloqué·e, sinon travaille au fax (`FaxMachine`, formes three ; il recule de 0,8 m car le clip avance vers la machine).
+- **Tenues** `motifs` et `bleu` (offertes). Mixamo ne trouve qu'un doigt par main sur `motifs` (deux essais) :
+  `scripts/mishka-hands.mjs` (`graftHands`, liste `ONE_FINGER`) lui copie les cinq doigts de `bleu`, dont la main a la même
+  forme. Donc construire `bleu.glb` avant `motifs`. `Mishka3D` retire toujours des clips les pistes sans os.
+- **Conversion** : `scripts/mixamo-prepare.mjs` (Meshy → .zip pour Mixamo), puis `scripts/mishka-assets.mjs` (FBX + .jpg du même
+  nom dans un même dossier → .glb ; seuls les personnages et séries d'animations présents sont refaits). Mixamo attachait les
+  longues tresses aux bras : `freeHair` (liste `LONG_HAIR`) les rend au buste.
+- **Mains tordues (2026-12-16)** : la pose de repos donnée par Mixamo doit ressembler à celle de `sweat`. Le premier `prof`
+  (paumes vers l'avant) avait la main décalée de 85°, `motifs` (4 doigts non trouvés) l'avant-bras de 82° : poignets tordus
+  dans toutes les animations. `mixamo-prepare.mjs` met les paumes vers le sol (`PAUMES_AVANT`) et garde les mains fines.
+  Sur Mixamo, prendre « Standard Skeleton (65) » et vérifier les os des doigts du fichier reçu.
+- L'extension VS Code n'embarque ni le Professeur ni ces deux tenues (poids) : le sweat les remplace.
+- Vérifié dans Chromium avec l'API simulée (ordinateur, 390 px, sombre, mouvement réduit), pas contre une base.
 
 ## Commandes utiles
 

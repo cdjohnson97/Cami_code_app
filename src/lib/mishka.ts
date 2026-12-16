@@ -4,7 +4,7 @@
 // What unlocks an item uses Kya's milestones (kyaUnlocks.ts).
 import type { Unlock } from "./kyaLook";
 
-export type MishkaOutfitId = "sweat" | "pull";
+export type MishkaOutfitId = "sweat" | "pull" | "motifs" | "bleu";
 export type MishkaAccessoryId = "aucun" | "casquette" | "foulard" | "bonnet" | "casque" | "echarpe" | "dore";
 export type MishkaLook = { outfit: MishkaOutfitId; accessory: MishkaAccessoryId };
 
@@ -12,10 +12,12 @@ type Item<Id> = { id: Id; name: string; emoji: string; unlock: Unlock; line: str
 
 export const DEFAULT_MISHKA_LOOK: MishkaLook = { outfit: "sweat", accessory: "aucun" };
 
-/** Whole outfits, each a separate model. Both are free. */
+/** Whole outfits, each a separate model. All are free. */
 export const MISHKA_OUTFITS: Item<MishkaOutfitId>[] = [
   { id: "sweat", name: "Sweat à capuche", emoji: "🧥", unlock: null, line: "Mon sweat « DEV · BUILD · CREATE » : celui que je portais quand j'ai créé Kya." },
   { id: "pull", name: "Sweat noir", emoji: "🖤", unlock: null, line: "Le sweat noir, pour les longues soirées de code." },
+  { id: "motifs", name: "Veste à motifs", emoji: "🧡", unlock: null, line: "Ma veste à motifs, et mes longues tresses : prête pour la fête du 15 août !" },
+  { id: "bleu", name: "Sweat bleu kYa", emoji: "💙", unlock: null, line: "Le sweat bleu de Kya. Oui, j'ai mis son nom dessus : je suis fan !" },
 ];
 
 /** Added on top of any outfit. Two free, the others at Kya's milestones. */

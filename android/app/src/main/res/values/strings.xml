@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">KyaCode</string>
+    <string name="title_activity_main">KyaCode</string>
+    <string name="package_name">com.kyacode.app</string>
+    <string name="custom_url_scheme">com.kyacode.app</string>
+</resources>
