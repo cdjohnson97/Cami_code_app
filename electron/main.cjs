@@ -9,11 +9,14 @@ const { pathToFileURL } = require("node:url");
 const SERVEUR = (process.env.KYACODE_API || "https://cami-ze8d.onrender.com").replace(/\/$/, "");
 const ORIGINE = "app://kyacode";
 const DIST = app.isPackaged ? path.join(process.resourcesPath, "dist-embarque") : path.join(__dirname, "..", "dist-embarque");
+// Pas `u.origin` : pour un schéma à nous (app:), Node répond "null", et le logiciel bloquait son propre rechargement.
+const chezNous = (u) => u.protocol === "app:" && u.host === "kyacode";
 const ICONE = path.join(DIST, "icons", "icon-192.png");
 
 let fenetre = null;
 let tray = null;
 let codeEnAttente = null;
+let pagePrete = false; // la page écoute kyacode:connexion
 let quitter = false;
 const minuteries = new Map();
 
@@ -22,9 +25,12 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 // ---------- une seule fenêtre, et le lien kyacode://auth?code=… qui revient du navigateur ----------
-// KYACODE_ESSAI=1 : essais lancés depuis un environnement isolé, où le verrou ne peut pas être créé.
-if (!app.requestSingleInstanceLock() && !process.env.KYACODE_ESSAI) app.quit();
-if (process.defaultApp) app.setAsDefaultProtocolClient("kyacode", process.execPath, [path.resolve(process.argv[1])]);
+// La seconde copie (celle que le navigateur lance avec le lien) transmet le lien et s'arrête net : app.quit() la
+// laissait continuer un instant, assez pour ouvrir une fenêtre et utiliser elle-même le code de connexion.
+if (!app.requestSingleInstanceLock()) app.exit(0);
+// Un essai (KYACODE_ESSAI) ne détourne pas les liens kyacode:// du vrai logiciel.
+if (process.env.KYACODE_ESSAI) console.log("essai : liens kyacode:// non enregistrés");
+else if (process.defaultApp) app.setAsDefaultProtocolClient("kyacode", process.execPath, [path.resolve(process.argv[1])]);
 else app.setAsDefaultProtocolClient("kyacode");
 
 function codeDe(argv) {
@@ -39,11 +45,11 @@ function codeDe(argv) {
 }
 function recevoirCode(code) {
   if (!code) return;
-  codeEnAttente = code;
-  if (fenetre) {
+  // Un code ne part qu'une fois : tout de suite si la page écoute, sinon quand elle dira « prêt ».
+  if (fenetre && pagePrete) {
     montrer();
     fenetre.webContents.send("kyacode:connexion", code);
-  }
+  } else codeEnAttente = code;
 }
 app.on("second-instance", (_e, argv) => {
   montrer();
@@ -100,12 +106,12 @@ function creerFenetre() {
   // Une page hors du parcours (espace classe, connexion…) ou un autre site : dans le vrai navigateur.
   const ouvrirDehors = (url) => {
     const u = new URL(url);
-    if (u.origin === ORIGINE) return void shell.openExternal(SERVEUR + u.pathname + u.search + u.hash);
+    if (chezNous(u)) return void shell.openExternal(SERVEUR + u.pathname + u.search + u.hash);
     if (u.protocol === "https:" || u.protocol === "http:") void shell.openExternal(u.href);
   };
   fenetre.webContents.on("will-navigate", (e, url) => {
     const u = new URL(url);
-    if (u.origin === ORIGINE && (pageDuParcours(u.pathname) || fichier(u.pathname))) return;
+    if (chezNous(u) && (pageDuParcours(u.pathname) || fichier(u.pathname))) return;
     e.preventDefault();
     ouvrirDehors(url);
   });
@@ -124,7 +130,13 @@ function creerFenetre() {
       new Notification({ title: "KyaCode reste là", body: "Kya te rappellera de coder. Pour quitter : clic droit sur l’icône KyaCode, près de l’horloge.", icon: ICONE }).show();
     }
   });
-  fenetre.on("closed", () => (fenetre = null));
+  fenetre.webContents.on("did-start-navigation", (d) => {
+    if (d.isMainFrame && !d.isSameDocument) pagePrete = false;
+  });
+  fenetre.on("closed", () => {
+    fenetre = null;
+    pagePrete = false;
+  });
   void fenetre.loadURL(`${ORIGINE}/`);
 }
 
@@ -207,6 +219,7 @@ ipcMain.on("kyacode:barre", (_e, couleurs) => {
   if (fenetre && COULEUR.test(fond) && COULEUR.test(texte)) fenetre.setTitleBarOverlay({ color: fond, symbolColor: texte });
 });
 ipcMain.on("kyacode:pret", (e) => {
+  pagePrete = true;
   if (codeEnAttente) e.sender.send("kyacode:connexion", codeEnAttente);
   codeEnAttente = null;
 });

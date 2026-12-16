@@ -13,6 +13,7 @@ export async function apiFetch(chemin: string, init: RequestInit = {}): Promise<
   const headers = new Headers(init.headers);
   if (jeton) headers.set("Authorization", `Bearer ${jeton}`);
   const r = await fetch(pont.serveur.replace(/\/$/, "") + chemin, { ...init, headers, credentials: "omit" });
-  if (r.status === 401 && jeton) await pont.ecrireJeton(null);
+  // Seulement si c'est encore lui : une connexion a pu ranger un nouveau jeton pendant cet appel.
+  if (r.status === 401 && jeton && (await pont.lireJeton()) === jeton) await pont.ecrireJeton(null);
   return r;
 }

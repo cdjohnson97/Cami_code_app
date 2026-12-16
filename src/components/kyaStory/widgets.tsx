@@ -28,6 +28,7 @@ import { MiniBot } from "./MiniBot";
 import { GenderChoice } from "../GenderChoice";
 import { sfx } from "@/lib/sfx";
 import { cloudEnabled } from "@/lib/cloud/config";
+import { ouvrirPageConnexion } from "@/lib/authClient";
 import { useAuthStore } from "@/store/useAuthStore";
 import type { StoryApi } from "./types";
 import { MeasuredCurve } from "../grandO/charts";
@@ -1748,7 +1749,7 @@ export function FinaleWidget({ api }: { api: StoryApi }) {
           {started ? "Reprendre mon histoire →" : "Commencer le chapitre 1 →"}
         </motion.button>
         {showSignIn ? (
-          <button className="btn-ghost" onClick={() => window.location.assign("/login")}>
+          <button className="btn-ghost" onClick={() => void ouvrirPageConnexion()}>
             🔐 Se connecter
           </button>
         ) : (
