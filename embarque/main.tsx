@@ -17,8 +17,11 @@ import "./styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ClientApp } from "@/components/ClientApp";
+import { Capacitor } from "@capacitor/core";
 import { installerBarre } from "./barre";
+import { installerPontCapacitor } from "./pontCapacitor";
 
+if (Capacitor.isNativePlatform()) installerPontCapacitor();
 installerBarre();
 
 createRoot(document.getElementById("kyacode")!).render(

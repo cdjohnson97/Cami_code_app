@@ -7,11 +7,17 @@ import type { MishkaOutfitId } from "./mishka";
 export const MISHKA_FILES: Partial<Record<MishkaOutfitId, string>> = {
   sweat: "/mishka/sweat.glb",
   pull: "/mishka/pull.glb",
+  motifs: "/mishka/motifs.glb",
+  bleu: "/mishka/bleu.glb",
 };
 /** The animation clips shared by every outfit (idle, wave, clap, talk, walk, cheer, look). */
 export const MISHKA_ANIMS = "/mishka/anims.glb";
 /** Still picture, for reduced motion or no WebGL. */
 export const MISHKA_STILL = "/mishka/mishka.webp";
+/** Le Professeur (same Mixamo skeleton): he shares Mishka's clips and adds his own (point, fax). */
+export const PROF_FILE = "/mishka/prof.glb";
+export const PROF_ANIMS = "/mishka/prof-anims.glb";
+export const PROF_STILL = "/mishka/prof.webp";
 /** The tool that made the model (licence CC BY 4.0), named in Réglages → Application. */
 export const MISHKA_TOOL = "Meshy";
 

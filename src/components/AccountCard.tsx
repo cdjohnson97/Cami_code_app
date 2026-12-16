@@ -3,7 +3,7 @@
 import { apiFetch } from "@/lib/api";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ouvrirConnexion } from "@/lib/authClient";
+import { ouvrirConnexion, ouvrirPageConnexion } from "@/lib/authClient";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { signOutSafely } from "@/lib/signOut";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -224,7 +224,7 @@ export function AccountCard() {
           </button>
           <button
             className="btn-ghost btn-sm mt-2.5 w-full"
-            onClick={() => void window.location.assign("/login")}
+            onClick={() => void ouvrirPageConnexion()}
           >
             Se connecter avec un email
           </button>

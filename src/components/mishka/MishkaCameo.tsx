@@ -237,7 +237,7 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
           now: Date.now(),
           lastVisit: lastVisit.current,
           editing: editing(),
-          blocked: !useAppStore.getState().mishkaOn || dialogOpen() || document.hidden,
+          blocked: !useAppStore.getState().mishkaOn || dialogOpen() || !!document.querySelector("[data-professeur]") || document.hidden,
           burst,
         },
         Math.random,

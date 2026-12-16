@@ -23,10 +23,10 @@ const eslintConfig = defineConfig([
   // `algoEngine.ts` gardent `// @ts-nocheck` volontairement.
   globalIgnores(["src/lib/algoEngineCore.js"]),
   // Logiciel Windows : parcours construit et installeurs (non versionnés).
-  globalIgnores(["dist-embarque/**", "dist-electron/**", "electron/node_modules/**"]),
+  globalIgnores(["dist-embarque/**", "dist-electron/**", "electron/node_modules/**", "android/**"]),
   // Electron (processus principal, preload en bac à sable) et electron-builder : CommonJS obligatoire.
   {
-    files: ["electron/**/*.cjs", "electron-builder.config.cjs", "scripts/electron-build.cjs"],
+    files: ["electron/**/*.cjs", "electron-builder.config.cjs", "scripts/**/*.cjs"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
   {

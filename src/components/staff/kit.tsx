@@ -242,6 +242,7 @@ export function PageHeader({
   mood = "happy",
   actions,
   kya = true,
+  figure,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
@@ -249,6 +250,8 @@ export function PageHeader({
   mood?: MascotMood;
   actions?: ReactNode;
   kya?: boolean;
+  /** Un autre personnage à la place de Kya (le Professeur, sur l'accueil enseignant). */
+  figure?: ReactNode;
 }) {
   return (
     <div className="mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
@@ -260,7 +263,7 @@ export function PageHeader({
             transition={{ ...spring, delay: 0.05 }}
             className="hidden flex-none sm:block"
           >
-            <Mascot mood={mood} size={68} variant="2d" />
+            {figure ?? <Mascot mood={mood} size={68} variant="2d" />}
           </motion.div>
         )}
         <div className="min-w-0">

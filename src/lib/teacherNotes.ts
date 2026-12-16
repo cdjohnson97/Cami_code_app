@@ -4,7 +4,7 @@ import { apiFetch } from "@/lib/api";
 import { useSyncExternalStore } from "react";
 import type { TeacherNote } from "./liveNotes";
 
-// Côté élève (site) : les commentaires du prof reçus avec le signe de vie (LiveBeat), la bulle de Kya
+// Côté élève (site) : les commentaires du prof reçus avec le signe de vie (LiveBeat), la bulle du Professeur
 // qui les montre (TeacherNoteBubble) et la ligne surlignée dans l'éditeur (ExerciseCard).
 
 type State = { notes: TeacherNote[]; marked: { exerciseId: string; line: number } | null };

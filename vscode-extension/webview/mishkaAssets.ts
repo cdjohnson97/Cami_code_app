@@ -10,6 +10,10 @@ export const MISHKA_FILES: Partial<Record<MishkaOutfitId, string>> = {
 };
 export const MISHKA_ANIMS = `${base}/mishka/anims.glb`;
 export const MISHKA_STILL = `${base}/mishka/mishka.webp`;
+// Le Professeur et les tenues « motifs » et « bleu » ne sont pas dans l'extension (poids) : le sweat les remplace.
+export const PROF_FILE = `${base}/mishka/sweat.glb`;
+export const PROF_ANIMS = MISHKA_ANIMS;
+export const PROF_STILL = MISHKA_STILL;
 export const MISHKA_TOOL = "Meshy";
 export const MISHKA_AVAILABLE = Object.keys(MISHKA_FILES) as MishkaOutfitId[];
 export const MISHKA_READY = MISHKA_AVAILABLE.length > 0;

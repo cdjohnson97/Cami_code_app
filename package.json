@@ -14,10 +14,19 @@
     "test:e2e": "playwright test",
     "build:embarque": "vite build -c vite.embarque.config.mts",
     "electron:dev": "npm run build:embarque && electron electron",
-    "electron:build": "npm run build:embarque && node scripts/electron-build.cjs"
+    "electron:build": "npm run build:embarque && node scripts/electron-build.cjs",
+    "android:sync": "npm run build:embarque && cap sync android",
+    "android:apk": "npm run android:sync && node scripts/android-apk.cjs"
   },
   "dependencies": {
     "@auth/mongodb-adapter": "^3.11.3",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/language": "^6.13.1",
@@ -45,6 +54,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "^4",
     "@tailwindcss/vite": "^4.3.5",

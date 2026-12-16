@@ -92,7 +92,7 @@ describe("authClient dans l'appli", () => {
     const { terminerConnexion } = await import("@/lib/authClient");
     const ecrits: (string | null)[] = [];
     const appels: Appel[] = [];
-    (globalThis as unknown as { window: unknown }).window = { kyacodeNatif: { plateforme: "electron", serveur: SERVEUR, lireJeton: async () => null, ecrireJeton: async (j: string | null) => void ecrits.push(j) } };
+    (globalThis as unknown as { window: unknown }).window = { kyacodeNatif: { plateforme: "electron", serveur: SERVEUR, lireJeton: async () => ecrits.at(-1) ?? null, ecrireJeton: async (j: string | null) => void ecrits.push(j) } };
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
       appels.push({ url, init });
       return Response.json({ token: "neuf", expiresAt: 1 });
@@ -101,5 +101,26 @@ describe("authClient dans l'appli", () => {
     expect(appels[0].url).toBe(`${SERVEUR}/api/app/jeton`);
     expect(JSON.parse(String(appels[0].init?.body))).toEqual({ code: "abc" });
     expect(ecrits).toEqual(["neuf"]);
+  });
+  it("un code rejoué (déjà utilisé, 401) n'efface pas le jeton qui vient d'être rangé", async () => {
+    const { terminerConnexion } = await import("@/lib/authClient");
+    let jeton: string | null = "neuf";
+    const appels = installer({ lireJeton: async () => jeton, ecrireJeton: async (j) => void (jeton = j) }, [401]);
+    expect(await terminerConnexion("deja-servi")).toBe(false);
+    expect(auth(appels[0])).toBeNull();
+    expect(jeton).toBe("neuf");
+  });
+  it("le même code reçu deux fois n'est échangé qu'une fois", async () => {
+    const { terminerConnexion } = await import("@/lib/authClient");
+    const appels = installer({ lireJeton: async () => null, ecrireJeton: async () => {} }, [401, 401]);
+    await Promise.all([terminerConnexion("double"), terminerConnexion("double")]);
+    expect(appels).toHaveLength(1);
+  });
+  it("la page de connexion (email) demande aussi le retour vers l'appli", async () => {
+    const { ouvrirPageConnexion } = await import("@/lib/authClient");
+    const ouverts: string[] = [];
+    installer({ ouvrirExterne: async (u) => void ouverts.push(u) }, []);
+    await ouvrirPageConnexion();
+    expect(ouverts).toEqual([`${SERVEUR}/app-connexion?retour=kyacode%3A%2F%2Fauth`]);
   });
 });

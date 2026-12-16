@@ -4,21 +4,24 @@
 // scripts/mishka-assets.mjs). Lazy-loaded only (three.js), with her own small Canvas.
 // The clips (idle, wave, clap, talk, walk, cheer) come from anims.glb, shared by every outfit;
 // `typing` is the idle clip with both arms re-aimed every frame (left arm carries the laptop,
-// right hand types on it). The head turns towards `lookAt` (Kya) or the mouse, ±35°.
+// right hand types on it). With `prof`, the same component shows the Professeur (same skeleton): his
+// own clips are `point` and `fax` (he works at the little fax machine drawn below). The head turns towards `lookAt` (Kya) or the mouse, ±35°.
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { MISHKA_ANIMS, MISHKA_AVAILABLE, MISHKA_FILES } from "@/lib/mishkaAssets";
+import { MISHKA_ANIMS, MISHKA_AVAILABLE, MISHKA_FILES, PROF_ANIMS, PROF_FILE } from "@/lib/mishkaAssets";
 import { resolveOutfit, type MishkaLook } from "@/lib/mishka";
 import { Laptop3D } from "./Laptop3D";
 import { MishkaAccessory3D } from "./MishkaAccessory3D";
 
-export type MishkaMood = "idle" | "typing" | "wave" | "clap" | "talk" | "walk" | "cheer";
+export type MishkaMood = "idle" | "typing" | "wave" | "clap" | "talk" | "walk" | "cheer" | "look" | "point" | "fax";
 
 type Props = {
   look: MishkaLook;
+  /** The Professeur instead of Mishka (no outfit, no accessory). */
+  prof?: boolean;
   mood: MishkaMood;
   /** Height in px; the box is 0.7 × as wide. */
   size: number;
@@ -61,6 +64,15 @@ function place(root: THREE.Object3D, yaw: number, visible: boolean) {
   root.rotation.y = yaw;
   root.visible = visible;
   root.updateMatrixWorld(true);
+}
+
+/** Slides the figure back along the way it faces, towards `target` metres; returns where it is. */
+function slide(root: THREE.Object3D, target: number, k: number) {
+  const now = THREE.MathUtils.lerp((root.userData.back as number | undefined) ?? 0, target, k);
+  root.userData.back = now;
+  root.position.set(-Math.sin(root.rotation.y) * now, 0, -Math.cos(root.rotation.y) * now);
+  root.updateMatrixWorld(true);
+  return now;
 }
 
 /** Golden outfit: warm glints on the fabric. */
@@ -110,14 +122,25 @@ function useRig(url: string): Rig {
   }, [gltf.scene]);
 }
 
-function Figure({ url, look, mood, reduced, lookAt, facing = 1, dark, onReady }: Omit<Props, "size" | "onError"> & { url: string }) {
+function Figure({ url, look, prof = false, mood, reduced, lookAt, facing = 1, dark, onReady }: Omit<Props, "size" | "onError"> & { url: string }) {
   const rig = useRig(url);
-  const anims = useGLTF(MISHKA_ANIMS, false);
+  const files = useGLTF(prof ? [MISHKA_ANIMS, PROF_ANIMS] : [MISHKA_ANIMS], false);
+  // only the tracks of bones she has: one outfit has no finger bones (three would warn for each)
+  const clips = useMemo(
+    () =>
+      files.flatMap((f) => f.animations).map((c) => {
+        const own = c.clone();
+        own.tracks = own.tracks.filter((t) => rig.bones[t.name.split(".")[0].replace(/^mixamorig:?/, "")]);
+        return own;
+      }),
+    [files, rig.bones],
+  );
   const { camera, gl, invalidate } = useThree();
   const mixer = useMemo(() => new THREE.AnimationMixer(rig.root), [rig.root]);
   const current = useRef<THREE.AnimationAction | null>(null);
   const laptop = useRef<THREE.Group>(null);
   const desk = useRef<THREE.Group>(null);
+  const fax = useRef<THREE.Group>(null);
   const hat = useRef<THREE.Group>(null);
   const neck = useRef<THREE.Group>(null);
   const gaze = useRef({ yaw: 0, pitch: 0 });
@@ -131,12 +154,12 @@ function Figure({ url, look, mood, reduced, lookAt, facing = 1, dark, onReady }:
   }, []);
 
   // golden outfit: warm glints on the fabric
-  useEffect(() => gild(rig.materials, look.accessory === "dore"), [look.accessory, rig.materials]);
+  useEffect(() => gild(rig.materials, !prof && look.accessory === "dore"), [look.accessory, prof, rig.materials]);
 
   // one clip per mood, cross-faded
   useEffect(() => {
     const name = mood === "typing" ? "idle" : mood;
-    const clip = anims.animations.find((c) => c.name === name) ?? anims.animations.find((c) => c.name === "idle");
+    const clip = clips.find((c) => c.name === name) ?? clips.find((c) => c.name === "idle");
     if (!clip) return;
     const next = mixer.clipAction(clip);
     next.setLoop(THREE.LoopRepeat, Infinity);
@@ -144,13 +167,20 @@ function Figure({ url, look, mood, reduced, lookAt, facing = 1, dark, onReady }:
     if (current.current && current.current !== next) current.current.crossFadeTo(next, reduced ? 0 : FADE, false);
     current.current = next;
     invalidate();
-  }, [mood, anims.animations, mixer, reduced, invalidate]);
+  }, [mood, clips, mixer, reduced, invalidate]);
 
   useEffect(() => () => void mixer.stopAllAction(), [mixer]);
 
   useFrame(({ clock }, dt) => {
     mixer.update(reduced ? 0 : Math.min(dt, 0.1));
     place(rig.root, (facing === 1 ? 0.32 : -0.32) * (mood === "walk" ? 4.6 : 1), frames.current >= 3);
+    if (fax.current) {
+      // the fax clip walks up to the machine: step back as much, so he stays in the middle
+      const back = slide(rig.root, mood === "fax" ? 0.8 : 0, reduced ? 1 : Math.min(1, dt * 4));
+      fax.current.visible = mood === "fax" && back > 0.65;
+      fax.current.position.copy(rig.root.position);
+      fax.current.rotation.y = rig.root.rotation.y;
+    }
     const b = rig.bones;
     const t = clock.elapsedTime;
 
@@ -198,7 +228,7 @@ function Figure({ url, look, mood, reduced, lookAt, facing = 1, dark, onReady }:
         yaw = THREE.MathUtils.clamp(dx, -1, 1) * MAX_TURN - rig.root.rotation.y * 0.6;
         pitch = THREE.MathUtils.clamp(dy, -1, 1) * MAX_TURN * 0.5;
       }
-      if (mood === "walk" || mood === "cheer") yaw = pitch = 0;
+      if (mood === "walk" || mood === "cheer" || mood === "look" || mood === "fax") yaw = pitch = 0;
       const g = gaze.current;
       const k = reduced ? 1 : Math.min(1, dt * 5);
       g.yaw += (THREE.MathUtils.clamp(yaw, -MAX_TURN, MAX_TURN) - g.yaw) * k;
@@ -249,13 +279,39 @@ function Figure({ url, look, mood, reduced, lookAt, facing = 1, dark, onReady }:
       <group ref={laptop} visible={false} scale={0.92}>
         <Laptop3D typing={mood === "typing" && !reduced} dark={!!dark} />
       </group>
-      <group ref={hat}>
-        <MishkaAccessory3D accessory={look.accessory} at="head" />
-      </group>
-      <group ref={neck}>
-        <MishkaAccessory3D accessory={look.accessory} at="neck" />
-      </group>
+      {prof ? (
+        <group ref={fax} visible={false}>
+          <FaxMachine dark={!!dark} />
+        </group>
+      ) : (
+        <>
+          <group ref={hat}>
+            <MishkaAccessory3D accessory={look.accessory} at="head" />
+          </group>
+          <group ref={neck}>
+            <MishkaAccessory3D accessory={look.accessory} at="neck" />
+          </group>
+        </>
+      )}
     </>
+  );
+}
+
+/** The fax on its small cabinet, where the hands of the `fax` clip go (metres, in front of him). */
+function FaxMachine({ dark }: { dark: boolean }) {
+  const box = (position: [number, number, number], size: [number, number, number], color: string, tilt = 0) => (
+    <mesh position={position} rotation={[tilt, 0, 0]}>
+      <boxGeometry args={size} />
+      <meshStandardMaterial color={color} roughness={0.7} />
+    </mesh>
+  );
+  return (
+    <group position={[0.12, 0, 0.95]}>
+      {box([0, 0.4, 0], [0.56, 0.8, 0.36], dark ? "#5B4636" : "#8A6A4F")}
+      {box([0, 0.87, 0], [0.48, 0.14, 0.32], "#DDE4EA")}
+      {box([0, 0.945, -0.06], [0.42, 0.02, 0.14], "#34404C", 0.2)}
+      {box([0, 1.0, 0.12], [0.3, 0.2, 0.006], "#FFFFFF", -0.35)}
+    </group>
   );
 }
 
@@ -280,8 +336,8 @@ export function preloadMishka(look: MishkaLook) {
 }
 
 export default function Mishka3D(props: Props) {
-  const { look, size, onError } = props;
-  const url = MISHKA_FILES[resolveOutfit(look, MISHKA_AVAILABLE)] ?? MISHKA_FILES.sweat!;
+  const { look, prof, size, onError } = props;
+  const url = prof ? PROF_FILE : MISHKA_FILES[resolveOutfit(look, MISHKA_AVAILABLE)] ?? MISHKA_FILES.sweat!;
   return (
     <div style={{ width: Math.round(size * 0.7), height: size }}>
       <Boundary onError={onError}>

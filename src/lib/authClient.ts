@@ -35,20 +35,49 @@ export async function ouvrirConnexion(retour?: string): Promise<void> {
   await pont.ouvrirExterne(`${pont.serveur.replace(/\/$/, "")}/app-connexion?retour=${encodeURIComponent(RETOUR_APPLI)}`);
 }
 
-/** Appli : échange le code reçu contre un jeton d'appareil, rangé par l'appli. */
-export async function terminerConnexion(code: string): Promise<boolean> {
+/**
+ * Page de connexion complète (email ou Google). Dans une appli, elle passe elle aussi par /app-connexion : ouvrir
+ * `/login` tout court connectait l'élève sur le site, dans le navigateur, sans jamais revenir à l'appli.
+ */
+export async function ouvrirPageConnexion(): Promise<void> {
+  if (pontNatif()) return ouvrirConnexion();
+  window.location.assign("/login");
+}
+
+// Un code ne sert qu'une fois, mais l'appli peut nous le redonner après le rechargement qui suit la connexion
+// (Android garde le lien de lancement) : on retient le dernier code envoyé.
+const CLE_CODE = "cami_code_connexion";
+let dernierCode: string | null = null;
+function dejaEnvoye(code: string): boolean {
+  let garde: string | null = null;
+  try {
+    garde = sessionStorage.getItem(CLE_CODE);
+    sessionStorage.setItem(CLE_CODE, code);
+  } catch {}
+  const deja = code === dernierCode || code === garde;
+  dernierCode = code;
+  return deja;
+}
+
+/**
+ * Appli : échange le code reçu contre un jeton d'appareil, rangé par l'appli. `false` = échec à dire à l'élève,
+ * `null` = rien à faire (code déjà envoyé). Surtout pas par `apiFetch` : un code périmé répond 401, ce qui
+ * effaçait le jeton qu'on venait de ranger.
+ */
+export async function terminerConnexion(code: string): Promise<boolean | null> {
   const pont = pontNatif();
-  if (!pont || !code) return false;
-  const r = await apiFetch("/api/app/jeton", {
+  if (!pont || !code || dejaEnvoye(code)) return null;
+  const r = await fetch(`${pont.serveur.replace(/\/$/, "")}/api/app/jeton`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ code }),
+    credentials: "omit",
   }).catch(() => null);
   if (!r?.ok) return false;
   const { token } = (await r.json()) as { token?: string };
   if (!token) return false;
   await pont.ecrireJeton(token);
-  return true;
+  return (await pont.lireJeton()) === token;
 }
 
 export async function deconnexion(): Promise<void> {
