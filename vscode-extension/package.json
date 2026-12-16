@@ -1,8 +1,8 @@
 {
   "name": "kyacode",
   "displayName": "KyaCode",
-  "description": "Le parcours KyaCode dans VS Code : exercices de pseudocode et de Python, corrigés automatiquement, avec Kya. Pour les profs : les élèves en direct.",
-  "version": "0.6.0",
+  "description": "Le parcours KyaCode dans VS Code : exercices de pseudocode et de Python, corrigés automatiquement, avec Kya. Pour les profs : les élèves en direct, les exercices à donner et les devoirs.",
+  "version": "0.7.0",
   "publisher": "kyacode",
   "license": "UNLICENSED",
   "private": true,
@@ -37,8 +37,19 @@
           "when": "kyacode.teacher"
         },
         {
+          "id": "kyacode.donner",
+          "name": "Exercices à donner",
+          "when": "kyacode.teacher"
+        },
+        {
+          "id": "kyacode.devoirs",
+          "name": "Devoirs donnés",
+          "when": "kyacode.teacher"
+        },
+        {
           "id": "kyacode.exercices",
-          "name": "Parcours"
+          "name": "Parcours",
+          "when": "!kyacode.teacher"
         }
       ]
     },
@@ -124,6 +135,24 @@
         "command": "kyacode.sendNote",
         "title": "Envoyer à l'élève",
         "category": "KyaCode"
+      },
+      {
+        "command": "kyacode.giveExercise",
+        "title": "Donner un exercice à mes élèves",
+        "category": "KyaCode",
+        "icon": "$(send)"
+      },
+      {
+        "command": "kyacode.writeExercise",
+        "title": "Écrire un exercice sur le site",
+        "category": "KyaCode",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "kyacode.refreshExercises",
+        "title": "Actualiser les exercices et les devoirs",
+        "category": "KyaCode",
+        "icon": "$(refresh)"
       }
     ],
     "menus": {
@@ -163,6 +192,29 @@
           "command": "kyacode.refreshStudents",
           "when": "view == kyacode.eleves",
           "group": "navigation"
+        },
+        {
+          "command": "kyacode.sync",
+          "when": "view == kyacode.eleves"
+        },
+        {
+          "command": "kyacode.signOut",
+          "when": "view == kyacode.eleves"
+        },
+        {
+          "command": "kyacode.giveExercise",
+          "when": "view == kyacode.donner || view == kyacode.devoirs",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kyacode.writeExercise",
+          "when": "view == kyacode.donner",
+          "group": "navigation@2"
+        },
+        {
+          "command": "kyacode.refreshExercises",
+          "when": "view == kyacode.donner || view == kyacode.devoirs",
+          "group": "navigation@3"
         }
       ],
       "commandPalette": [
@@ -189,6 +241,18 @@
         {
           "command": "kyacode.sendNote",
           "when": "false"
+        },
+        {
+          "command": "kyacode.giveExercise",
+          "when": "kyacode.teacher"
+        },
+        {
+          "command": "kyacode.writeExercise",
+          "when": "kyacode.teacher"
+        },
+        {
+          "command": "kyacode.refreshExercises",
+          "when": "kyacode.teacher"
         }
       ],
       "comments/commentThread/context": [
@@ -196,6 +260,17 @@
           "command": "kyacode.sendNote",
           "when": "commentController == kyacode.mots",
           "group": "inline"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "kyacode.giveExercise",
+          "when": "view == kyacode.donner && viewItem == exerciceADonner",
+          "group": "inline"
+        },
+        {
+          "command": "kyacode.giveExercise",
+          "when": "view == kyacode.donner && viewItem == exerciceADonner"
         }
       ]
     },

@@ -7,10 +7,12 @@ import {
   treeOf, verdictFor, type FoundExercise, type LocalProgress,
 } from "./core";
 import { TeacherSpace } from "./teacher";
+import { TeacherExercises } from "./teacherExercises";
 import type { FromPanel, Person, ToPanel } from "./protocol";
 
 const STATE_KEY = "kyacode.progress";
 const TOKEN_KEY = "kyacode.token";
+const TEACHER_KEY = "kyacode.teacher";
 
 let ctx: vscode.ExtensionContext;
 let local: LocalProgress;
@@ -26,6 +28,7 @@ let panelExercise: string | undefined;
 let signedIn = false;
 let me: Person | null = null;
 let teacher: TeacherSpace | undefined;
+let exercises: TeacherExercises | undefined;
 
 // ---------- progression locale ----------
 
@@ -541,6 +544,16 @@ async function setSignedIn(value: boolean) {
   postExercise();
 }
 
+/**
+ * Compte prof ou admin : le parcours de l'élève laisse la place à ses élèves, aux exercices à donner et aux devoirs.
+ * Gardé sur l'ordinateur pour que VS Code s'ouvre directement sur le bon espace ; le serveur revérifie le rôle partout.
+ */
+async function setTeacher(on: boolean) {
+  void ctx.globalState.update(TEACHER_KEY, on);
+  await vscode.commands.executeCommand("setContext", "kyacode.teacher", on);
+  await Promise.all([teacher?.setActive(on), exercises?.setActive(on)]);
+}
+
 async function signIn() {
   const back = `${vscode.env.uriScheme}://kyacode.kyacode/auth`;
   await vscode.env.openExternal(vscode.Uri.parse(`${serverUrl()}/app-connexion?retour=${encodeURIComponent(back)}`));
@@ -565,7 +578,7 @@ async function signOut() {
   await setSignedIn(false);
   me = null;
   photos.clear();
-  await teacher?.setActive(false);
+  await setTeacher(false);
   void vscode.window.showInformationMessage("Tu es déconnecté·e. Ta progression reste sur cet ordinateur.");
 }
 
@@ -596,8 +609,8 @@ async function sync(announce = false) {
     }
     if (!res.ok) throw new Error(String(res.status));
     const account = (await res.json()) as { id?: string; progress?: unknown; preferences?: Record<string, unknown> | null; name?: string | null; role?: string };
-    // La vue « Mes élèves en direct » : le rôle vient du serveur, qui le revérifie à chaque appel.
-    void teacher?.setActive(account.role === "teacher" || account.role === "admin");
+    // Espace prof ou parcours de l'élève : le rôle vient du serveur, qui le revérifie à chaque appel.
+    void setTeacher(account.role === "teacher" || account.role === "admin");
     const p = account.preferences ?? {};
     const name = (typeof p.name === "string" && p.name) || account.name || "Toi";
     const before = me;
@@ -648,8 +661,10 @@ export async function activate(context: vscode.ExtensionContext) {
   const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, "**/*.{algo,py}"));
   for (const doc of vscode.workspace.textDocuments) if (exerciseOf(doc)) snapshots.set(doc.uri.toString(), doc.getText());
   teacher = new TeacherSpace(api, photoOf, () => me);
+  exercises = new TeacherExercises(api, serverUrl);
   context.subscriptions.push(
     teacher,
+    exercises,
     { dispose: () => clearInterval(heartbeat) },
     vscode.window.onDidChangeWindowState((w) => w.focused && beat()),
     vscode.window.onDidChangeVisibleTextEditors(() => notes.size && decorateNotes()),
@@ -708,9 +723,10 @@ export async function activate(context: vscode.ExtensionContext) {
 
   updateContext();
   await setSignedIn(!!(await context.secrets.get(TOKEN_KEY)));
+  if (signedIn && context.globalState.get(TEACHER_KEY)) void setTeacher(true);
   void sync();
   // Lu par les tests d'intégration (test/suite.ts) : la progression locale, en lecture seule.
-  const test = context.extensionMode === vscode.ExtensionMode.Test ? { teacher, finishSignIn, signOut } : {};
+  const test = context.extensionMode === vscode.ExtensionMode.Test ? { teacher, exercises, finishSignIn, signOut } : {};
   return { progress: (): LocalProgress => local, ...test };
 }
 

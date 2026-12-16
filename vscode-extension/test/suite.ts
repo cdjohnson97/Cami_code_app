@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import * as vscode from "vscode";
 import { describe, type TeacherSpace } from "../src/teacher";
+import { dueError, type TeacherExercises } from "../src/teacherExercises";
 import { emptyLocal, findExercise, treeOf, type LocalProgress } from "../src/core";
 
 const log = (line: string) => {
@@ -143,6 +144,8 @@ export async function run() {
     let role = "teacher";
     const notes: { id: string; line: number; text: string; createdAt: number; readAt: number | null }[] = [];
     const posted: unknown[] = [];
+    const given: { classId: string; exerciseIds: string[]; title: string; dueDate: string | null }[] = [];
+    const own = { id: "custom:abc", title: "Table de sept", instr: "Affiche la table", lang: "python", starter: "# ici", solution: "print(7)", tests: [{ call: "", expected: "7", hidden: false }] };
     const anonymous: string[] = [];
     const card = { id: "e1", name: "Merveille", state: "stuck", seenAt: t0, via: "web", exerciseId: first.exercise.id, exerciseTitle: first.exercise.title, chapterTitle: "", since: t0 - 720_000, fails: 6, done: false };
     const server = createServer(async (req, res) => {
@@ -165,13 +168,17 @@ export async function run() {
         }
         return json({ now: t0, card, exercise: { ...first.exercise, chapter: "", lang: "pseudo" }, code, notes });
       }
+      if (path === "/api/exercices-profs") return json({ classes: [{ id: "c1", name: "3e A" }], exercises: [own] });
+      if (path === "/api/devoirs" && req.method === "POST") { given.push(JSON.parse(body)); return json({ ok: true }); }
+      if (path === "/api/devoirs") return json({ devoirs: given.map((g, i) => ({ id: `d${i}`, classId: g.classId, title: g.title, exercises: g.exerciseIds.map((id) => ({ id, title: g.title })), dueDate: g.dueDate, startAt: null, endAt: null })) });
+      if (path === "/api/devoirs/d0/suivi") return json({ students: [{ id: "e1", name: "Merveille", passed: 1, total: 1, cells: [{ status: "passed", late: false }] }] });
       json({}, 404);
     });
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     const config = vscode.workspace.getConfiguration("kyacode");
     try {
       await config.update("serveur", `http://127.0.0.1:${(server.address() as AddressInfo).port}`, vscode.ConfigurationTarget.Global);
-      const { teacher, finishSignIn, signOut } = api as unknown as { teacher: TeacherSpace; finishSignIn: (c: string) => Promise<void>; signOut: () => Promise<void> };
+      const { teacher, exercises, finishSignIn, signOut } = api as unknown as { teacher: TeacherSpace; exercises: TeacherExercises; finishSignIn: (c: string) => Promise<void>; signOut: () => Promise<void> };
       await finishSignIn("code");
       await wait(1000);
       const [cls, other] = teacher.children();
@@ -194,6 +201,26 @@ export async function run() {
       const thread = { uri: doc.uri, range: new vscode.Range(1, 0, 1, 0), comments: [], dispose() {} } as unknown as vscode.CommentThread;
       await teacher.send({ thread, text: " Bien vu ! " });
       assert.deepEqual(posted, [{ exerciseId: first.exercise.id, line: 2, text: "Bien vu !" }]);
+      assert.deepEqual(anonymous, []);
+
+      // Exercices à donner : les siens en premier, puis tout le cours, sans verrou.
+      const roots = exercises.children();
+      assert.deepEqual(exercises.children(roots[0]), [{ kind: "exercise", id: own.id, title: own.title }]);
+      const lastPhase = exercises.children(roots.at(-1)!);
+      assert.ok(exercises.children(lastPhase.at(-1)!).every((n) => n.kind === "exercise"));
+      await vscode.commands.executeCommand("kyacode.previewExercise", own.id);
+      const preview = await vscode.workspace.openTextDocument(vscode.Uri.from({ scheme: "kyacode-enonce", path: "/x.md", query: own.id }));
+      assert.match(preview.getText(), /Affiche la table[\s\S]*print\(7\)/);
+      await exercises.send(own.id, [{ id: "c1", label: "3e A" }], "2027-01-08");
+      assert.deepEqual(given, [{ classId: "c1", exerciseIds: [own.id], title: own.title, dueDate: "2027-01-08" }]);
+      const [devClass] = await exercises.devoirChildren();
+      const [devoir] = await exercises.devoirChildren(devClass);
+      const [who] = await exercises.devoirChildren(devoir);
+      assert.equal((who as { student: { name: string } }).student.name, "Merveille");
+      assert.match(dueError("demain")!, /2026-12-24/);
+      assert.ok(dueError("2027-02-30"));
+      assert.match(dueError("2020-01-01")!, /passée/);
+      assert.equal(dueError("2030-01-01"), null);
       assert.deepEqual(anonymous, []);
 
       await signOut();
