@@ -232,6 +232,7 @@ export function GuidePage() {
                   <b>Tu es enseignant·e ?</b> Avec ton compte, VS Code affiche <b>« Mes élèves en direct »</b> : clique sur un
                   élève pour voir son code, puis sur le <b>+</b> à gauche d’une ligne pour lui laisser un mot. À la place du
                   parcours, tu as aussi <b>« Exercices à donner »</b> (les tiens et ceux du cours) et <b>« Devoirs donnés »</b>.
+                  Le bouton ▶ te laisse essayer un exercice sans rien envoyer.
                 </li>
                 <li>Quand tu travailles dans VS Code, le site affiche <b>« En ce moment dans VS Code »</b> sur ton accueil.</li>
               </ul>
