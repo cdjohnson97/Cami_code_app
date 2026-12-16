@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ObjectId } from "mongodb";
 import { parseAvatar } from "@/lib/avatar";
 import { participationNote, participationStats } from "@/lib/participation";
-import { studentNotifs, typingLabel, type StudentNewsInput } from "@/lib/classNews";
+import { pickThreads, receipts, studentNotifs, typingLabel, type StudentNewsInput } from "@/lib/classNews";
 import { teacherNotifications, type Dashboard } from "@/lib/teacherDashboard";
 
 vi.mock("@/auth", () => ({ auth: async () => null }));
@@ -69,6 +69,29 @@ describe("cloche de l'élève", () => {
     expect(typingLabel(["Junior"])).toBe("Junior est en train d’écrire…");
     expect(typingLabel(["Junior", "Grâce"])).toContain("Junior et Grâce sont");
     expect(typingLabel(["Junior", "Grâce", "Destin"])).toContain("et 1 autre sont");
+  });
+});
+
+describe("« Vu » dans les messages privés", () => {
+  const m = (id: string, authorId: string, createdAt: number) => ({ id, authorId, createdAt });
+  const msgs = [m("1", "moi", 10), m("2", "lui", 20), m("3", "moi", 30), m("4", "moi", 40)];
+  it("sous mon dernier message lu, et « Envoyé » sous le dernier pas encore lu", () => {
+    expect(receipts(msgs, "moi", 0)).toEqual({ seen: undefined, sent: "4" });
+    expect(receipts(msgs, "moi", 35)).toEqual({ seen: "3", sent: "4" });
+    expect(receipts(msgs, "moi", 40)).toEqual({ seen: "4", sent: undefined });
+    expect(receipts([msgs[1]], "moi", 99)).toEqual({ seen: undefined, sent: undefined });
+  });
+});
+
+describe("liste des messages privés", () => {
+  const list = Array.from({ length: 1000 }, (_, i) => ({ name: i === 999 ? "Bénie" : `Élève ${i}`, last: i < 30 ? {} : null }));
+  it("1000 élèves : 20 conversations au plus, les autres par la recherche, sans accents", () => {
+    expect(pickThreads(list, "", 20)).toMatchObject({ shown: list.slice(0, 20), hidden: 10 });
+    expect(pickThreads(list, " benie ", 20).shown.map((s) => s.name)).toEqual(["Bénie"]);
+    expect(pickThreads(list, "eleve", 20)).toMatchObject({ hidden: 979 });
+  });
+  it("petite classe : tout le monde, même sans message", () => {
+    expect(pickThreads(list.slice(30, 40), "", 20).shown).toHaveLength(10);
   });
 });
 

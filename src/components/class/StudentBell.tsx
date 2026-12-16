@@ -28,7 +28,7 @@ export function StudentBell({ always = false, className }: { always?: boolean; c
     <NotifBell
       className={className}
       storageKey="cami_student_notifs_seen"
-      empty="Rien de nouveau dans ta classe pour l’instant."
+      empty="Rien de nouveau depuis la dernière fois."
       now={news.now ?? 0}
       items={(news.notifs ?? []).map((n) => ({
         key: n.key,

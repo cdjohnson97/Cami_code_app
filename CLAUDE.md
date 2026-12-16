@@ -1448,11 +1448,18 @@ Quatre causes empêchaient la connexion d'aboutir dans le logiciel PC ; à ne pa
   Les anciens liens `?onglet=` sont redirigés. Pour ajouter une rubrique : `STUDENT_NAV` + une page.
 - **Cloche** : `NotifBell` (commune), `TeacherBell`, `StudentBell` (espace classe, barre du haut du parcours, accueil). Liste de l'élève :
   `studentNotifs` (`lib/classNews.ts`, testé), servie par `/api/eleve/nouveautes`.
+- La cloche ne liste que ce qui n'a pas encore été vu sur l'appareil (demande de l'utilisateur). Messages privés du prof : au-delà de
+  `SMALL_CLASS` (12) élèves, seulement les conversations, 20 à la fois, et une recherche (`pickThreads`, testé).
+- **Petite icône de la barre d'état** (silhouette blanche de Kya) : `public/icons/badge-96.png` (`badge` du service worker) et `ic_stat_kya`
+  (Android), dessinées par `scripts/android-icones.mjs`.
 - **Photos** : `avatars` (256 px, JPEG fait dans le navigateur, 80 Ko au plus), `PUT/DELETE /api/me/photo`, `GET /api/avatars/[id]`
   (soi, sa classe, admin). Sans photo, le serveur renvoie une image transparente : `Avatar` garde l'initiale dessous. Donne `id` à `Avatar`.
 - **Messages privés** prof ↔ élève : même route que la discussion avec `?eleve=<id>` (`class_messages.studentId`). **Toute lecture de la
   discussion de classe doit filtrer `studentId: null`.** Un admin qui n'est pas le ou la prof n'y a pas accès. « En train d'écrire » : `{ typing: true }`,
   collection `typing`, effacé après 7 s.
+- **« Vu »** (messages privés seulement) : `receipts` (`lib/classNews.ts`, testé) compare mes messages à `peer.seenAt`, la dernière lecture de
+  l'autre (`users.seen[room.key]`). **Discussion de classe côté prof** : petite fenêtre (`compact` de `ClassChat`, 760 px de large au plus),
+  demandée par l'utilisateur ; les messages privés et l'élève gardent la grande.
 - **Commentaire sur tout l'exercice** = `live_notes` ligne 0, renvoyé à part (`general`) : l'extension 0.5.0 planterait sur une ligne 0.
 - **« Qui l'a fait ? »** (`ExerciseSuivi`, `/api/exercices-profs/[id]/suivi`) : note de participation dans `lib/participation.ts` (20 réussi, 15 en
   retard, 10 essayé, 0 rien). Les devoirs, eux, restent sans note (décision plus ancienne de l'utilisateur).

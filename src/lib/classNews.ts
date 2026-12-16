@@ -34,6 +34,30 @@ export function typingLabel(names: string[]): string {
   return `${names[0]}, ${names[1]} et ${more} autre${more > 1 ? "s" : ""} sont en train d’écrire…`;
 }
 
+/**
+ * Messages privés : sous lequel de MES messages écrire « Vu » (le dernier que l'autre a lu) et « Envoyé » (le dernier,
+ * s'il n'est pas encore lu). `seenAt` : dernière fois que l'autre avait la conversation sous les yeux.
+ */
+export function receipts(msgs: { id: string; authorId: string; createdAt: number }[], me: string, seenAt: number): { seen?: string; sent?: string } {
+  const mine = msgs.filter((m) => m.authorId === me);
+  const seen = mine.findLast((m) => m.createdAt <= seenAt)?.id;
+  const last = mine.at(-1)?.id;
+  return { seen, sent: last === seen ? undefined : last };
+}
+
+// ---------- la liste des messages privés du ou de la prof ----------
+
+const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/** Jusqu'à ce nombre d'élèves, la liste les montre tous ; au-delà, seulement les conversations, et une recherche. */
+export const SMALL_CLASS = 12;
+
+/** Ce qui s'affiche : les élèves trouvés, sinon les conversations (dans l'ordre reçu). `hidden` : combien restent cachés. */
+export function pickThreads<T extends { name: string; last: unknown }>(list: T[], query: string, limit: number): { shown: T[]; hidden: number } {
+  const q = fold(query.trim());
+  const all = q ? list.filter((s) => fold(s.name).includes(q)) : list.length <= SMALL_CLASS ? list : list.filter((s) => s.last);
+  return { shown: all.slice(0, limit), hidden: Math.max(0, all.length - limit) };
+}
+
 // ---------- la cloche de l'élève ----------
 
 export type StudentNotifKind = "retard" | "bientot" | "commentaire" | "prive" | "devoir" | "examen" | "badge" | "annonce" | "chat" | "defi";

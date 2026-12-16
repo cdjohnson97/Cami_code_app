@@ -1,7 +1,7 @@
 // Icônes et écran de démarrage de l'appli Android, à partir des icônes du site (public/icons) : la tête de Kya.
 // À relancer si l'icône change : node scripts/android-icones.mjs
 import sharp from "sharp";
-import { readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const res = "android/app/src/main/res";
@@ -28,4 +28,19 @@ for (const d of readdirSync(res).filter((n) => n.startsWith("drawable"))) {
   const image = await sharp({ create: { width: meta.width, height: meta.height, channels: 4, background: "#F4F7FB" } }).composite([{ input: kya, gravity: "center" }]).png().toBuffer();
   writeFileSync(fichier, image);
 }
+// Petite icône de la barre d'état (notifications) : Android n'en garde que la transparence, donc une silhouette blanche,
+// visière en creux. La même sert au site (`badge` dans src/app/sw.js/route.ts).
+const silhouette = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 50 312 312">
+  <mask id="m"><rect x="100" y="50" width="312" height="312" fill="#fff"/><rect x="166" y="172" width="180" height="122" rx="48" fill="#000"/></mask>
+  <g fill="#fff">
+    <rect x="246" y="96" width="20" height="50"/><circle cx="256" cy="84" r="25"/>
+    <rect x="106" y="194" width="34" height="82" rx="14"/><rect x="372" y="194" width="34" height="82" rx="14"/>
+    <rect x="132" y="136" width="248" height="196" rx="66" mask="url(#m)"/>
+    <circle cx="216" cy="232" r="25"/><circle cx="296" cy="232" r="25"/>
+  </g></svg>`);
+for (const [d, t] of Object.entries({ mdpi: 24, hdpi: 36, xhdpi: 48, xxhdpi: 72, xxxhdpi: 96 })) {
+  mkdirSync(join(res, `drawable-${d}`), { recursive: true });
+  await sharp(silhouette, { density: 300 }).resize(t, t).png().toFile(join(res, `drawable-${d}`, "ic_stat_kya.png"));
+}
+await sharp(silhouette, { density: 300 }).resize(96, 96).png().toFile("public/icons/badge-96.png");
 console.log("Icônes et écran de démarrage Android à jour.");
