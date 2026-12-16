@@ -57,7 +57,6 @@ export function SettingsPage() {
   const [myClass, setMyClass] = useState<MyClass>(null);
   const [teacherClasses, setTeacherClasses] = useState<{ id: string; code: string; name: string }[]>([]);
   const [joinCode, setJoinCode] = useState("");
-  const [creating, setCreating] = useState(false);
   const [joining, setJoining] = useState(false);
   const [classMsg, setClassMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -106,28 +105,6 @@ export function SettingsPage() {
       cancelled = true;
     };
   }, [role]);
-
-  async function handleCreateClass(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const name = (formData.get("name") as string).trim();
-    if (!name) return;
-    setCreating(true);
-    setClassMsg(null);
-    const r = await apiFetch("/api/classes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "create", name }),
-    });
-    const data = await r.json();
-    setCreating(false);
-    if (r.ok) {
-      setTeacherClasses((prev) => [...prev, data.class]);
-      setClassMsg({ kind: "ok", text: `Classe créée. Code d'invitation : ${data.class.code} — partage-le avec tes élèves.` });
-    } else {
-      setClassMsg({ kind: "error", text: data.error ?? "Impossible de créer la classe." });
-    }
-  }
 
   async function handleJoinClass() {
     if (!joinCode.trim()) return;
@@ -344,36 +321,21 @@ export function SettingsPage() {
           title={isTeacher ? "Mes classes" : "Ma classe"}
           hint={
             isTeacher
-              ? `Créez une classe et donnez son code d'invitation à vos élèves.${role === "admin" ? " (administrateur·trice)" : ""}`
+              ? role === "admin"
+                ? "Toutes les classes. Pour en créer une, ouvre l'espace admin, onglet Classes."
+                : "Donne le code d'invitation à tes élèves. C'est l'administrateur qui crée les classes."
               : "Rejoins la classe de ton enseignant·e pour apparaître dans son tableau de bord."
           }
         >
           {isTeacher ? (
             <>
               <div className={`${CARD} mb-4`} style={CARD_STYLE}>
-                <form onSubmit={handleCreateClass} className="flex flex-wrap gap-2.5">
-                  <input
-                    name="name"
-                    aria-label="Nom de la classe"
-                    placeholder="Nom de la classe"
-                    className={`${FIELD} min-w-0 flex-1 basis-[180px] sm:max-w-[260px]`}
-                    style={FIELD_STYLE}
-                  />
-                  <button className="btn-primary btn-sm" disabled={creating}>
-                    {creating ? "Création…" : "Créer la classe"}
-                  </button>
-                </form>
-                {classMsg && (
-                  <p className="mb-0 mt-3 text-[13px]" style={{ color: classMsg.kind === "ok" ? "var(--success)" : "var(--error)" }}>
-                    {classMsg.text}
-                  </p>
-                )}
                 {teacherClasses.length === 0 ? (
-                  <p className="mb-0 mt-4 text-[13.5px]" style={{ color: "var(--ink-faint)" }}>
+                  <p className="m-0 text-[13.5px]" style={{ color: "var(--ink-faint)" }}>
                     Aucune classe pour l&apos;instant.
                   </p>
                 ) : (
-                  <ul className="m-0 mt-4 list-none divide-y p-0" style={{ borderColor: "var(--line)" }}>
+                  <ul className="m-0 list-none divide-y p-0" style={{ borderColor: "var(--line)" }}>
                     {teacherClasses.map((c) => (
                       <li key={c.id} className="flex items-center gap-3 py-2.5" style={{ borderColor: "var(--line)" }}>
                         <span className="min-w-0 flex-1 truncate font-semibold">{c.name}</span>

@@ -87,6 +87,14 @@ describe("notifications de l'accueil enseignant", () => {
     expect(n.find((x) => x.kind === "finished")!.text).toBe("Bénie a terminé le devoir « Les variables ».");
     expect(n.find((x) => x.kind === "chat")!.text).toContain("2 nouveaux messages");
   });
+  it("garde la même clé d'une lecture à l'autre, sauf pour un nouveau message", () => {
+    const keys = (x: Dashboard) => teacherNotifications(x, null).map((n) => n.key);
+    const later: Dashboard = { ...d, now: now + 60_000, students: d.students.map((s) => ({ ...s, card: { ...s.card, seenAt: now + 60_000, fails: 12 } })) };
+    expect(keys(later).sort()).toEqual(keys(d).sort());
+    expect(new Set(keys(d)).size).toBe(3);
+    const chat = { ...d, chat: d.chat!.map((c) => ({ ...c, last: c.last && { ...c.last, at: c.last.at + 1 } })) };
+    expect(keys(chat).filter((x) => !keys(d).includes(x))).toHaveLength(1);
+  });
   it("suit le filtre de classe", () => {
     expect(teacherNotifications(d, "B").map((x) => x.kind)).toEqual(["finished"]);
     expect(teacherNotifications(d, "A").map((x) => x.kind).sort()).toEqual(["chat", "stuck"]);

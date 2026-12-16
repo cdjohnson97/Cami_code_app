@@ -1,8 +1,8 @@
 {
   "name": "kyacode",
   "displayName": "KyaCode",
-  "description": "Le parcours KyaCode dans VS Code : exercices de pseudocode et de Python, corrigés automatiquement, avec Kya.",
-  "version": "0.4.1",
+  "description": "Le parcours KyaCode dans VS Code : exercices de pseudocode et de Python, corrigés automatiquement, avec Kya. Pour les profs : les élèves en direct.",
+  "version": "0.5.0",
   "publisher": "kyacode",
   "license": "UNLICENSED",
   "private": true,
@@ -31,6 +31,11 @@
     },
     "views": {
       "kyacode": [
+        {
+          "id": "kyacode.eleves",
+          "name": "Mes élèves en direct",
+          "when": "kyacode.teacher"
+        },
         {
           "id": "kyacode.exercices",
           "name": "Parcours"
@@ -108,6 +113,17 @@
         "command": "kyacode.openExercise",
         "title": "Ouvrir l'exercice",
         "category": "KyaCode"
+      },
+      {
+        "command": "kyacode.refreshStudents",
+        "title": "Actualiser la liste des élèves",
+        "category": "KyaCode",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "kyacode.sendNote",
+        "title": "Envoyer à l'élève",
+        "category": "KyaCode"
       }
     ],
     "menus": {
@@ -142,6 +158,11 @@
         {
           "command": "kyacode.signOut",
           "when": "view == kyacode.exercices && kyacode.signedIn"
+        },
+        {
+          "command": "kyacode.refreshStudents",
+          "when": "view == kyacode.eleves",
+          "group": "navigation"
         }
       ],
       "commandPalette": [
@@ -160,6 +181,21 @@
         {
           "command": "kyacode.openExercise",
           "when": "false"
+        },
+        {
+          "command": "kyacode.refreshStudents",
+          "when": "kyacode.teacher"
+        },
+        {
+          "command": "kyacode.sendNote",
+          "when": "false"
+        }
+      ],
+      "comments/commentThread/context": [
+        {
+          "command": "kyacode.sendNote",
+          "when": "commentController == kyacode.mots",
+          "group": "inline"
         }
       ]
     },

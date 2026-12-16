@@ -1,5 +1,5 @@
 import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
+import { currentUserId } from "@/lib/app/requestUser";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { classForTeacher } from "@/lib/cloud/live";
@@ -20,7 +20,7 @@ const MESSAGES = { 400: "ID invalide", 401: "Non connecté", 403: "Accès refus�
 
 async function access(context: { params: Promise<{ id: string; studentId: string }> }) {
   if (!cloudEnabled) return error(404, "Comptes désactivés");
-  const me = (await auth())?.user?.id;
+  const me = (await currentUserId()) ?? undefined;
   const { id, studentId } = await context.params;
   const cls = await classForTeacher(me, id);
   if (typeof cls === "number") return error(cls, MESSAGES[cls]);

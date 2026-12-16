@@ -91,7 +91,8 @@ export async function DELETE(
 }
 
 // PATCH /api/classes/[id] — réglages d'une classe : nom, expiration du code, nombre max d'élèves,
-// nouveau code d'invitation. Admin, ou l'enseignant·e propriétaire (rôle relu en base).
+// nouveau code d'invitation : admin, ou l'enseignant·e propriétaire (rôle relu en base). `teacherId` (confier la
+// classe à un·e autre prof) : admin uniquement.
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
@@ -129,6 +130,16 @@ export async function PATCH(
     const name = typeof b.name === "string" ? b.name.trim() : "";
     if (!name || name.length > 60) return error(400, "Nom de classe invalide (1-60 caractères)");
     set.name = name;
+  }
+
+  if (b.teacherId !== undefined) {
+    if (role !== "admin") return error(403, "Seul un administrateur peut changer le ou la prof d'une classe");
+    const asked = typeof b.teacherId === "string" && ObjectId.isValid(b.teacherId) ? new ObjectId(b.teacherId) : null;
+    const teacher = asked && (await users.findOne({ _id: asked }, { projection: { role: 1 } }));
+    if (!asked || teacher?.role !== "teacher") return error(400, "Choisis un compte enseignant");
+    set.teacherId = asked;
+    // La nouvelle personne remplace l'ancienne dans les membres ; les autres ne bougent pas.
+    set.members = [{ userId: asked, role: "teacher" }, ...(cls.members ?? []).filter((m) => !m.userId.equals(asked) && !m.userId.equals(cls.teacherId))];
   }
 
   if (b.codeExpiresAt === null || b.codeExpiresAt === "") {

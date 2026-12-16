@@ -38,14 +38,25 @@ export async function GET() {
   const userId = await currentUser();
   if (!userId) return error(401, "Non connecté");
 
-  const { users, classes } = collections();
+  const { users, classes, preferences } = collections();
   const me = await users.findOne({ _id: userId }, { projection: { role: 1, classId: 1 } });
   const role = me?.role ?? "student";
 
   if (role === "admin") {
     const docs = await classes.find().sort({ createdAt: -1 }).toArray();
+    // Le ou la prof de chaque classe (null : pas encore confiée, l'admin la garde en attendant).
+    const owners = docs.map((d) => d.teacherId);
+    const [profs, names] = await Promise.all([
+      users.find({ _id: { $in: owners }, role: "teacher" }, { projection: { name: 1, email: 1 } }).toArray(),
+      preferences.find({ _id: { $in: owners } }, { projection: { name: 1 } }).toArray(),
+    ]);
+    const teacherOf = (id: ObjectId) => {
+      const t = profs.find((u) => u._id.equals(id));
+      return t ? { id: id.toHexString(), name: names.find((n) => n._id.equals(id))?.name || t.name || t.email || "Prof" } : null;
+    };
     return Response.json({
       classes: docs.map((d) => ({
+        teacher: teacherOf(d.teacherId),
         id: d._id.toHexString(),
         code: d.code,
         name: d.name,
@@ -75,7 +86,7 @@ export async function GET() {
   return Response.json({ class: cls ? { id: cls._id.toHexString(), code: cls.code, name: cls.name } : null });
 }
 
-// POST : créer une classe (admin/teacher) OU rejoindre une classe (élève via code)
+// POST : créer une classe (admin uniquement) OU rejoindre une classe (élève via code)
 //      OU ajouter/retirer un membre d'une classe (admin uniquement)
 export async function POST(request: Request) {
   const userId = await currentUser();
@@ -132,6 +143,11 @@ export async function POST(request: Request) {
       return error(400, "ID de classe ou d'utilisateur invalide");
     }
 
+    const cls = await classes.findOne({ _id: new ObjectId(classId) }, { projection: { teacherId: 1 } });
+    if (cls?.teacherId.toHexString() === userIdToRemove) {
+      return error(400, "C'est le ou la prof de cette classe. Confie d'abord la classe à quelqu'un d'autre.");
+    }
+
     await classes.updateOne(
       { _id: new ObjectId(classId) },
       { $pull: { members: { userId: new ObjectId(userIdToRemove) } } }
@@ -168,10 +184,19 @@ export async function POST(request: Request) {
     return Response.json({ ok: true });
   }
 
-  // ---------- Enseignant : créer une classe ----------
-  if ((role === "teacher" || role === "admin") && body.action === "create") {
+  // ---------- Admin uniquement : créer une classe et la confier à un·e prof ----------
+  if (body.action === "create") {
+    if (role !== "admin") return error(403, "Seul un administrateur peut créer une classe.");
     const name = typeof body.name === "string" ? body.name.trim() : "";
     if (!name || name.length > 60) return error(400, "Nom de classe invalide (1-60 caractères)");
+
+    let teacherId = userId; // pas encore de prof : l'admin la garde en attendant
+    if (body.teacherId) {
+      const asked = typeof body.teacherId === "string" && ObjectId.isValid(body.teacherId) ? new ObjectId(body.teacherId) : null;
+      const teacher = asked && (await users.findOne({ _id: asked }, { projection: { role: 1 } }));
+      if (!asked || teacher?.role !== "teacher") return error(400, "Choisis un compte enseignant");
+      teacherId = asked;
+    }
 
     let codeExpiresAt: Date | undefined;
     if (body.codeExpiresAt !== undefined && body.codeExpiresAt !== null) {
@@ -199,8 +224,8 @@ export async function POST(request: Request) {
       _id: new ObjectId(),
       code,
       name,
-      teacherId: userId,
-      members: [{ userId, role: "teacher" }],
+      teacherId,
+      members: [{ userId: teacherId, role: "teacher" }],
       createdAt: new Date(),
       ...(codeExpiresAt ? { codeExpiresAt } : {}),
       ...(maxStudents ? { maxStudents } : {}),

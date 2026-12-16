@@ -3,21 +3,27 @@
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button, Card, EmptyState, Loading, Message, PageHeader, Shell, ease } from "@/components/staff/kit";
+import { GiveExercise, type GivenClass } from "@/components/staff/GiveExercise";
 import { CustomExerciseEditor, type SavedCustom } from "@/components/staff/CustomExerciseEditor";
 import { alertError, confirmAction, toast } from "@/lib/swal";
 
 // « Mes exercices » (2026-12-14) : les exercices écrits par l'enseignant·e (énoncé, code de départ, tests),
-// corrigés par le moteur du cours. On les ajoute ensuite à un devoir comme ceux du parcours.
+// corrigés par le moteur du cours. Un exercice n'arrive chez les élèves qu'une fois donné à une classe (« Donner à
+// mes élèves » crée un devoir) ; on peut aussi l'ajouter à un devoir de plusieurs exercices depuis la classe.
+type Mine = SavedCustom & { givenTo?: string[] };
 
 export default function ExercicesProfPage() {
-  const [list, setList] = useState<SavedCustom[] | null>(null);
+  const [list, setList] = useState<Mine[] | null>(null);
+  const [classes, setClasses] = useState<GivenClass[]>([]);
+  const [giving, setGiving] = useState<string | null>(null); // l'exercice dont le formulaire « Donner » est ouvert
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<SavedCustom | "new" | null>(null);
 
   const load = useCallback(async () => {
     const r = await fetch("/api/exercices-profs", { cache: "no-store" });
-    const d = (await r.json().catch(() => ({}))) as { exercises?: SavedCustom[]; error?: string };
+    const d = (await r.json().catch(() => ({}))) as { exercises?: Mine[]; classes?: GivenClass[]; error?: string };
     if (!r.ok) return setError(d.error ?? "Impossible de charger tes exercices.");
+    setClasses(d.classes ?? []);
     setList(d.exercises ?? []);
   }, []);
   useEffect(() => {
@@ -38,7 +44,7 @@ export default function ExercicesProfPage() {
       <PageHeader
         eyebrow="Espace enseignant"
         title="Mes exercices"
-        subtitle="Écris tes propres exercices : l’élève code, KyaCode le corrige avec tes tests. Ajoute-les ensuite à un devoir."
+        subtitle="Écris tes propres exercices : l’élève code, KyaCode le corrige avec tes tests. Donne-les ensuite à ta classe : c’est là que tes élèves les voient."
         mood="coding"
         actions={!editing && <Button icon="plus" onClick={() => setEditing("new")}>Nouvel exercice</Button>}
       />
@@ -51,7 +57,8 @@ export default function ExercicesProfPage() {
               <CustomExerciseEditor
                 initial={editing === "new" ? null : editing}
                 onCancel={() => setEditing(null)}
-                onSaved={() => {
+                onSaved={(id) => {
+                  if (editing === "new") setGiving(id); // à peine créé, on propose de le donner
                   setEditing(null);
                   void load();
                 }}
@@ -76,7 +83,23 @@ export default function ExercicesProfPage() {
                     {ex.tests.length} test{ex.tests.length > 1 ? "s" : ""}
                     {ex.tests.some((t) => t.hidden) ? ` dont ${ex.tests.filter((t) => t.hidden).length} caché${ex.tests.filter((t) => t.hidden).length > 1 ? "s" : ""}` : ""}
                   </p>
-                  <div className="mt-1 flex gap-2">
+                  <p className="m-0 text-[12.5px] font-semibold" style={{ color: ex.givenTo?.length ? "var(--success)" : "var(--warn)" }}>
+                    {ex.givenTo?.length ? `✓ Donné à ${ex.givenTo.map((c) => classes.find((x) => x.id === c)?.name ?? "une classe").join(", ")}` : "Pas encore donné : tes élèves ne le voient pas"}
+                  </p>
+                  {giving === ex.id && (
+                    <GiveExercise
+                      exercise={ex}
+                      classes={classes}
+                      givenTo={ex.givenTo ?? []}
+                      onClose={() => setGiving(null)}
+                      onGiven={() => {
+                        setGiving(null);
+                        void load();
+                      }}
+                    />
+                  )}
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    {giving !== ex.id && <Button size="sm" icon="calendar" onClick={() => setGiving(ex.id)}>Donner à mes élèves</Button>}
                     <Button size="sm" variant="soft" icon="edit" onClick={() => setEditing(ex)}>Modifier</Button>
                     <Button size="sm" variant="ghost" icon="trash" onClick={() => void remove(ex)}>Supprimer</Button>
                   </div>

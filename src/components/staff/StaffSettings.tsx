@@ -296,7 +296,7 @@ export function StaffSettings({ area }: { area: "admin" | "teacher" }) {
           <Card>
             <EmptyState
               title="Aucune classe à régler"
-              text={area === "admin" ? "Crée une classe dans l'onglet Classes." : "Crée ta première classe depuis « Mes classes »."}
+              text={area === "admin" ? "Crée une classe dans l'onglet Classes." : "L'administrateur ne t'a pas encore confié de classe."}
               action={
                 <Link href={area === "admin" ? "/admin/classes" : "/enseignant"} className="btn-primary btn-sm no-underline">
                   {area === "admin" ? "Aller aux classes" : "Mes classes"}

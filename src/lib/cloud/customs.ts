@@ -67,7 +67,7 @@ export async function access(rawId: string) {
   if (!isCustomId(id)) return { status: 400 as const };
   const userId = (await auth())?.user?.id;
   if (!userId || !ObjectId.isValid(userId)) return { status: 401 as const };
-  const { customExercises, users, devoirs } = collections();
+  const { customExercises, users, devoirs, classChallenges } = collections();
   const me = new ObjectId(userId);
   const [doc, user] = await Promise.all([
     customExercises.findOne({ _id: new ObjectId(customObjectId(id)) }),
@@ -77,7 +77,11 @@ export async function access(rawId: string) {
   if (doc.teacherId.equals(me) || user?.role === "admin") return { status: 200 as const, doc, id, me, owner: true };
   if (!user?.classId) return { status: 403 as const };
   const devoir = await devoirs.findOne({ classId: user.classId, exerciseIds: id }, { sort: { startAt: 1 } });
-  if (!devoir) return { status: 403 as const };
+  if (!devoir) {
+    // Pas dans un devoir : il peut être (ou avoir été) le défi de la semaine de sa classe.
+    const defi = await classChallenges.findOne({ classId: user.classId, exerciseId: id }, { projection: { _id: 1 } });
+    return defi ? { status: 200 as const, doc, id, me, owner: false } : { status: 403 as const };
+  }
   const when = devoirWhen({ dueDate: devoir.dueDate?.toISOString() ?? null, startAt: devoir.startAt?.toISOString() ?? null, endAt: devoir.endAt?.toISOString() ?? null }, Date.now());
   if (when.phase === "upcoming") return { status: 423 as const, when: when.text };
   return { status: 200 as const, doc, id, me, owner: false };
