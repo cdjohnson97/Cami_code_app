@@ -32,7 +32,7 @@ describe("la carte « Quoi de neuf » au lancement", () => {
     expect(releasesToShow(RELEASES[2].version, true, all).map((r) => r.version)).toEqual([RELEASES[0].version, RELEASES[1].version]);
   });
   it("n'annonce que les versions majeures", () => {
-    const mixed = [{ ...RELEASES[0], major: false }, { ...RELEASES[1], major: true }, { ...RELEASES[2] }];
+    const mixed = [{ ...RELEASES[0], major: false }, { ...RELEASES[1], major: true }, { ...RELEASES[2], major: false }];
     expect(releasesToShow(RELEASES[3].version, true, mixed).map((r) => r.version)).toEqual([RELEASES[1].version]);
     expect(releasesToShow(null, true, mixed)).toEqual([]);
   });

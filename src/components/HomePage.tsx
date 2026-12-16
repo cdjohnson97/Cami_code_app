@@ -5,14 +5,13 @@ import { motion, type Variants } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { cloudEnabled } from "@/lib/cloud/config";
-import { PHASE_ORDER, CURRICULUM } from "@/lib/curriculum";
 import { PART_META } from "@/lib/partMeta";
-import { chapterDone, completedCount, firstUnfinishedChapterId, isChapterUnlocked, phaseProgress, totalExerciseCount } from "@/lib/progress";
+import { ALL_PARTS, chapterDone, completedCount, firstUnfinishedChapterId, isChapterUnlocked, phaseProgress, totalExerciseCount } from "@/lib/progress";
 import { Mascot } from "./Mascot";
 import { KyaStage } from "./KyaStage";
 import { PartIllustration } from "./PartIllustration";
 import { FeaturesSection } from "./FeaturesSection";
-import type { Chapter } from "@/lib/types";
+import type { Chapter, Phase } from "@/lib/types";
 import { accord } from "@/lib/genre";
 import { isReturning } from "@/lib/resume";
 import { HomeDashboard } from "./HomeDashboard";
@@ -126,15 +125,15 @@ export function HomePage() {
         className="mt-14"
       >
         <motion.div variants={item} className="mb-1">
-          <span className="text-xs uppercase tracking-wide font-bold" style={{ color: "var(--ink-faint)" }}>Le voyage en 4 parties</span>
+          <span className="text-xs uppercase tracking-wide font-bold" style={{ color: "var(--ink-faint)" }}>Le voyage en 5 parties</span>
         </motion.div>
         <motion.p variants={item} className="text-[15px] max-w-[60ch] mt-1 mb-6" style={{ color: "var(--ink-soft)" }}>
-          Chaque partie débloque la suivante. La toute dernière n&apos;est plus une leçon de syntaxe : c&apos;est ton premier vrai contact avec l&apos;intelligence artificielle, codée de tes propres mains.
+          Les quatre premières parties se débloquent l&apos;une après l&apos;autre. La quatrième n&apos;est plus une leçon de syntaxe : c&apos;est ton premier vrai contact avec l&apos;intelligence artificielle, codée de tes propres mains. Git et SQL se suivent quand tu veux, en même temps que le reste.
         </motion.p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {PHASE_ORDER.map((pid, i) => {
-            const phase = CURRICULUM[pid];
+          {ALL_PARTS.map((phase, i) => {
+            const pid = phase.id;
             const meta = PART_META[pid];
             const prog = phaseProgress(phase, completed);
             const phaseUnlocked = phase.chapters.length > 0 && isChapterUnlocked(phase.chapters[0].id, completed);
@@ -145,7 +144,7 @@ export function HomePage() {
               <motion.button
                 key={pid}
                 variants={item}
-                onClick={() => phaseUnlocked && firstChapterId && goTo(firstUnfinishedInPhase(pid, completed) || firstChapterId)}
+                onClick={() => phaseUnlocked && firstChapterId && goTo(firstUnfinishedInPhase(phase, completed) || firstChapterId)}
                 whileHover={phaseUnlocked ? { y: -4, scale: 1.01 } : undefined}
                 whileTap={phaseUnlocked ? { scale: 0.98 } : undefined}
                 disabled={!phaseUnlocked}
@@ -189,7 +188,7 @@ export function HomePage() {
                     <span className="text-xs font-medium" style={{ color: "var(--ink-faint)" }}>🔒 Se débloque après la partie précédente</span>
                   )}
                   {phaseUnlocked && (
-                    <span className="text-xs mt-1.5 block font-mono" style={{ color: "var(--ink-faint)" }}>{prog.done}/{prog.total} exercices</span>
+                    <span className="text-xs mt-1.5 block font-mono" style={{ color: "var(--ink-faint)" }}>{prog.done}/{prog.total} {pid === "git" || pid === "sql" ? "missions" : "exercices"}</span>
                   )}
                 </div>
                 <span className="absolute -right-3 -bottom-4 text-[64px] opacity-[0.05] select-none font-bold" aria-hidden="true">{i + 1}</span>
@@ -204,8 +203,7 @@ export function HomePage() {
   );
 }
 
-function firstUnfinishedInPhase(phaseId: string, completed: Record<string, boolean>): string | null {
-  const phase = CURRICULUM[phaseId];
+function firstUnfinishedInPhase(phase: Phase, completed: Record<string, boolean>): string | null {
   const found = phase.chapters.find((c: Chapter) => !chapterDone(c, completed));
   return found ? found.id : phase.chapters[phase.chapters.length - 1]?.id || null;
 }

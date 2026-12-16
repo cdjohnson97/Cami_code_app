@@ -1481,6 +1481,37 @@ Quatre causes empêchaient la connexion d'aboutir dans le logiciel PC ; à ne pa
   notification par le service worker en production locale (CDP `deliverPushMessage`, il faut `channel: "chromium"`). **Pas** vérifié : une
   vraie base, l'envoi par Google/Mozilla/Apple, un vrai téléphone, l'extension 0.6.0 dans VS Code (mise à jour de VS Code en attente).
 
+## Parcours Git (2026-12-16, 1.22.0)
+
+`/git` et `/git/<chapitre>` (`components/git/GitPage.tsx`) : **Partie 5 du parcours de l'élève**, 6 chapitres, 23 missions. **Compte obligatoire**
+(demandé par l'utilisateur ; même mur que les chapitres après le premier, levé hors connexion), premier chapitre ouvert dès qu'on a un compte, les
+suivants l'un après l'autre. `MISSION_PARTS` / `ALL_PARTS` (`lib/progress.ts`) : utilise `ALL_PARTS` pour montrer les parties (menu, accueil, statistiques,
+détail admin). **Git compte dans la progression générale, le certificat et les tenues** (choix de l'utilisateur ; SQL aussi, 144 en tout) : `allChapters()`.
+`flatChapters()` = le cours sans Git ni SQL (carte, devoirs, correcteurs, blocages). L'extension VS Code garde son propre compte, sans Git.
+- `lib/git/sim.ts` : faux Git **pur et déterministe** (identifiants compris) : fichiers, préparation, commits, branches, fusion à trois
+  avec conflits, reset/revert, et un faux GitHub (`remote`, pull request). `run(état, ligne)` → nouvel état + texte. Git réel simplifié :
+  pas de sous-dossiers, `push --force` interdit, messages en français. `lib/git/graph.ts` place les commits dans le dessin (`GitGraph`).
+- `lib/git/course.ts` : leçons et missions. Les objectifs regardent **l'état atteint**, pas les mots tapés. Si tu touches une mission,
+  `tests/unit/git.test.ts` vérifie que le départ échoue et que `solution` réussit.
+- **Seule donnée gardée : les lignes tapées**, dans `code["git-…"]` (18 000 caractères au plus), avec `completed["git-…"]`. Tout se recalcule en
+  les rejouant, y compris sur le serveur (`verifyCompletions.ts`) : changer `sim.ts` peut donc invalider une mission en cours. Les actions à la
+  souris sont aussi des lignes (`:ecrire fichier "texte"`, `:pr ouvrir branche`). Refaire une mission réussie n'écrase rien (`practice`).
+- Badge `git-maitrise`. `completeExercise` ne note pas `passAttempts` pour Git (pas d'essais comptés).
+- Vérifié dans Chromium (API simulée, ordinateur et 390 px, clair et sombre). Pas contre une vraie base, ni avec un clavier de téléphone.
+
+## Parcours SQL (2026-12-16, 1.23.0)
+
+`/sql` et `/sql/<chapitre>` (`components/sql/SqlPage.tsx`) : **Partie 6**, 6 chapitres, 28 missions sur la base d'un marché de Brazzaville (`vendeurs`,
+`produits`, `ventes`). Mêmes règles d'accès et de comptage que Git ; ce que Git et SQL ont en commun est dans `components/parts/PartKit.tsx`.
+- `lib/sql/engine.ts` : petit moteur SQL **pur**, erreurs en français, qui garde les étapes de chaque SELECT (montrées une à une). Connaît : SELECT
+  (DISTINCT, JOIN, LEFT JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT, sous-requêtes, CASE), INSERT, UPDATE, DELETE, CREATE / DROP TABLE.
+  `tests/unit/sql.test.ts` compare ses réponses au **vrai SQLite** (`node:sqlite`) : ajoute une requête à `QUERIES` si tu ajoutes une fonction.
+  Écarts voulus : UPPER / LOWER / LIKE comprennent les accents ; une colonne hors de GROUP BY est refusée si elle a plusieurs valeurs.
+- `lib/sql/course.ts` : `judgeSql` compare le **résultat**, pas le texte ; toute bonne requête passe. Chaque SELECT est rejugé sur une autre base
+  (`VARIANT_SQL`), pour refuser une réponse recopiée. Une mission triée ne doit pas avoir d'ex æquo (testé). Le serveur revérifie avec la même fonction.
+- Seule la requête est gardée (`code["sql-…"]`) ; la base repart de zéro à chaque lancement. Collages comptés comme dans le cours (`registerPaste`).
+- `CodeEditor` accepte `lang="sql"` (couleurs, suggestions, `--`). Pas d'erreur en direct en SQL : une requête à moitié tapée est toujours fausse.
+
 ## Commandes utiles
 
 ```bash

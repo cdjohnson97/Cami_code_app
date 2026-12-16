@@ -8,8 +8,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { signOutSafely } from "@/lib/signOut";
-import { PHASE_ORDER, CURRICULUM } from "@/lib/curriculum";
-import { chapterDone, isChapterUnlocked, totalExerciseCount, completedCount } from "@/lib/progress";
+import { ALL_PARTS, chapterDone, isChapterUnlocked, totalExerciseCount, completedCount } from "@/lib/progress";
 import { BADGES } from "@/lib/progress";
 import type { Chapter } from "@/lib/types";
 import { AppLink } from "./AppLink";
@@ -158,16 +157,15 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       <nav className="flex flex-col gap-3.5">
-        {PHASE_ORDER.map((pid) => {
-          const phase = CURRICULUM[pid];
+        {ALL_PARTS.map((phase) => {
           return (
-            <div key={pid}>
+            <div key={phase.id}>
               <div className="text-[11px] tracking-wider uppercase font-bold px-2 mb-1.5" style={{ color: "var(--ink-faint)" }}>
                 {phase.label} · {phase.shortLabel}
               </div>
               <div className="flex flex-col gap-0.5">
                 {phase.chapters.map((ch: Chapter, ci: number) => {
-                  const active = route.view === "chapter" && route.chapterId === ch.id;
+                  const active = route.view === "chapter" ? route.chapterId === ch.id : route.partChapter === ch.id;
                   const done2 = chapterDone(ch, completed);
                   const unlocked = isChapterUnlocked(ch.id, completed);
                   const className = "flex items-center gap-2.5 w-full text-left px-2 py-2 rounded-[9px] no-underline text-[14.5px] leading-snug";

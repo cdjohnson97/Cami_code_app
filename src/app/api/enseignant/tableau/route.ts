@@ -1,3 +1,5 @@
+import { findMission } from "@/lib/git/course";
+import { findSqlMission } from "@/lib/sql/course";
 import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { cloudEnabled } from "@/lib/cloud/config";
@@ -68,7 +70,7 @@ export async function GET() {
   for (const p of prog) {
     for (const [exId, at] of Object.entries((p.completedAt ?? {}) as Record<string, number>)) {
       if (typeof at !== "number" || now - at > 14 * DAY) continue;
-      recent.push({ at, studentId: p._id.toHexString(), exerciseId: exId, title: findExerciseEntry(exId)?.exerciseTitle ?? exId, help: helpOf(p as Parameters<typeof helpOf>[0], exId) });
+      recent.push({ at, studentId: p._id.toHexString(), exerciseId: exId, title: findExerciseEntry(exId)?.exerciseTitle ?? findMission(exId)?.title ?? findSqlMission(exId)?.title ?? exId, help: helpOf(p as Parameters<typeof helpOf>[0], exId) });
     }
   }
   recent.sort((a, b) => b.at - a.at);

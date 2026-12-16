@@ -10,6 +10,28 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.23.0",
+    date: "2026-12-16",
+    title: "Fais parler les données avec SQL",
+    major: true,
+    items: [
+      { emoji: "🗄️", text: "La partie 6 arrive : 6 chapitres et 28 missions pour poser des questions à la base d’un marché de Brazzaville." },
+      { emoji: "👀", text: "Après chaque requête, regarde le calcul étape par étape : les lignes gardées, les groupes, puis le résultat." },
+      { emoji: "🎓", text: "Git et SQL comptent maintenant dans ta progression et dans ton certificat : 144 exercices en tout." },
+    ],
+  },
+  {
+    version: "1.22.0",
+    date: "2026-12-16",
+    title: "Apprends Git",
+    major: true,
+    items: [
+      { emoji: "🌿", text: "La partie 5 arrive dans ton parcours : 6 chapitres et 23 missions pour garder toutes les versions de ton travail." },
+      { emoji: "💻", text: "Tu tapes de vraies commandes dans un terminal, et le dessin de tes versions bouge à chaque fois. Ta progression suit ton compte." },
+      { emoji: "🤝", text: "Branches, conflits, GitHub, pull request : tu apprends à travailler à plusieurs, comme dans une vraie équipe." },
+    ],
+  },
+  {
     version: "1.21.1",
     date: "2026-12-16",
     title: "Messages et notifications plus clairs",

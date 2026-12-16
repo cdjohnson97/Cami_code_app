@@ -1,7 +1,7 @@
 "use client";
 
-import { PASTE_LIMIT, pasteStatus } from "@/lib/pasteQuota";
-import { mishkaSay } from "@/lib/mishkaSay";
+import { registerPaste } from "@/lib/registerPaste";
+import { PASTE_LIMIT } from "@/lib/pasteQuota";
 import { accord } from "@/lib/genre";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -37,9 +37,7 @@ export function ExerciseCard({
   const registerAttempt = useAppStore((s) => s.registerAttempt);
   const recordFailedAttempt = useAppStore((s) => s.recordFailedAttempt);
   const recordUsedSolution = useAppStore((s) => s.recordUsedSolution);
-  const recordUsedPaste = useAppStore((s) => s.recordUsedPaste);
   const clearUsedPaste = useAppStore((s) => s.clearUsedPaste);
-  const recordPasteTime = useAppStore((s) => s.recordPasteTime);
   const gender = useAppStore((s) => s.gender);
   const retryExercise = useAppStore((s) => s.retryExercise);
   const completeExercise = useAppStore((s) => s.completeExercise);
@@ -150,31 +148,12 @@ export function ExerciseCard({
 
   // 5 pastes per 24 h (lib/pasteQuota.ts); Mishka reminds the learner of the rule at each paste
   function handlePasteCode(): boolean {
-    const now = Date.now();
-    const st = pasteStatus(useAppStore.getState().pasteTimes ?? [], now);
-    if (!st.allowed) {
-      const at = new Date(st.nextAt!).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-      setPasteInfo({ blockedUntil: at });
-      setPasteWarning(true);
-      triggerCompanion("think", "Collage refusé : tape le code toi-même !", 3000);
-      mishkaSay({
-        stern: true,
-        text: `Stop ! Tu as déjà collé du code ${PASTE_LIMIT} fois en 24 h. Prochain collage possible à ${at}. D'ici là, tape-le toi-même : c'est comme ça qu'on apprend !`,
-      });
-      return false;
-    }
-    recordPasteTime(now);
-    recordUsedPaste(ex.id);
-    const left = st.left - 1;
-    setPasteInfo({ left });
+    const r = registerPaste(ex.id);
+    setPasteInfo(r.blockedUntil !== undefined ? { blockedUntil: r.blockedUntil } : { left: r.left });
     setPasteWarning(true);
-    triggerCompanion("curious", "Bloc de code collé détecté !", 2800);
-    mishkaSay({
-      text: `Hé, je t'ai ${accord(gender, "vu", "vue", "vu·e")} coller du code ! Ce sera noté dans ton parcours (« Code collé »). Fais attention la prochaine fois : tape-le toi-même. ${
-        left ? `Il te reste ${left} collage${left > 1 ? "s" : ""} sur 24 h.` : "C'était ton dernier collage pour 24 h."
-      }`,
-    });
-    return true;
+    if (r.blockedUntil !== undefined) triggerCompanion("think", "Collage refusé : tape le code toi-même !", 3000);
+    else triggerCompanion("curious", "Bloc de code collé détecté !", 2800);
+    return r.blockedUntil === undefined;
   }
 
   const isWithAid = !!(usedSolution || usedPaste);

@@ -5,9 +5,12 @@ import { StreamLanguage, foldService, type StreamParser } from "@codemirror/lang
 import { tags } from "@lezer/highlight";
 import { opensBlock } from "@/lib/editorKeys";
 
+import { SQL_KEYWORDS } from "@/lib/sql/engine";
+
 const KEYWORDS: Record<string, Set<string>> = {
   pseudo: new Set(["SI","ALORS","SINON","SINONSI","FINSI","TANTQUE","TANT","QUE","FINTANTQUE","POUR","DE","A","PAS","FINPOUR","FONCTION","RETOURNER","FINFONCTION","VRAI","FAUX","RIEN","ET","OU","NON","VARIABLE","AFFICHER"]),
   python: new Set(["def","if","elif","else","while","for","in","range","return","True","False","None","and","or","not","print","class","break","continue","self","import"]),
+  sql: new Set(SQL_KEYWORDS),
 };
 
 const WORD_START = /[A-Za-zÀ-ÖØ-öø-ÿ_]/;
@@ -15,12 +18,13 @@ const WORD = /[A-Za-zÀ-ÖØ-öø-ÿ0-9_]*/;
 
 function parser(lang: string): StreamParser<null> {
   const kws = KEYWORDS[lang] ?? KEYWORDS.python;
+  const sql = lang === "sql";
   return {
-    name: lang === "pseudo" ? "pseudocode" : "python",
+    name: lang === "pseudo" ? "pseudocode" : lang,
     startState: () => null,
     token(stream) {
       const c = stream.peek();
-      if (c === "#") {
+      if (sql ? stream.match("--", false) : c === "#") {
         stream.skipToEnd();
         return "comment";
       }
@@ -28,7 +32,7 @@ function parser(lang: string): StreamParser<null> {
         stream.next();
         let ch: string | void;
         while ((ch = stream.next()) != null) {
-          if (ch === "\\") stream.next();
+          if (ch === "\\" && !sql) stream.next();
           else if (ch === c) break;
         }
         return "string";
@@ -38,14 +42,14 @@ function parser(lang: string): StreamParser<null> {
         stream.next();
         stream.match(WORD);
         const word = stream.current();
-        if (kws.has(word)) return "keyword";
+        if (kws.has(sql ? word.toUpperCase() : word)) return "keyword";
         return stream.peek() === "(" ? "fn" : null;
       }
       stream.next();
       return null;
     },
     tokenTable: { fn: tags.function(tags.variableName) },
-    languageData: { commentTokens: { line: "#" } },
+    languageData: { commentTokens: { line: sql ? "--" : "#" } },
   };
 }
 

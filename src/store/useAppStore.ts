@@ -7,7 +7,7 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import type { AppState, Badge } from "@/lib/types";
 import { DEFAULT_LOOK, withSwatch, type KyaLook } from "@/lib/kyaLook";
 import { DEFAULT_MISHKA_LOOK, type MishkaLook } from "@/lib/mishka";
-import { chapterJustFinished, evaluateBadges } from "@/lib/progress";
+import { missionPartOf, chapterJustFinished, evaluateBadges } from "@/lib/progress";
 import { HOME, pathFor, routeForTarget, sameRoute, type Route } from "@/lib/routes";
 
 const STORAGE_KEY = "cami_state_v1";
@@ -221,7 +221,8 @@ export const useAppStore = create<Store>()(
         const failuresBeforePass = Math.max(0, (attemptsThisSession[exerciseId] || 1) - 1);
         set((s) => ({
           completed: { ...s.completed, [exerciseId]: true },
-          passAttempts: already ? s.passAttempts : { ...s.passAttempts, [exerciseId]: failuresBeforePass },
+          // (une mission Git n'a pas d'essais comptés : elle ne vaut pas « du premier coup »)
+          passAttempts: already || missionPartOf(chapterId) ? s.passAttempts : { ...s.passAttempts, [exerciseId]: failuresBeforePass },
           completedAt: already ? s.completedAt : { ...s.completedAt, [exerciseId]: Date.now() },
         }));
         if (already) return;

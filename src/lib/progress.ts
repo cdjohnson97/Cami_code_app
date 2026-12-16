@@ -1,11 +1,14 @@
 // Pure progress-tracking helpers — hand-ported (not extracted) from the original app's
 // closure-over-a-global-`state` versions into explicit, testable functions that take the
 // relevant state as an argument. Small and easy to verify by inspection.
+import { GIT_CHAPTERS } from "./git/course";
+import { SQL_CHAPTERS } from "./sql/course";
 import { CURRICULUM, PHASE_ORDER } from "./curriculum";
 import type { Badge, BadgeCheckContext, Chapter, Gender, Phase } from "./types";
 
 export type FlatEntry = { phase: Phase; chapter: Chapter; indexInPhase: number };
 
+/** Les chapitres du cours (les 4 premières parties), sans Git ni SQL : voir `allChapters`. */
 export function flatChapters(): FlatEntry[] {
   const list: FlatEntry[] = [];
   PHASE_ORDER.forEach((pid: string) => {
@@ -15,17 +18,48 @@ export function flatChapters(): FlatEntry[] {
   return list;
 }
 
+/** Texte d'une mission → HTML, comme les énoncés du cours (`code` entre accents graves). */
+const toHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/`([^`]+)`/g, "<code>$1</code>");
+
+type MissionChapter = { id: string; title: string; intro: string[]; missions: { id: string; title: string; text: string[]; hints: string[]; solution: string | string[]; starter?: string }[] };
+/** Une partie à missions (Git, SQL), sous la même forme que les autres (menu, accueil, statistiques, suivi). Ses missions se font sur /<id>. */
+const missionPart = (id: string, label: string, shortLabel: string, langTag: string, chapters: MissionChapter[]): Phase => ({
+  id,
+  label,
+  shortLabel,
+  langTag,
+  run: () => ({ ok: false, output: [], trace: [] }) as unknown as ReturnType<Phase["run"]>,
+  chapters: chapters.map((c): Chapter => ({
+    id: c.id,
+    title: c.title,
+    intro: c.intro,
+    example: { code: "" },
+    exercises: c.missions.map((m) => ({ id: m.id, title: m.title, instr: m.text.map(toHtml).join(" "), starter: m.starter ?? "", hints: m.hints, solution: [m.solution].flat().join("\n"), checker: () => ({ pass: false, message: "" }) })),
+  })),
+});
+export const MISSION_PARTS: Phase[] = [missionPart("git", "Partie 5", "Git", "terminal", GIT_CHAPTERS), missionPart("sql", "Partie 6", "SQL", "sql", SQL_CHAPTERS)];
+
+/** Toutes les parties du parcours, Git et SQL compris : ce sont elles qui comptent dans la progression et le certificat. */
+export const ALL_PARTS: Phase[] = [...PHASE_ORDER.map((pid: string) => CURRICULUM[pid]), ...MISSION_PARTS];
+
+export function allChapters(): FlatEntry[] {
+  return ALL_PARTS.flatMap((phase) => phase.chapters.map((chapter, indexInPhase) => ({ phase, chapter, indexInPhase })));
+}
+
+/** La partie à missions (Git, SQL) qui contient ce chapitre. */
+export const missionPartOf = (chapterId: string) => MISSION_PARTS.find((p) => p.chapters.some((c) => c.id === chapterId));
+
 export function findChapterEntry(id: string): FlatEntry | undefined {
-  return flatChapters().find((x) => x.chapter.id === id);
+  return allChapters().find((x) => x.chapter.id === id);
 }
 
 export function totalExerciseCount(): number {
-  return flatChapters().reduce((n, x) => n + x.chapter.exercises.length, 0);
+  return allChapters().reduce((n, x) => n + x.chapter.exercises.length, 0);
 }
 
 export function completedCount(completed: Record<string, boolean>): number {
   let n = 0;
-  flatChapters().forEach((x) => x.chapter.exercises.forEach((ex) => { if (completed[ex.id]) n++; }));
+  allChapters().forEach((x) => x.chapter.exercises.forEach((ex) => { if (completed[ex.id]) n++; }));
   return n;
 }
 
@@ -50,7 +84,7 @@ export function langKeyFor(phaseId: string): "pseudo" | "python" {
 }
 
 export function firstUnfinishedChapterId(completed: Record<string, boolean>): string {
-  const flat = flatChapters();
+  const flat = allChapters();
   const found = flat.find((x) => !chapterDone(x.chapter, completed));
   return found ? found.chapter.id : flat[0].chapter.id;
 }
@@ -60,6 +94,12 @@ export function isLastChapterOfPhase(phase: Phase, chapter: Chapter): boolean {
 }
 
 export function isChapterUnlocked(chapterId: string, completed: Record<string, boolean>): boolean {
+  // Git et SQL s'ouvrent dès qu'on a un compte, puis un chapitre après l'autre.
+  const part = missionPartOf(chapterId);
+  if (part) {
+    const i = part.chapters.findIndex((c) => c.id === chapterId);
+    return i === 0 || chapterDone(part.chapters[i - 1], completed);
+  }
   const flat = flatChapters();
   const idx = flat.findIndex((x) => x.chapter.id === chapterId);
   if (idx <= 0) return true; // unknown id, or the very first chapter — never locked
@@ -70,12 +110,13 @@ export function isChapterUnlocked(chapterId: string, completed: Record<string, b
 export const FREE_CHAPTER_COUNT = 1;
 
 export function chapterNeedsAccount(chapterId: string): boolean {
+  if (missionPartOf(chapterId)) return true;
   const idx = flatChapters().findIndex((x) => x.chapter.id === chapterId);
   return idx >= FREE_CHAPTER_COUNT;
 }
 
 export function nextChapterAfter(chapterId: string): Chapter | null {
-  const flat = flatChapters();
+  const flat = allChapters();
   const idx = flat.findIndex((x) => x.chapter.id === chapterId);
   return idx >= 0 && flat[idx + 1] ? flat[idx + 1].chapter : null;
 }
@@ -92,6 +133,8 @@ export function phaseProgress(phase: Phase, completed: Record<string, boolean>) 
   return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
 }
 
+const partDone = (id: string, completed: Record<string, boolean>) => ALL_PARTS.find((p) => p.id === id)!.chapters.every((c) => chapterDone(c, completed));
+
 // -- Badges ----------------------------------------------------------------
 // Hand-ported from the original BADGES array: the `check` functions there closed over a global
 // mutable `state` object plus a handful of bare helper calls (completedCount(), flatChapters()...).
@@ -105,7 +148,7 @@ export const BADGES: Badge[] = [
   { id: "perseverant", icon: "💪", title: "Persévérant·e", titles: { m: "Persévérant", f: "Persévérante" }, desc: "Réussir un exercice après plusieurs essais, sans lâcher.",
     check: (ctx) => Object.entries(ctx.passAttempts).some(([id, a]) => a >= 3 && !ctx.usedSolution?.[id] && !ctx.usedPaste?.[id]) },
   { id: "premier-chapitre", icon: "📘", title: "Premier chapitre", desc: "Terminer un chapitre entier.",
-    check: (ctx) => flatChapters().some((x) => chapterDone(x.chapter, ctx.completed)) },
+    check: (ctx) => allChapters().some((x) => chapterDone(x.chapter, ctx.completed)) },
   { id: "mi-parcours", icon: "🌗", title: "Mi-parcours", desc: "Passer la moitié du parcours KyaCode.",
     check: (ctx) => completedCount(ctx.completed) >= Math.ceil(totalExerciseCount() / 2) },
   { id: "algo-maitrise", icon: "🧠", title: "Logique maîtrisée", desc: "Terminer toute la partie Algo.",
@@ -118,6 +161,10 @@ export const BADGES: Badge[] = [
     check: (ctx) => CURRICULUM.ia.chapters.every((c: Chapter) => chapterDone(c, ctx.completed)) },
   { id: "parcours-complet", icon: "🏆", title: "Parcours complet", desc: `Terminer les ${totalExerciseCount()} exercices de KyaCode.`,
     check: (ctx) => completedCount(ctx.completed) >= totalExerciseCount() },
+  { id: "git-maitrise", icon: "🌿", title: "Git maîtrisé", desc: "Réussir toutes les missions du parcours Git.",
+    check: (ctx) => partDone("git", ctx.completed) },
+  { id: "sql-maitrise", icon: "🗄️", title: "SQL maîtrisé", desc: "Réussir toutes les missions du parcours SQL.",
+    check: (ctx) => partDone("sql", ctx.completed) },
   { id: "streak-3", icon: "🔥", title: "3 jours de suite", desc: "Revenir 3 jours d'affilée.",
     check: (ctx) => ctx.streak >= 3 },
   { id: "streak-7", icon: "⚡", title: "Une semaine de suite", desc: "Revenir 7 jours d'affilée.",
