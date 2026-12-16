@@ -162,7 +162,7 @@ export default function AdminClassDetailPage({ params }: { params: Promise<{ id:
               <Row key={m.userId} index={i}>
                 <td className="px-4 py-3">
                   <span className="flex items-center gap-3">
-                    <Avatar name={m.name || m.email || "?"} />
+                    <Avatar name={m.name || m.email || "?"} id={m.userId} />
                     <span className="min-w-0">
                       <span className="block truncate font-semibold">{m.name || "(sans nom)"}</span>
                       <span className="block truncate text-[12px]" style={{ color: "var(--ink-faint)" }}>

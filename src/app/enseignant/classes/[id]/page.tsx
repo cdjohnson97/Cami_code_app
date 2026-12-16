@@ -279,7 +279,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
                       <Row key={s.id} index={i}>
                         <td className="px-4 py-3">
                           <span className="flex items-center gap-3">
-                            <Avatar name={s.name || s.email || "?"} />
+                            <Avatar name={s.name || s.email || "?"} id={s.id} />
                             <span className="min-w-0">
                               <span className="block truncate font-semibold">{s.name || "(sans nom)"}</span>
                               <span className="block truncate text-[12px]" style={{ color: "var(--ink-faint)" }}>

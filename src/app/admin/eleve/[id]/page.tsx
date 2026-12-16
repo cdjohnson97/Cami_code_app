@@ -73,7 +73,7 @@ export default async function LearnerPage({ params }: Props) {
           className="mb-8 flex flex-col gap-5 rounded-[24px] border p-5 md:flex-row md:items-center md:p-7"
           style={{ background: "var(--paper)", borderColor: "var(--line)", boxShadow: "var(--shadow)" }}
         >
-          <Avatar name={name} size={64} />
+          <Avatar name={name} size={64} id={id} />
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex flex-wrap items-center gap-2">
               <h1 className="font-display text-[28px] font-semibold leading-tight">{name}</h1>

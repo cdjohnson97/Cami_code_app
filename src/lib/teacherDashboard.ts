@@ -36,11 +36,15 @@ export type Dashboard = {
   /** Devoirs terminés par un·e élève (tous les exercices réussis), 14 derniers jours. */
   finished?: { devoirId: string; title: string; classId: string; studentId: string; at: number }[];
   /** Messages non lus dans la discussion de chaque classe. */
+  /** Messages privés non lus, un par élève. */
+  prive?: { classId: string; studentId: string; unread: number; text: string; at: number }[];
+  /** Devoirs dont l'heure limite est passée, avec les élèves qui n'ont pas fini. */
+  late?: { devoirId: string; title: string; classId: string; at: number; studentIds: string[] }[];
   chat?: { classId: string; unread: number; last: { author: string; text: string; at: number } | null }[];
 };
 
 /** `key` : la même notification d'une lecture à l'autre (pour savoir ce qui a déjà été vu). */
-export type TeacherNotif = { key: string; kind: "stuck" | "finished" | "chat"; at: number; classId: string; studentId?: string; text: string };
+export type TeacherNotif = { key: string; kind: "stuck" | "finished" | "chat" | "prive" | "late"; at: number; classId: string; studentId?: string; text: string };
 
 /** Les notifications de l'accueil enseignant : élèves bloqué·e·s en tête, puis devoirs finis et messages, du plus récent au plus ancien. */
 export function teacherNotifications(d: Dashboard, classId: string | null): TeacherNotif[] {
@@ -52,6 +56,13 @@ export function teacherNotifications(d: Dashboard, classId: string | null): Teac
       out.push({ key: `stuck:${s.id}:${s.card.exerciseId ?? ""}`, kind: "stuck", at: s.card.seenAt ?? d.now, classId: s.classIds.find(inClass)!, studentId: s.id, text: `${s.name} semble bloqué·e sur « ${s.card.exerciseTitle ?? "un exercice"} »${s.card.fails ? ` (${s.card.fails} essais ratés)` : ""}.` });
   for (const f of d.finished ?? [])
     if (inClass(f.classId)) out.push({ key: `finished:${f.devoirId}:${f.studentId}`, kind: "finished", at: f.at, classId: f.classId, studentId: f.studentId, text: `${nameOf.get(f.studentId) ?? "Un·e élève"} a terminé le devoir « ${f.title} ».` });
+  for (const l of d.late ?? []) {
+    if (!inClass(l.classId)) continue;
+    const names = l.studentIds.map((id) => nameOf.get(id) ?? "Élève");
+    out.push({ key: `late:${l.devoirId}:${l.studentIds.length}`, kind: "late", at: l.at, classId: l.classId, text: `En retard sur « ${l.title} » : ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` et ${names.length - 3} autre${names.length > 4 ? "s" : ""}` : ""}.` });
+  }
+  for (const m of d.prive ?? [])
+    if (m.unread && inClass(m.classId)) out.push({ key: `prive:${m.studentId}:${m.at}`, kind: "prive", at: m.at, classId: m.classId, studentId: m.studentId, text: `${nameOf.get(m.studentId) ?? "Un·e élève"} t’a écrit en privé : « ${m.text.slice(0, 80)} »` });
   for (const c of d.chat ?? [])
     if (c.unread && inClass(c.classId) && c.last)
       out.push({ key: `chat:${c.classId}:${c.last.at}`, kind: "chat", at: c.last.at, classId: c.classId, text: `${c.unread} nouveau${c.unread > 1 ? "x" : ""} message${c.unread > 1 ? "s" : ""} dans la discussion. Dernier, de ${c.last.author} : « ${c.last.text.slice(0, 80)} »` });

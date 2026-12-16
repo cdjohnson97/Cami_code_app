@@ -15,8 +15,12 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (a.status !== 200) return error(a.status, "when" in a && a.when ? `${MESSAGES[423]} : ${a.when}.` : MESSAGES[a.status]);
   if (a.owner) return Response.json({ owner: true, exercise: { ...publicView(a.doc), solution: a.doc.solution, tests: a.doc.tests } }, { headers: { "cache-control": "no-store" } });
   const sub = await collections().customSubmissions.findOne({ _id: `${a.doc._id.toHexString()}:${a.me.toHexString()}` });
+  // Les mots du ou de la prof sur ce travail ; les ouvrir les marque comme lus.
+  const { liveNotes } = collections();
+  const notes = await liveNotes.find({ studentId: a.me, exerciseId: a.id }).sort({ createdAt: 1 }).limit(60).toArray();
+  if (notes.some((n) => !n.readAt)) await liveNotes.updateMany({ studentId: a.me, exerciseId: a.id, readAt: null }, { $set: { readAt: new Date() } });
   return Response.json(
-    { owner: false, exercise: publicView(a.doc), work: sub ? { code: sub.code, passed: sub.passed, attempts: sub.attempts } : null },
+    { comments: notes.map((n) => ({ id: n._id.toHexString(), line: n.line, text: n.text, at: n.createdAt.getTime(), teacherId: n.teacherId.toHexString(), isNew: !n.readAt })), owner: false, exercise: publicView(a.doc), work: sub ? { code: sub.code, passed: sub.passed, attempts: sub.attempts } : null },
     { headers: { "cache-control": "no-store" } },
   );
 }

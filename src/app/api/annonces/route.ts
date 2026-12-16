@@ -2,6 +2,8 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
+import { notify } from "@/lib/cloud/push";
+import { studentIds } from "@/lib/cloud/suivi";
 import { validateAnnonce } from "@/lib/cloud/shape";
 
 const error = (status: number, message: string) => Response.json({ error: message }, { status });
@@ -101,6 +103,8 @@ export async function POST(request: Request) {
     createdBy: me.id,
     createdAt: now,
   });
+
+  notify(studentIds(cls), "annonces", { title: `Annonce : ${title}`, body: content, url: "/eleve/annonces", tag: `annonce:${inserted.insertedId.toHexString()}` });
 
   return Response.json({
     ok: true,

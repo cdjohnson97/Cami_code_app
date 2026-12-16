@@ -9,6 +9,9 @@ import { cloudEnabled } from "@/lib/cloud/config";
 import { AccountCard } from "./AccountCard";
 import { VscodePresence } from "./VscodePresence";
 import { InstallCard } from "./InstallCard";
+import { NotifSettings } from "./NotifSettings";
+import { PhotoPicker } from "./PhotoPicker";
+import { useAuthStore } from "@/store/useAuthStore";
 import { GenderChoice } from "./GenderChoice";
 import { Mascot } from "./Mascot";
 import { AppLink } from "./AppLink";
@@ -50,6 +53,7 @@ export function SettingsPage() {
   const setMishkaOn = useAppStore((s) => s.setMishkaOn);
   const resetProgress = useAppStore((s) => s.resetProgress);
   const reduced = !!useReducedMotion();
+  const user = useAuthStore((s) => s.user);
 
   const [draft, setDraft] = useState(name || "");
   const [confirmReset, setConfirmReset] = useState(false);
@@ -160,6 +164,7 @@ export function SettingsPage() {
     { id: "profil", icon: "🙂", label: "Profil" },
     ...(showAccount ? [{ id: "compte", icon: "🔐", label: "Compte" }] : []),
     ...(cloudEnabled ? [{ id: "classe", icon: "🏫", label: isTeacher ? "Mes classes" : "Ma classe" }] : []),
+    ...(user ? [{ id: "notifications", icon: "🔔", label: "Notifications" }] : []),
     { id: "apparence", icon: "🎨", label: "Apparence" },
     { id: "appli", icon: "📱", label: "Application" },
     { id: "recommencer", icon: "🧹", label: "Recommencer" },
@@ -252,6 +257,7 @@ export function SettingsPage() {
       {/* ── Profil ────────────────────────────────────────────────────────────── */}
       <Section id="profil" title="Profil" hint="Ton prénom apparaît dans les messages de Kya et sur ton certificat.">
         <div className={CARD} style={CARD_STYLE}>
+          {user && <div className="mb-5"><PhotoPicker id={user.id} name={name || user.name || ""} /></div>}
           <form onSubmit={saveName} className="flex flex-wrap items-center gap-2.5">
             <label htmlFor="r-name" className="sr-only">
               Ton prénom
@@ -436,6 +442,12 @@ export function SettingsPage() {
               )}
             </div>
           )}
+        </Section>
+      )}
+
+      {user && (
+        <Section id="notifications" title="Notifications" hint="Être prévenu·e sur ton téléphone ou ton ordinateur.">
+          <div className={CARD} style={CARD_STYLE}><NotifSettings /></div>
         </Section>
       )}
 

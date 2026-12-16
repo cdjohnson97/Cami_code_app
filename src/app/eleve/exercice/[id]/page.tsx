@@ -13,6 +13,7 @@ import { toast } from "@/lib/swal";
 
 type PublicTest = { hidden: true } | { hidden: false; call: string; expected: string };
 type Exercise = { id: string; title: string; instr: string; lang: "pseudo" | "python"; starter: string; tests: PublicTest[] };
+type Comment = { id: string; line: number; text: string; isNew: boolean };
 type Work = { code: string; passed: boolean; attempts: number } | null;
 const SAVE_MS = 1500;
 
@@ -24,6 +25,7 @@ export default function ExerciceProfPage() {
   const [passed, setPassed] = useState(false);
   const [output, setOutput] = useState<{ text: string; error: string | null } | null>(null);
   const [results, setResults] = useState<TestResult[] | null>(null);
+  const [comments, setComments] = useState<Comment[]>([]);
   const [busy, setBusy] = useState(false);
   const pasted = useRef(false);
   const dirty = useRef(false);
@@ -33,11 +35,12 @@ export default function ExerciceProfPage() {
     let live = true;
     void (async () => {
       const r = await fetch(`/api/exercices-profs/${encodeURIComponent(id)}`, { cache: "no-store" });
-      const d = (await r.json().catch(() => ({}))) as { exercise?: Exercise; work?: Work; error?: string; owner?: boolean };
+      const d = (await r.json().catch(() => ({}))) as { exercise?: Exercise; work?: Work; comments?: Comment[]; error?: string; owner?: boolean };
       if (!live) return;
       if (r.status === 401) return void window.location.assign(`/login?callbackUrl=${encodeURIComponent(`/eleve/exercice/${encodeURIComponent(id)}`)}`);
       if (!r.ok || !d.exercise) return setError(d.error ?? "Exercice introuvable.");
       setEx(d.exercise);
+      setComments(d.comments ?? []);
       setCode(d.work?.code ?? d.exercise.starter);
       latest.current = d.work?.code ?? d.exercise.starter;
       setPassed(!!d.work?.passed);
@@ -86,11 +89,11 @@ export default function ExerciceProfPage() {
     }
   }
 
-  if (error) return <Shell back={{ href: "/eleve", label: "Mon espace" }}><Message text={error} /></Shell>;
-  if (!ex) return <Shell back={{ href: "/eleve", label: "Mon espace" }}><Loading /></Shell>;
+  if (error) return <Shell back={{ href: "/eleve/exercices", label: "Exercices de ton prof" }}><Message text={error} /></Shell>;
+  if (!ex) return <Shell back={{ href: "/eleve/exercices", label: "Exercices de ton prof" }}><Loading /></Shell>;
   const okCount = results?.filter((r) => r.ok).length ?? 0;
   return (
-    <Shell back={{ href: "/eleve", label: "Mon espace" }}>
+    <Shell back={{ href: "/eleve/exercices", label: "Exercices de ton prof" }}>
       <PageHeader eyebrow="Exercice de ton prof" title={ex.title} mood={passed ? "clap" : "coding"} subtitle={passed ? "✓ Réussi : tu peux encore l’améliorer." : ex.lang === "python" ? "En Python" : "En pseudocode"} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Card className="p-4 md:p-5">
@@ -117,6 +120,18 @@ export default function ExerciceProfPage() {
           )}
         </Card>
         <div className="flex min-w-0 flex-col gap-3">
+          {comments.length > 0 && (
+            <Card className="p-4">
+              <h2 className="m-0 text-[15px] font-semibold">Ton prof a commenté ton travail</h2>
+              <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
+                {comments.map((c) => (
+                  <li key={c.id} className="rounded-lg border-l-4 px-3 py-2 text-[14.5px]" style={{ borderColor: c.isNew ? "var(--warn)" : "var(--accent)", background: "var(--bg-soft)" }}>
+                    {c.line > 0 && <b>Ligne {c.line} : </b>}{c.text}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           <CodeEditor
             value={code}
             onChange={edit}

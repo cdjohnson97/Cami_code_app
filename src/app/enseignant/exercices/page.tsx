@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button, Card, EmptyState, Loading, Message, PageHeader, Shell, ease } from "@/components/staff/kit";
 import { GiveExercise, type GivenClass } from "@/components/staff/GiveExercise";
+import { ExerciseSuivi } from "@/components/staff/ExerciseSuivi";
 import { CustomExerciseEditor, type SavedCustom } from "@/components/staff/CustomExerciseEditor";
 import { alertError, confirmAction, toast } from "@/lib/swal";
 
@@ -16,6 +17,11 @@ export default function ExercicesProfPage() {
   const [list, setList] = useState<Mine[] | null>(null);
   const [classes, setClasses] = useState<GivenClass[]>([]);
   const [giving, setGiving] = useState<string | null>(null); // l'exercice dont le formulaire « Donner » est ouvert
+  // L'exercice dont on regarde « qui l'a fait » ; `?suivi=<id>` vient d'une notification.
+  const [watching, setWatching] = useState<string | null>(() => {
+    const id = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("suivi");
+    return id && `custom:${id}`;
+  });
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<SavedCustom | "new" | null>(null);
 
@@ -71,9 +77,13 @@ export default function ExercicesProfPage() {
           ) : (
             <motion.div key="list" className="grid grid-cols-1 gap-3 md:grid-cols-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               {list.map((ex) => (
-                <Card key={ex.id} className="flex flex-col gap-2 p-4">
+                <Card key={ex.id} className={`flex flex-col gap-2 p-4 ${watching === ex.id ? "md:col-span-2" : ""}`}>
                   <div className="flex items-start gap-2">
-                    <h3 className="m-0 min-w-0 flex-1 truncate text-[16px] font-semibold">{ex.title}</h3>
+                    <h3 className="m-0 min-w-0 flex-1 truncate text-[16px] font-semibold">
+                      {ex.givenTo?.length ? (
+                        <button type="button" aria-expanded={watching === ex.id} className="max-w-full truncate text-left font-semibold" onClick={() => setWatching(watching === ex.id ? null : ex.id)}>{ex.title}</button>
+                      ) : ex.title}
+                    </h3>
                     <span className="shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-semibold" style={{ background: "var(--accent-soft)", color: "var(--accent)" }}>
                       {ex.lang === "python" ? "Python" : "Pseudocode"}
                     </span>
@@ -99,10 +109,12 @@ export default function ExercicesProfPage() {
                     />
                   )}
                   <div className="mt-1 flex flex-wrap gap-2">
+                    {!!ex.givenTo?.length && <Button size="sm" variant={watching === ex.id ? "primary" : "soft"} icon="chart" onClick={() => setWatching(watching === ex.id ? null : ex.id)}>{watching === ex.id ? "Fermer le suivi" : "Qui l’a fait ?"}</Button>}
                     {giving !== ex.id && <Button size="sm" icon="calendar" onClick={() => setGiving(ex.id)}>Donner à mes élèves</Button>}
                     <Button size="sm" variant="soft" icon="edit" onClick={() => setEditing(ex)}>Modifier</Button>
                     <Button size="sm" variant="ghost" icon="trash" onClick={() => void remove(ex)}>Supprimer</Button>
                   </div>
+                  {watching === ex.id && <ExerciseSuivi exerciseId={ex.id} />}
                 </Card>
               ))}
             </motion.div>

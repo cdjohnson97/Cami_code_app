@@ -2,6 +2,7 @@ import { currentUserId } from "@/lib/app/requestUser";
 import { ObjectId } from "mongodb";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { notesFor, recordBeat } from "@/lib/cloud/live";
+import { checkDeadlines } from "@/lib/cloud/deadlines";
 import { cleanExerciseId } from "@/lib/app/presence";
 import { rateLimit } from "@/lib/rateLimit";
 
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
     // corps vide
   }
   const fails = typeof body.fails === "number" && Number.isFinite(body.fails) ? Math.min(999, Math.max(0, body.fails)) : 0;
+  checkDeadlines();
   const user = new ObjectId(id);
   const saved = await recordBeat(user, { exerciseId: cleanExerciseId(body.exerciseId), fails, via: "web" });
   // Les commentaires du prof en attente voyagent dans la réponse : pas d'interrogation en plus.

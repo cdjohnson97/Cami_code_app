@@ -125,7 +125,7 @@ function ClassNewsPopup({ news }: { news: ClassNews }) {
             )}
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button type="button" className="btn-ghost btn-sm" onClick={() => setOpen(false)}>Plus tard</button>
-              <Link href={`/eleve?onglet=${news.counts?.devoirs ? "devoirs" : news.counts?.annonces ? "annonces" : "badges"}`} className="btn-primary btn-sm no-underline">Voir mon espace classe</Link>
+              <Link href={`/eleve/${news.counts?.devoirs ? "devoirs" : news.counts?.annonces ? "annonces" : "badges"}`} className="btn-primary btn-sm no-underline">Voir mon espace classe</Link>
             </div>
           </motion.div>
         </motion.div>

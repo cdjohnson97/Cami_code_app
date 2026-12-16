@@ -5,6 +5,8 @@ import { collections } from "@/lib/cloud/mongo";
 import { validateDevoir } from "@/lib/cloud/shape";
 import { cleanExerciseIds, devoirExercises, devoirRow } from "@/lib/devoirs";
 import { customObjectId, isCustomId } from "@/lib/devoirs";
+import { notify } from "@/lib/cloud/push";
+import { studentIds } from "@/lib/cloud/suivi";
 import { customStates, customTitles, exerciseLabel } from "@/lib/cloud/customs";
 
 const error = (status: number, message: string) => Response.json({ error: message }, { status });
@@ -54,6 +56,8 @@ export async function GET(request: Request) {
   const myProgress = role === "student" && docs.length ? await collections().progress.findOne({ _id: me.id }, { projection: { completed: 1, completedAt: 1, code: 1, usedSolution: 1, usedPaste: 1 } }) : null;
   const allIds = docs.flatMap((d) => devoirExercises(d));
   const titles = await customTitles(allIds);
+  // Les mots du ou de la prof sur ces exercices, montrés à l'élève sous chacun d'eux.
+  const notes = role === "student" && allIds.length ? await collections().liveNotes.find({ studentId: me.id, exerciseId: { $in: allIds } }).sort({ createdAt: -1 }).limit(200).toArray() : [];
   const myCustom = role === "student" ? ((await customStates(allIds, [me.id])).get(me.id.toHexString()) ?? {}) : {};
   return Response.json({
     devoirs: docs.map((d) => {
@@ -67,7 +71,7 @@ export async function GET(request: Request) {
           const e = exerciseLabel(id, titles);
           // Où l'ouvrir : le chapitre du cours, ou la page de l'exercice du prof.
           const href = e.custom ? `/eleve/exercice/${encodeURIComponent(id)}` : e.chapterId ? `/chapitre/${e.chapterId}` : null;
-          return { id, title: e.title, chapterId: e.chapterId, chapterTitle: e.chapterTitle, custom: e.custom, href, ...(row ? { status: row.cells[i].status, late: row.cells[i].late } : {}) };
+          return { id, title: e.title, chapterId: e.chapterId, chapterTitle: e.chapterTitle, custom: e.custom, href, ...(row ? { status: row.cells[i].status, late: row.cells[i].late, comments: notes.filter((n) => n.exerciseId === id).slice(0, 5).map((n) => ({ id: n._id.toHexString(), line: n.line, text: n.text })) } : {}) };
         }),
         title: d.title,
         dueDate: d.dueDate?.toISOString() ?? null,
@@ -153,6 +157,8 @@ export async function POST(request: Request) {
     createdBy: me.id,
     createdAt: now,
   });
+
+  notify(studentIds(cls), "devoirs", { title: end ? "Nouvel examen" : "Nouveau devoir", body: `« ${title} » (${cls.name})`, url: end ? "/eleve/examens" : "/eleve/devoirs", tag: `devoir:${inserted.insertedId.toHexString()}` });
 
   return Response.json({
     ok: true,

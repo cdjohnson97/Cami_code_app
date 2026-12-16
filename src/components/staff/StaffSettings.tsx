@@ -1,5 +1,7 @@
 "use client";
 
+import { NotifSettings } from "@/components/NotifSettings";
+import { PhotoPicker } from "@/components/PhotoPicker";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -8,7 +10,6 @@ import { useAppStore } from "@/store/useAppStore";
 import { alertError, confirmAction, toast } from "@/lib/swal";
 import type { AppState } from "@/lib/types";
 import {
-  Avatar,
   Button,
   Card,
   CodeChip,
@@ -31,7 +32,7 @@ import { Icon } from "./icons";
 // name, the theme, and the settings of a class. Every write goes through an API route that reads
 // the role in the database (PUT /api/me for one's own preferences, PATCH /api/classes/[id]).
 
-type Me = { role: string; name: string | null; email: string | null; preferences?: { name?: string | null; theme?: AppState["theme"] } | null };
+type Me = { id: string; role: string; name: string | null; email: string | null; preferences?: { name?: string | null; theme?: AppState["theme"] } | null };
 type ClassItem = { id: string; code: string; name: string; memberCount: number };
 type ClassSettings = { id: string; code: string; name: string; codeExpiresAt: string | null; maxStudents: number | null };
 
@@ -219,7 +220,6 @@ export function StaffSettings({ area }: { area: "admin" | "teacher" }) {
         <Panel icon="user" title="Profil" description="Le nom affiché dans KyaCode, pour tes élèves et dans les tableaux de bord.">
           <Card className="p-5">
             <div className="mb-5 flex items-center gap-4">
-              <Avatar name={displayName} size={56} />
               <div className="min-w-0">
                 <p className="truncate text-[17px] font-semibold">{displayName}</p>
                 <p className="truncate text-[13px]" style={{ color: "var(--ink-faint)" }}>
@@ -230,6 +230,7 @@ export function StaffSettings({ area }: { area: "admin" | "teacher" }) {
                 </div>
               </div>
             </div>
+            <div className="mb-5"><PhotoPicker id={me.id} name={displayName} /></div>
             <form onSubmit={saveName} className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <Field label="Nom affiché" hint="30 caractères au plus. Vide = le nom de ton compte Google ou email." className="flex-1">
                 <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="Ex. : M. Mabiala" className={fieldCls} style={fieldStyle} />
@@ -239,6 +240,10 @@ export function StaffSettings({ area }: { area: "admin" | "teacher" }) {
               </Button>
             </form>
           </Card>
+        </Panel>
+
+        <Panel icon="bell" title="Notifications" description="Être prévenu·e sur ton téléphone ou ton ordinateur.">
+          <Card className="p-5"><NotifSettings /></Card>
         </Panel>
 
         <Panel icon="palette" title="Apparence" description="Le thème s'applique ici et dans tout le parcours, sur tes appareils connectés.">

@@ -1,5 +1,6 @@
 "use client";
 
+import { StudentBell } from "@/components/class/StudentBell";
 import { ClassHomeCard } from "@/components/class/ClassHome";
 import { VscodePresence } from "./VscodePresence";
 import Link from "next/link";
@@ -182,9 +183,13 @@ export function HomeDashboard() {
         <Sky hour={hour} reduced={reduced} />
         <div className="relative flex flex-1 flex-col gap-1 px-5 pt-8 pb-6 md:flex-row md:items-end md:gap-3 md:px-8 md:pt-7 md:pb-5">
           <div className="min-w-0 flex-1 pb-2">
-            <p className="m-0 text-[13px] font-semibold" style={{ color: "var(--ink-soft)" }}>
-              {new Date(now).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
-            </p>
+            <div className="flex items-center gap-3">
+              <p className="m-0 text-[13px] font-semibold" style={{ color: "var(--ink-soft)" }}>
+                {new Date(now).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
+              </p>
+              {/* Sur téléphone, la cloche est dans la barre du haut. */}
+              {wide && <StudentBell />}
+            </div>
             <h1 className="m-0 mt-1 text-[clamp(34px,4.4vw,44px)] leading-[1.05]">
               {greeting(hour)}
               {s.name ? `, ${s.name}` : ""} {periodOf(hour) === "nuit" ? "🌙" : periodOf(hour) === "soir" ? "🌆" : "☀️"}
