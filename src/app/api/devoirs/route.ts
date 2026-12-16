@@ -1,5 +1,5 @@
 import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
+import { currentUserId } from "@/lib/app/requestUser";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { validateDevoir } from "@/lib/cloud/shape";
@@ -13,8 +13,7 @@ const error = (status: number, message: string) => Response.json({ error: messag
 
 async function currentUser() {
   if (!cloudEnabled) return null;
-  const session = await auth();
-  const id = session?.user?.id;
+  const id = await currentUserId(); // session du site ou jeton d'appareil (VS Code)
   // Le rôle n'est pas pris dans la session : chaque route le relit en base (il peut avoir changé).
   return id && ObjectId.isValid(id) ? { id: new ObjectId(id) } : null;
 }

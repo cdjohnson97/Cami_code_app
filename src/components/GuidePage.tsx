@@ -230,7 +230,8 @@ export function GuidePage() {
                 <li>Chaque réussite est <b>revérifiée par le serveur</b> avec le correcteur du cours.</li>
                 <li>
                   <b>Tu es enseignant·e ?</b> Avec ton compte, VS Code affiche <b>« Mes élèves en direct »</b> : clique sur un
-                  élève pour voir son code, puis sur le <b>+</b> à gauche d’une ligne pour lui laisser un mot.
+                  élève pour voir son code, puis sur le <b>+</b> à gauche d’une ligne pour lui laisser un mot. À la place du
+                  parcours, tu as aussi <b>« Exercices à donner »</b> (les tiens et ceux du cours) et <b>« Devoirs donnés »</b>.
                 </li>
                 <li>Quand tu travailles dans VS Code, le site affiche <b>« En ce moment dans VS Code »</b> sur ton accueil.</li>
               </ul>

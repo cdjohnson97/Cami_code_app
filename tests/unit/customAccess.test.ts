@@ -10,6 +10,7 @@ const exo = new ObjectId();
 const ID = `custom:${exo.toHexString()}`;
 
 vi.mock("@/auth", () => ({ auth: async () => ({ user: { id: eleve.toHexString() } }) }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/cloud/config", () => ({ cloudEnabled: true }));
 vi.mock("@/lib/cloud/mongo", () => ({
   collections: () => ({

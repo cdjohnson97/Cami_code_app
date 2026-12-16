@@ -1,5 +1,5 @@
 import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
+import { currentUserId } from "@/lib/app/requestUser";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { classForTeacher } from "@/lib/cloud/live";
@@ -20,7 +20,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const { devoirs } = collections();
   const devoir = await devoirs.findOne({ _id: new ObjectId(id) });
   if (!devoir) return error(404, "Devoir introuvable");
-  const cls = await classForTeacher((await auth())?.user?.id, devoir.classId.toHexString());
+  const cls = await classForTeacher((await currentUserId()) ?? undefined, devoir.classId.toHexString());
   if (typeof cls === "number") return error(cls, MESSAGES[cls]);
 
   const exIds = devoirExercises(devoir);

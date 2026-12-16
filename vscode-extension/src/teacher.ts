@@ -103,7 +103,6 @@ export class TeacherSpace implements vscode.Disposable {
   async setActive(on: boolean) {
     if (this.on === on) return;
     this.on = on;
-    await vscode.commands.executeCommand("setContext", "kyacode.teacher", on);
     if (on) return this.loadBoard();
     this.classes = null;
     this.view.badge = undefined;
@@ -154,7 +153,7 @@ export class TeacherSpace implements vscode.Disposable {
   children(node?: Node): Node[] {
     if (!node) {
       if (!this.classes) return [{ kind: "text", label: "Chargement de tes classes…" }];
-      if (!this.classes.length) return [{ kind: "text", label: "Tu n’as pas encore de classe." }];
+      if (!this.classes.length) return [{ kind: "text", label: "Pas encore de classe : l’administrateur·rice te la confie sur le site" }];
       return this.classes.map((cls) => ({ kind: "class", cls }));
     }
     if (node.kind !== "class") return [];
