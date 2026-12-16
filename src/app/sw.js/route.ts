@@ -38,7 +38,7 @@ self.addEventListener("install", (event) => {
     const html = await (await pages.match("/")).text();
     const assets = [...new Set(Array.from(html.matchAll(/\\/_next\\/static\\/[^"'\\s)\\\\]+/g), (m) => m[0]))];
     const cache = await caches.open(ASSET_CACHE);
-    await Promise.allSettled([...assets, "/icons/icon-192.png", "/icons/icon-512.png"].map((u) => cache.add(u)));
+    await Promise.allSettled([...assets, "/icons/icon-192.png", "/icons/icon-512.png", "/icons/badge-96.png"].map((u) => cache.add(u)));
     // very first install: nothing to wait for. Otherwise, wait for the learner's go-ahead.
     if (!self.registration.active) await self.skipWaiting();
   })());
@@ -92,6 +92,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(self.registration.showNotification(m.title || "KyaCode", {
     body: m.body || "Du nouveau dans ta classe.",
     icon: "/icons/icon-192.png",
+    badge: "/icons/badge-96.png", // petite icône de la barre d'état (Android) : silhouette blanche
     tag: m.tag,
     renotify: !!m.tag,
     lang: "fr",

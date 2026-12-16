@@ -77,7 +77,7 @@ export default function DiscussionsPage() {
               { key: "prive", label: "Messages privés", icon: "chat", count: data.prive?.filter((m) => m.classId === current.id).length || undefined },
             ]}
           />
-          {mode === "classe" ? <ClassChat key={current.id} classId={current.id} onSeen={seen} /> : <PrivateMessages key={current.id} classId={current.id} eleve={eleve} onPick={setEleve} />}
+          {mode === "classe" ? <div className="max-w-[760px]"><ClassChat compact key={current.id} classId={current.id} onSeen={seen} /></div> : <PrivateMessages key={current.id} classId={current.id} eleve={eleve} onPick={setEleve} />}
         </>
       )}
     </Shell>

@@ -250,7 +250,7 @@ export default function EnseignantClassDetail({ params }: { params: Promise<{ id
             <p className="m-0 mb-3 text-[13.5px]" style={{ color: "var(--ink-soft)" }}>
               Tes élèves s’écrivent ici. Tu peux répondre à tout le monde, ou à un message précis (« Répondre »), et supprimer un message déplacé.
             </p>
-            <ClassChat classId={id} />
+            <ClassChat compact classId={id} />
           </div>
         )}
         {tab === "eleves" &&

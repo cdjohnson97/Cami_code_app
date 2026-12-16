@@ -8,7 +8,7 @@ const config: CapacitorConfig = {
   webDir: "dist-embarque",
   android: { allowMixedContent: false },
   plugins: {
-    LocalNotifications: { iconColor: "#014F86" },
+    LocalNotifications: { smallIcon: "ic_stat_kya", iconColor: "#014F86" },
   },
 };
 

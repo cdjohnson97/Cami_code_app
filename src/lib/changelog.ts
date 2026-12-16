@@ -10,6 +10,16 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.21.1",
+    date: "2026-12-16",
+    title: "Messages et notifications plus clairs",
+    items: [
+      { emoji: "👀", text: "Dans les messages privés, « Vu » t’indique que ton prof a lu ton message." },
+      { emoji: "🔔", text: "La cloche ne montre plus que les nouvelles notifications." },
+      { emoji: "🤖", text: "Sur Android, la tête de Kya apparaît en haut du téléphone quand tu reçois une notification." },
+    ],
+  },
+  {
     version: "1.21.0",
     date: "2026-12-16",
     title: "Ton espace classe tout neuf",
