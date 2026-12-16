@@ -1,6 +1,6 @@
 // L'accueil de l'élève qui revient (HomeDashboard) : où reprendre, depuis quand, sa semaine, la
 // prochaine tenue de Kya. Fonctions pures, testées (tests/unit/resume.test.ts).
-import { flatChapters, findChapterEntry, firstUnfinishedChapterId } from "./progress";
+import { flatChapters, missionPartOf, findChapterEntry, firstUnfinishedChapterId } from "./progress";
 import { OUTFITS } from "./kyaLook";
 import { achievements, isUnlocked, unlockHint, unlockProgress } from "./kyaUnlocks";
 import type { Chapter, Exercise, Phase } from "./types";
@@ -62,7 +62,8 @@ export function resumePoint(s: { completed: Record<string, boolean>; code: Recor
     index,
     count: list.length,
     doneInChapter: list.filter((x) => s.completed[x.id]).length,
-    draft: code && code.trim() && code.trim() !== exercise.starter.trim() ? code : null,
+    // (une mission Git ou SQL ne se montre pas comme un brouillon de Python)
+    draft: !missionPartOf(entry.chapter.id) && code && code.trim() && code.trim() !== exercise.starter.trim() ? code : null,
     at: last?.at ?? null,
     moved,
   };

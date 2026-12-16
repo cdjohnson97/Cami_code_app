@@ -1,10 +1,11 @@
 // The app's URLs. Single source of truth shared by the server (which pages exist, their <title>)
 // and the client (navigation, active link, back/forward). The app itself stays one long-lived
 // client tree — see app/(parcours)/ — the URL just says which view it shows.
-import { findChapterEntry, flatChapters } from "./progress";
+import { findChapterEntry, flatChapters, MISSION_PARTS, missionPartOf } from "./progress";
 
-export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python" | "guide";
-export type Route = { view: View } | { view: "chapter"; chapterId: string };
+export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python" | "guide" | "git" | "sql";
+/** `partChapter` : /git/<chapitre> ou /sql/<chapitre>, un chapitre précis d'une partie à missions. */
+export type Route = { view: View; partChapter?: string } | { view: "chapter"; chapterId: string };
 
 export const HOME: Route = { view: "home" };
 
@@ -24,6 +25,8 @@ const SLUGS: Record<Exclude<View, "home">, string> = {
   complexite: "complexite",
   "complexite-python": "complexite-python",
   guide: "guide",
+  git: "git",
+  sql: "sql",
 };
 const VIEW_BY_SLUG = Object.fromEntries(Object.entries(SLUGS).map(([view, slug]) => [slug, view])) as Record<string, View>;
 
@@ -41,6 +44,8 @@ const VIEW_TITLES: Record<Exclude<View, "home">, string> = {
   complexite: "Le voyage du grand O",
   "complexite-python": "Le voyage du grand O en Python",
   guide: "Guide : l'éditeur et VS Code",
+  git: "Git : garder toutes ses versions",
+  sql: "SQL : interroger une base de données",
 };
 
 /** Pages plein écran (une histoire avec Kya, sans menu ni barre latérale). */
@@ -53,12 +58,15 @@ export const GRAND_O_VOYAGES: Record<string, View> = { "a-complexite": "complexi
 export function routeForTarget(target: string): Route {
   if (target === "home") return HOME;
   if (target in SLUGS) return { view: target as View };
+  const part = missionPartOf(target);
+  if (part) return { view: part.id as "git" | "sql", partChapter: target };
   return { view: "chapter", chapterId: target };
 }
 
 export function pathFor(route: Route): string {
   if (route.view === "chapter") return `/${CHAPTER_SEGMENT}/${encodeURIComponent(route.chapterId)}`;
   if (route.view === "home") return "/";
+  if (route.partChapter) return `/${SLUGS[route.view]}/${route.partChapter}`;
   return `/${SLUGS[route.view]}`;
 }
 
@@ -71,9 +79,10 @@ export function routeFromSegments(segments: string[]): Route | null {
     const view = VIEW_BY_SLUG[segments[0]];
     return view ? { view } : null;
   }
-  if (segments.length === 2 && segments[0] === CHAPTER_SEGMENT && findChapterEntry(segments[1])) {
+  if (segments.length === 2 && segments[0] === CHAPTER_SEGMENT && !missionPartOf(segments[1]) && findChapterEntry(segments[1])) {
     return { view: "chapter", chapterId: segments[1] };
   }
+  if (segments.length === 2 && missionPartOf(segments[1])?.id === segments[0]) return routeForTarget(segments[1]);
   return null;
 }
 
@@ -91,6 +100,8 @@ export function titleFor(route: Route): string {
     const entry = findChapterEntry(route.chapterId);
     return entry ? `${entry.chapter.title} · ${entry.phase.label} · KyaCode` : "KyaCode";
   }
+  const entry = route.partChapter && findChapterEntry(route.partChapter);
+  if (entry) return `${entry.chapter.title} · ${entry.phase.shortLabel} · KyaCode`;
   return `${VIEW_TITLES[route.view]} · KyaCode`;
 }
 
@@ -100,5 +111,6 @@ export function allRouteSegments(): string[][] {
     [],
     ...Object.values(SLUGS).map((slug) => [slug]),
     ...flatChapters().map((x) => [CHAPTER_SEGMENT, x.chapter.id]),
+    ...MISSION_PARTS.flatMap((p) => p.chapters.map((c) => [p.id, c.id])),
   ];
 }

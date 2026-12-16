@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
 import { PHASE_ORDER, CURRICULUM } from "@/lib/curriculum";
-import { completedCount, totalExerciseCount, phaseProgress, BADGES, badgeTitle } from "@/lib/progress";
+import { ALL_PARTS, completedCount, totalExerciseCount, phaseProgress, BADGES, badgeTitle } from "@/lib/progress";
 import { PART_META } from "@/lib/partMeta";
 import { Mascot } from "./Mascot";
 import { CountUp } from "./CountUp";
@@ -198,8 +198,8 @@ export function StatsPage() {
       <section className={`${card} mb-6 px-5 py-5 sm:px-6`} style={cardStyle}>
         <h2 className="mb-4 text-lg font-semibold">Par partie</h2>
         <ul className="m-0 flex list-none flex-col gap-4 p-0">
-          {PHASE_ORDER.map((pid, i) => {
-            const phase = CURRICULUM[pid];
+          {ALL_PARTS.map((phase, i) => {
+            const pid = phase.id;
             const meta = PART_META[pid];
             const p = phaseProgress(phase, completed);
             return (
@@ -257,8 +257,8 @@ export function StatsPage() {
           Une case par exercice, rangées par chapitre. Chaque réussite en allume une.
         </p>
         <div className="flex flex-col gap-3">
-          {PHASE_ORDER.map((pid, pi) => {
-            const phase = CURRICULUM[pid];
+          {ALL_PARTS.map((phase, pi) => {
+            const pid = phase.id;
             const meta = PART_META[pid];
             let n = 0;
             return (

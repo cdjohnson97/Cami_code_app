@@ -20,6 +20,8 @@ import { SandboxPage } from "./SandboxPage";
 import { CertificatePage } from "./CertificatePage";
 import { BadgesPage } from "./BadgesPage";
 import { AtelierPage } from "./AtelierPage";
+import { SqlPage } from "./sql/SqlPage";
+import { GitPage } from "./git/GitPage";
 import { GuidePage } from "./GuidePage";
 import { SettingsPage } from "./SettingsPage";
 import { KyaStoryPage, StoryPlayer } from "./kyaStory/KyaStoryPage";
@@ -212,6 +214,8 @@ export function AppShell() {
                 {route.view === "reglages" && <SettingsPage />}
                 {route.view === "atelier" && <AtelierPage />}
                 {route.view === "guide" && <GuidePage />}
+                {route.view === "git" && <GitPage chapterId={route.partChapter} />}
+                {route.view === "sql" && <SqlPage chapterId={route.partChapter} />}
               </motion.div>
             </AnimatePresence>
           )}

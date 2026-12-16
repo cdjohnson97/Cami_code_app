@@ -51,6 +51,8 @@
   --part-avance-soft: #E9E0F7;
   --part-ia: #0E7C93;
   --part-ia-soft: #D6F1F5;
+  --part-sql: #A8396B;
+  --part-sql-soft: #F8E1EB;
 
   --m-body: var(--accent);
   --m-face: #FFFFFF;
@@ -94,6 +96,8 @@
     --part-avance-soft: #2A2140;
     --part-ia: #4FD1E5;
     --part-ia-soft: #0F2E35;
+    --part-sql: #F094BB;
+    --part-sql-soft: #3B1A2A;
   }
 }
 
@@ -111,6 +115,7 @@ html[data-theme="light"] {
   --part-python: #1E8F72; --part-python-soft: #DCF1E7;
   --part-avance: #6D4AAE; --part-avance-soft: #E9E0F7;
   --part-ia: #0E7C93; --part-ia-soft: #D6F1F5;
+  --part-sql: #A8396B; --part-sql-soft: #F8E1EB;
 }
 html[data-theme="dark"] {
   --bg: #0F1622; --paper: #172131; --sidebar: #0C121C;
@@ -126,6 +131,7 @@ html[data-theme="dark"] {
   --part-python: #5FD3AE; --part-python-soft: #163329;
   --part-avance: #B79CF0; --part-avance-soft: #2A2140;
   --part-ia: #4FD1E5; --part-ia-soft: #0F2E35;
+  --part-sql: #F094BB; --part-sql-soft: #3B1A2A;
 }
 
 @theme inline {

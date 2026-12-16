@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_LOOK, FREE_OUTFITS, isLook, isSwatches, lookPalette, MAX_SWATCHES, mix, OUTFITS, withSwatch } from "@/lib/kyaLook";
+import { ALL_PARTS } from "@/lib/progress";
 import { achievements, isUnlocked, unlockHint, unlockProgress } from "@/lib/kyaUnlocks";
-import { CURRICULUM, PHASE_ORDER } from "@/lib/curriculum";
-import type { Chapter } from "@/lib/types";
 
 const outfit = (id: string) => OUTFITS.find((o) => o.id === id)!;
-const allIds = () => PHASE_ORDER.flatMap((p: string) => (CURRICULUM[p].chapters as Chapter[]).flatMap((c) => c.exercises.map((e) => e.id)));
+const allIds = () => ALL_PARTS.flatMap((p) => p.chapters.flatMap((c) => c.exercises.map((e) => e.id)));
 const doneMap = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, true]));
 
 describe("le look de Kya", () => {
@@ -24,11 +23,11 @@ describe("le look de Kya", () => {
     expect(isUnlocked(outfit("toque"), achievements(doneMap(ids.slice(1))))).toBe(false);
     const all = achievements(doneMap(ids));
     expect(OUTFITS.every((o) => isUnlocked(o, all))).toBe(true);
-    expect(all.parts).toBe(PHASE_ORDER.length);
+    expect(all.parts).toBe(ALL_PARTS.length);
   });
 
   it("débloque le foulard en wax en terminant le premier chapitre", () => {
-    const first = (CURRICULUM[PHASE_ORDER[0]].chapters as Chapter[])[0];
+    const first = ALL_PARTS[0].chapters[0];
     const a = achievements(doneMap(first.exercises.map((e) => e.id)));
     expect(a.chapters).toBe(1);
     expect(isUnlocked(outfit("foulard"), a)).toBe(true);

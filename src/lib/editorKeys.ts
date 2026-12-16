@@ -16,6 +16,7 @@ const lineEndOf = (v: string, pos: number) => {
 
 /** A line that opens a block: the next line goes one level deeper. */
 export function opensBlock(line: string, lang: string): boolean {
+  if (lang === "sql") return line.trimEnd().endsWith("(");
   const t = line.replace(/#.*$/, "").trim();
   if (!t) return false;
   if (lang === "pseudo") {
@@ -26,6 +27,7 @@ export function opensBlock(line: string, lang: string): boolean {
 
 /** A Python line after which the block is over (return, break…): the next line goes one level up. */
 function endsBlock(line: string, lang: string): boolean {
+  if (lang === "sql") return false;
   if (lang === "pseudo") return /^\s*RETOURNER\b/.test(line);
   return /^\s*(return\b|break$|continue$|pass$|raise\b)/.test(line.replace(/#.*$/, "").trimEnd());
 }
@@ -109,20 +111,20 @@ export function autoPair(v: string, start: number, end: number, ch: string): Edi
 }
 
 /** Ctrl+/ : comment or uncomment the selected lines with "# ". */
-export function toggleComment(v: string, start: number, end: number): Edit {
+export function toggleComment(v: string, start: number, end: number, mark = "#"): Edit {
   const from = lineStartOf(v, start);
   const lastPos = end > start && v[end - 1] === "\n" ? end - 1 : end;
   const to = lineEndOf(v, lastPos);
   const lines = v.slice(from, to).split("\n");
   const filled = lines.filter((l) => l.trim());
-  const uncomment = filled.length > 0 && filled.every((l) => /^\s*#/.test(l));
+  const uncomment = filled.length > 0 && filled.every((l) => l.trimStart().startsWith(mark));
   let firstDelta = 0;
   let total = 0;
   const out = lines.map((l, i) => {
     if (!l.trim()) return l;
     const ind = l.match(/^\s*/)![0];
     if (uncomment) {
-      const rest = l.slice(ind.length).replace(/^# ?/, "");
+      const rest = l.slice(ind.length).slice(mark.length).replace(/^ /, "");
       const d = rest.length + ind.length - l.length;
       if (i === 0) firstDelta = d;
       total += d;

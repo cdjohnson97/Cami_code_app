@@ -1,4 +1,4 @@
-// Presentation metadata for the 4 parts of the course — kept separate from CURRICULUM (which only
+// Presentation metadata for the parts of the course — kept separate from CURRICULUM (which only
 // carries label/shortLabel/langTag) so the home page can show a correct, distinct tagline per part.
 // This is also where the "Partie 4 talked about Python" mislabeling gets fixed for good: its
 // tagline is explicitly about AI, never about Python syntax.
@@ -26,5 +26,17 @@ export const PART_META: Record<string, { icon: string; tagline: string; color: s
     tagline: "Coder tes premières intelligences artificielles, pas à pas — pas de théorie, juste des mini-IA que tu construis toi-même.",
     color: "var(--part-ia)",
     soft: "var(--part-ia-soft)",
+  },
+  git: {
+    icon: "🌿",
+    tagline: "Garder toutes les versions de ton travail et coder à plusieurs, dans un vrai terminal.",
+    color: "var(--accent)",
+    soft: "var(--accent-soft)",
+  },
+  sql: {
+    icon: "🗄️",
+    tagline: "Poser des questions à une base de données : chercher, compter, relier et modifier des tables.",
+    color: "var(--part-sql)",
+    soft: "var(--part-sql-soft)",
   },
 };

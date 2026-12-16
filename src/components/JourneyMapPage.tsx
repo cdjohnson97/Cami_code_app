@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
-import { flatChapters, chapterDone, isChapterUnlocked, type FlatEntry } from "@/lib/progress";
+import { MISSION_PARTS, flatChapters, chapterDone, isChapterUnlocked, type FlatEntry } from "@/lib/progress";
 import { MAP_ICONS, PHASE_ORDER, CURRICULUM } from "@/lib/curriculum";
 import { PART_META } from "@/lib/partMeta";
 import { AppLink } from "./AppLink";
@@ -246,7 +246,7 @@ export function JourneyMapPage() {
                 const nx = xFor(r.n);
                 const cy = r.y + r.h / 2;
                 const left = wide ? r.n % 2 === 0 : true; // la gare à gauche de sa carte ?
-                const cardW = wide ? Math.min(360, width * 0.5) : width - 70;
+                const cardW = wide ? Math.min(360, width * 0.5) : width - 73;
                 const cardLeft = left ? nx + 38 : nx - 38 - cardW;
                 const status = done
                   ? `Terminé · ${total}/${total}`
@@ -340,7 +340,7 @@ export function JourneyMapPage() {
                     <motion.div
                       className="absolute"
                       style={{ left: cardLeft, top: cy - 44, width: cardW }}
-                      initial={reduced ? false : { opacity: 0, x: left ? 26 : -26 }}
+                      initial={reduced ? false : { opacity: 0, x: wide && left ? 26 : -26 }}
                       whileInView={{ opacity: 1, x: 0 }}
                       viewport={{ once: true, margin: "-40px" }}
                       transition={{ type: "spring", stiffness: 170, damping: 22 }}
@@ -392,6 +392,33 @@ export function JourneyMapPage() {
           </>
         )}
       </div>
+
+      {/* ── Git et SQL : des lignes à part, qui se suivent en même temps que le voyage ─────── */}
+      {MISSION_PARTS.map((part) => (
+      <section key={part.id} className="mt-10 max-w-[820px]" aria-labelledby={`carte-${part.id}`}>
+        <h2 id={`carte-${part.id}`} className="m-0 text-[19px]">
+          <span aria-hidden="true">{PART_META[part.id].icon}</span> {part.label} · {part.shortLabel}
+        </h2>
+        <p className="m-0 mb-3 mt-1 text-[14.5px]" style={{ color: "var(--ink-soft)" }}>{PART_META[part.id].tagline}</p>
+        <ul className="m-0 grid list-none grid-cols-1 gap-2.5 p-0 sm:grid-cols-2">
+          {part.chapters.map((c, i) => {
+            const open = isChapterUnlocked(c.id, completed);
+            const passed = c.exercises.filter((e) => completed[e.id]).length;
+            const cls = "block rounded-2xl border px-4 py-3 no-underline";
+            const style = { background: "var(--paper)", borderColor: "var(--line)", color: "var(--ink)", opacity: open ? 1 : 0.55 };
+            const body = (
+              <>
+                <b className="block text-[15px]">{i + 1}. {c.title}</b>
+                <span className="text-[12.5px]" style={{ color: "var(--ink-soft)" }}>
+                  {!open ? "🔒 Verrouillé" : gate.mustSignIn(c.id) ? "🔐 Connexion requise" : passed === c.exercises.length ? "✓ Terminé" : `${passed}/${c.exercises.length} missions`}
+                </span>
+              </>
+            );
+            return <li key={c.id}>{open ? <AppLink to={c.id} className={cls} style={style}>{body}</AppLink> : <div className={cls} style={style}>{body}</div>}</li>;
+          })}
+        </ul>
+      </section>
+      ))}
     </div>
   );
 }

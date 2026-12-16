@@ -15,7 +15,7 @@ import { nextVisit, type VisitKind } from "@/lib/mishkaVisits";
 import { kyaDialogue, mishkaLine, type LineContext } from "@/lib/mishkaLines";
 import { MISHKA_STILL } from "@/lib/mishkaAssets";
 import { MISHKA_SAY, type MishkaSay, MISHKA_REVIEW, reviewTimings, type MishkaReview } from "@/lib/mishkaSay";
-import { completedCount, findChapterEntry, firstUnfinishedChapterId } from "@/lib/progress";
+import { ALL_PARTS, completedCount, findChapterEntry, firstUnfinishedChapterId } from "@/lib/progress";
 import { CURRICULUM, PHASE_ORDER } from "@/lib/curriculum";
 import { detectWebgl } from "../Mascot";
 import type { MishkaMood } from "./Mishka3D";
@@ -75,7 +75,7 @@ export function MishkaCameo({ reduced }: { reduced: boolean }) {
   const context = useCallback((): LineContext => {
     const s = useAppStore.getState();
     const entry = findChapterEntry(firstUnfinishedChapterId(s.completed));
-    const part = entry ? PHASE_ORDER.findIndex((pid: string) => CURRICULUM[pid] === entry.phase) + 1 : 4;
+    const part = entry ? ALL_PARTS.findIndex((p) => p === entry.phase) + 1 : 4;
     return { name: s.name, gender: s.gender, a: achievements(s.completed), part: Math.max(1, part) };
   }, []);
 

@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { collections } from "@/lib/cloud/mongo";
 import { exerciseStatus, type ExerciseStatus } from "@/lib/adminStats";
 import { highlightCode } from "@/lib/highlight";
-import { completedCount, flatChapters, langKeyFor, totalExerciseCount } from "@/lib/progress";
-import { PHASE_ORDER, CURRICULUM } from "@/lib/curriculum";
+import { ALL_PARTS, completedCount, allChapters, langKeyFor, totalExerciseCount } from "@/lib/progress";
 import type { Chapter } from "@/lib/types";
 import { checkAdminAccess } from "../../access";
 import { Avatar, Message, ProgressBar, Reveal, RolePill, Shell, StatCard, StatGrid, formatDate } from "../../ui";
@@ -56,12 +55,12 @@ export default async function LearnerPage({ params }: Props) {
   const done = completedCount(prog?.completed || {});
   const pct = total ? Math.round((done / total) * 100) : 0;
   const name = prefs?.name || user.name || "(sans nom)";
-  const stuckCount = flatChapters().reduce(
+  const stuckCount = allChapters().reduce(
     (n, { chapter }) => n + chapter.exercises.filter((ex) => exerciseStatus(prog, ex) === "started").length,
     0
   );
 
-  const passedWithAid = flatChapters().reduce(
+  const passedWithAid = allChapters().reduce(
     (n, { chapter }) => n + chapter.exercises.filter((ex) => prog?.usedSolution?.[ex.id] || prog?.usedPaste?.[ex.id]).length,
     0
   );
@@ -94,8 +93,8 @@ export default async function LearnerPage({ params }: Props) {
         <StatCard index={3} icon="sparkle" tone={passedWithAid ? "error" : "ia"} label="Validés avec aide" value={passedWithAid} hint="solution ou code collé" />
       </StatGrid>
 
-      {PHASE_ORDER.map((pid: string, pi: number) => {
-        const phase = CURRICULUM[pid];
+      {ALL_PARTS.map((phase, pi) => {
+        const pid = phase.id;
         const lang = langKeyFor(pid);
         return (
           <Reveal key={pid} delay={Math.min(pi, 3) * 0.04} className="mb-9">

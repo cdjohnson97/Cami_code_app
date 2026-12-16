@@ -1,19 +1,16 @@
 // Which of Kya's outfits are unlocked, from the learner's progress. Pure functions (tested).
-import { CURRICULUM, PHASE_ORDER } from "./curriculum";
 import type { Unlock } from "./kyaLook";
 
 /** Anything unlocked by progress: one of Kya's outfits, one of Mishka's accessories… */
 type Lockable = { unlock: Unlock };
-import { chapterDone, completedCount, totalExerciseCount } from "./progress";
-import type { Chapter } from "./types";
+import { ALL_PARTS, chapterDone, completedCount, totalExerciseCount } from "./progress";
 
 export type Achievements = { exercises: number; chapters: number; parts: number; total: number };
 
 export function achievements(completed: Record<string, boolean>): Achievements {
   let chapters = 0;
   let parts = 0;
-  for (const pid of PHASE_ORDER) {
-    const list = CURRICULUM[pid].chapters as Chapter[];
+  for (const { chapters: list } of ALL_PARTS) {
     const done = list.filter((ch) => chapterDone(ch, completed)).length;
     chapters += done;
     if (list.length && done === list.length) parts++;

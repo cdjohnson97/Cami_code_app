@@ -1,9 +1,12 @@
 // Cosmetic syntax highlighter for the pseudocode DSL and the Python subset — ported verbatim
 // from the original app (pure function, no DOM dependency, trivial to carry over as-is).
 
+import { SQL_KEYWORDS } from "./sql/engine";
+
 const KEYWORDS: Record<string, string[]> = {
   pseudo: ["SI","ALORS","SINON","SINONSI","FINSI","TANTQUE","TANT","QUE","FINTANTQUE","POUR","DE","A","PAS","FINPOUR","FONCTION","RETOURNER","FINFONCTION","VRAI","FAUX","RIEN","ET","OU","NON","VARIABLE","AFFICHER"],
   python: ["def","if","elif","else","while","for","in","range","return","True","False","None","and","or","not","print","class","break","continue","self","import"],
+  sql: SQL_KEYWORDS,
 };
 
 export function escapeHtml(s: string): string {
@@ -21,7 +24,7 @@ export function highlightCode(code: string, lang: string): string {
       const n = line.length;
       while (i < n) {
         const c = line[i];
-        if (c === "#") {
+        if (lang === "sql" ? line.startsWith("--", i) : c === "#") {
           out += `<span class="tok-com">${escapeHtml(line.slice(i))}</span>`;
           break;
         }
@@ -29,7 +32,7 @@ export function highlightCode(code: string, lang: string): string {
           const q = c;
           let j = i + 1;
           while (j < n && line[j] !== q) {
-            if (line[j] === "\\") j++;
+            if (line[j] === "\\" && lang !== "sql") j++;
             j++;
           }
           const seg = line.slice(i, Math.min(j + 1, n));
@@ -48,7 +51,7 @@ export function highlightCode(code: string, lang: string): string {
           let j = i;
           while (j < n && /[A-Za-zÀ-ÖØ-öø-ÿ0-9_]/.test(line[j])) j++;
           const word = line.slice(i, j);
-          if (kwSet.has(word)) out += `<span class="tok-kw">${escapeHtml(word)}</span>`;
+          if (kwSet.has(lang === "sql" ? word.toUpperCase() : word)) out += `<span class="tok-kw">${escapeHtml(word)}</span>`;
           else if (line[j] === "(") out += `<span class="tok-fn">${escapeHtml(word)}</span>`;
           else out += escapeHtml(word);
           i = j;
