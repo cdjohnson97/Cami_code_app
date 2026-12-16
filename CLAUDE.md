@@ -735,6 +735,12 @@ reprend **le cours, le moteur et les correcteurs du site** sans les recopier : e
   du texte de chaque fichier d'exercice (`snapshots`), l'ajout trouvé par `insertedPart` (core, testé), le texte d'avant
   remis par `WorkspaceEdit` puis enregistré, et un `FileSystemWatcher` pour les fichiers fermés écrits sur le disque
   (comparés à `local.code`). Une mise en forme (seulement des espaces) ne compte pas. Testé dans VS Code (`run-tests.sh`).
+- **Espace prof dans VS Code (0.5.0, 2026-12-16)** : `src/teacher.ts`. Compte `teacher`/`admin` (rôle lu dans `/api/me`) →
+  vue « Mes élèves en direct » (`kyacode.eleves`, contexte `kyacode.teacher`), relue toutes les 10 s (30 s si cachée), pastille
+  = élèves bloqué·e·s. Le code s'ouvre en lecture seule (`kyacode-eleve:`, relu toutes les 3 s), les mots passent par l'API de
+  commentaires de VS Code. L'onglet est **figé sur un exercice** (lien « suivre » si l'élève change), sinon un mot en cours
+  d'écriture partirait sur le mauvais. Mêmes routes `live` que le site, qui acceptent maintenant le jeton (`currentUserId`).
+  Test avec un faux serveur dans `test/suite.ts`. Si VS Code attend une mise à jour, les tests ne démarrent pas : fermer VS Code.
 - **Présence** (`lib/app/presence.ts`, testé ; `POST/GET /api/app/presence`) : l'extension envoie un signe de vie (jeton
   d'appareil) à l'ouverture d'un exercice puis au plus toutes les 2 min tant que VS Code a le focus et qu'on y travaille
   (`users.vscode = { seenAt, exerciseId }`). Le site (`VscodePresence`, accueil, Réglages, guide) relit toutes les
@@ -1289,6 +1295,10 @@ tests, `runCustom`), le vrai moteur du cours, 200 000 étapes au plus.
 - Dans un devoir, un exercice de prof s'écrit `custom:<id Mongo>` dans `exerciseIds` (`isCustomId`, `lib/devoirs.ts`) ;
   `devoirRow` prend leur état en 5e argument (`customStates`). Suivi, tableau de bord, liste élève et code en direct
   (`?exercice=custom:…`) les gèrent. Page élève : `/eleve/exercice/[id]`.
+- **Donner un exercice (2026-12-16)** : créer un exercice ne le montre à personne, et rien ne le disait (signalé par l'utilisateur).
+  `GiveExercise.tsx` s'ouvre dès la création et sur chaque carte : un devoir d'un exercice par classe cochée (`POST /api/devoirs`).
+  La carte dit « Donné à … » ou « Pas encore donné » (`givenTo`, `classes` dans `GET /api/exercices-profs`). `access` ouvre aussi
+  l'exercice quand il est le défi de la classe (avant : 403). Testé : `customAccess.test.ts` ; pas contre une base.
 - **Piège trouvé** : ne jamais mettre un `CodeEditor` dans `Field` (un `<label>`) : un clic dans l'éditeur activait le premier
   bouton de sa barre de symboles (« Indenter », 4 espaces). D'où `CodeField` (un `div`).
 - Vérifié : tests unitaires (`customExercise.test.ts`, `devoirs.test.ts`) et Chromium avec l'API **simulée** (prof : test raté
@@ -1307,6 +1317,15 @@ tests, `runCustom`), le vrai moteur du cours, 200 000 étapes au plus.
 - **Discussion de classe** (`class_messages`, `api/classes/[id]/messages`, `components/class/ClassChat.tsx`) : élèves
   membres, prof propriétaire, admin (`lib/cloud/classAccess.ts`, rôle relu en base). Réponse à un message précis
   (`replyTo`), suppression par l'auteur·rice ou le ou la prof, 20 messages/min, 1000 caractères. Relue toutes les 5 s.
+- **Menus sur téléphone (2026-12-16)** : `/enseignant/discussions` (menu « Discussions », `?classe=`) montre la discussion de chaque
+  classe ; l'onglet de la classe reste. Le menu des espaces staff est une grille (icône au-dessus du nom), et les onglets (`Tabs`)
+  passent à la ligne sous 1024 px : une bande qui défile, sans barre visible, cachait « Discussion » et « Paramètres ».
+- **Cloche du prof (2026-12-16)** : `TeacherBell.tsx` (barre du haut, pages `/enseignant` seulement) remplace la carte Notifications.
+  Nombre = pas encore vues (`key` de `teacherNotifications`, clé locale `cami_teacher_notifs_seen`) ; ouvrir la liste les marque vues.
+  Données partagées avec l'accueil par `useTeacherBoard`.
+- **Classes créées par l'admin seulement (2026-12-16)** : `POST /api/classes {action:"create"}` refuse tout autre rôle (403). L'admin
+  choisit le ou la prof (`teacherId`, à la création ou par `PATCH /api/classes/[id]`, admin seulement) dans `/admin/classes` ; sans
+  choix, la classe reste à l'admin (« Pas encore de prof »). Testé : `classCreation.test.ts`, fausse base.
 - **Badges** : avant, le prof créait des badges que personne ne recevait. Maintenant `awards: { userId, at }[]`,
   `PATCH /api/classes/[id]/badges { badgeId, studentId, award }` et `DELETE ?badge=` (propriétaire ou admin),
   `BadgeAwards.tsx` (cases à cocher par élève).
@@ -1407,6 +1426,7 @@ Quatre causes empêchaient la connexion d'aboutir dans le logiciel PC ; à ne pa
   « Voir la ligne » → `point`. Mishka ne vient pas pendant ce temps (`[data-professeur]`). Côté enseignant :
   `components/staff/ProfWelcome.tsx` dans `PageHeader` (prop `figure`) : salut, applaudit (devoir terminé), `look` si un·e élève
   est bloqué·e, sinon travaille au fax (`FaxMachine`, formes three ; il recule de 0,8 m car le clip avance vers la machine).
+  Sous 640 px, il se tient en bas à droite de l'écran (portail dans `body`, ne bloque pas les touchers).
 - **Tenues** `motifs` et `bleu` (offertes). Mixamo ne trouve qu'un doigt par main sur `motifs` (deux essais) :
   `scripts/mishka-hands.mjs` (`graftHands`, liste `ONE_FINGER`) lui copie les cinq doigts de `bleu`, dont la main a la même
   forme. Donc construire `bleu.glb` avant `motifs`. `Mishka3D` retire toujours des clips les pistes sans os.

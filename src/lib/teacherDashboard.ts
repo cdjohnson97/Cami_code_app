@@ -39,7 +39,8 @@ export type Dashboard = {
   chat?: { classId: string; unread: number; last: { author: string; text: string; at: number } | null }[];
 };
 
-export type TeacherNotif = { kind: "stuck" | "finished" | "chat"; at: number; classId: string; studentId?: string; text: string };
+/** `key` : la même notification d'une lecture à l'autre (pour savoir ce qui a déjà été vu). */
+export type TeacherNotif = { key: string; kind: "stuck" | "finished" | "chat"; at: number; classId: string; studentId?: string; text: string };
 
 /** Les notifications de l'accueil enseignant : élèves bloqué·e·s en tête, puis devoirs finis et messages, du plus récent au plus ancien. */
 export function teacherNotifications(d: Dashboard, classId: string | null): TeacherNotif[] {
@@ -48,12 +49,12 @@ export function teacherNotifications(d: Dashboard, classId: string | null): Teac
   const out: TeacherNotif[] = [];
   for (const s of d.students)
     if (s.card.state === "stuck" && s.classIds.some(inClass))
-      out.push({ kind: "stuck", at: s.card.seenAt ?? d.now, classId: s.classIds.find(inClass)!, studentId: s.id, text: `${s.name} semble bloqué·e sur « ${s.card.exerciseTitle ?? "un exercice"} »${s.card.fails ? ` (${s.card.fails} essais ratés)` : ""}.` });
+      out.push({ key: `stuck:${s.id}:${s.card.exerciseId ?? ""}`, kind: "stuck", at: s.card.seenAt ?? d.now, classId: s.classIds.find(inClass)!, studentId: s.id, text: `${s.name} semble bloqué·e sur « ${s.card.exerciseTitle ?? "un exercice"} »${s.card.fails ? ` (${s.card.fails} essais ratés)` : ""}.` });
   for (const f of d.finished ?? [])
-    if (inClass(f.classId)) out.push({ kind: "finished", at: f.at, classId: f.classId, studentId: f.studentId, text: `${nameOf.get(f.studentId) ?? "Un·e élève"} a terminé le devoir « ${f.title} ».` });
+    if (inClass(f.classId)) out.push({ key: `finished:${f.devoirId}:${f.studentId}`, kind: "finished", at: f.at, classId: f.classId, studentId: f.studentId, text: `${nameOf.get(f.studentId) ?? "Un·e élève"} a terminé le devoir « ${f.title} ».` });
   for (const c of d.chat ?? [])
     if (c.unread && inClass(c.classId) && c.last)
-      out.push({ kind: "chat", at: c.last.at, classId: c.classId, text: `${c.unread} nouveau${c.unread > 1 ? "x" : ""} message${c.unread > 1 ? "s" : ""} dans la discussion. Dernier, de ${c.last.author} : « ${c.last.text.slice(0, 80)} »` });
+      out.push({ key: `chat:${c.classId}:${c.last.at}`, kind: "chat", at: c.last.at, classId: c.classId, text: `${c.unread} nouveau${c.unread > 1 ? "x" : ""} message${c.unread > 1 ? "s" : ""} dans la discussion. Dernier, de ${c.last.author} : « ${c.last.text.slice(0, 80)} »` });
   // Les élèves bloqué·e·s d'abord (c'est urgent), puis le reste du plus récent au plus ancien.
   return out.sort((a, b) => Number(b.kind === "stuck") - Number(a.kind === "stuck") || b.at - a.at);
 }

@@ -55,7 +55,7 @@ export function CustomExerciseEditor({ initial, onSaved, onCancel }: { initial?:
     const d = (await r.json().catch(() => ({}))) as { error?: string; id?: string };
     setBusy(false);
     if (!r.ok) return void alertError(d.error ?? "Impossible d’enregistrer l’exercice.");
-    void toast(initial ? "Exercice modifié" : "Exercice créé : ajoute-le à un devoir");
+    void toast(initial ? "Exercice modifié" : "Exercice créé : donne-le maintenant à tes élèves");
     onSaved(d.id ?? initial!.id);
   }
 

@@ -21,6 +21,7 @@ export function MishkaFigure({ mood, size, reduced, prof = false, facing, onRead
   const dark = useResolvedTheme(theme) === "dark";
   const webgl = useSyncExternalStore(noSubscribe, detectWebgl, () => false);
   const [failed, setFailed] = useState(false);
+  const [shown, setShown] = useState(false); // la 3D est dessinée
   const still = reduced || !webgl || failed || !MISHKA_READY;
   const img = (
     // eslint-disable-next-line @next/next/no-img-element
@@ -28,11 +29,15 @@ export function MishkaFigure({ mood, size, reduced, prof = false, facing, onRead
   );
   return (
     // le pantalon noir du Professeur se perdait sur le fond sombre : un halo clair derrière lui
-    <div style={{ width: Math.round(size * 0.7), height: size, background: prof && dark ? "radial-gradient(closest-side, rgba(150, 190, 230, 0.34), transparent)" : undefined }} aria-hidden="true">
+    <div className="relative" style={{ width: Math.round(size * 0.7), height: size, background: prof && dark ? "radial-gradient(closest-side, rgba(150, 190, 230, 0.34), transparent)" : undefined }} aria-hidden="true">
       {still ? img : (
-        <Suspense fallback={img}>
-          <Mishka3D prof={prof} facing={facing} look={look} mood={mood} size={size} reduced={reduced} dark={dark} onReady={onReady} onError={() => setFailed(true)} />
+        <>
+        {/* 5 Mo à charger : sa photo tient la place du Professeur en attendant (Mishka, elle, a plusieurs tenues) */}
+        {prof && !shown && <div className="absolute inset-0">{img}</div>}
+        <Suspense fallback={prof ? null : img}>
+          <Mishka3D prof={prof} facing={facing} look={look} mood={mood} size={size} reduced={reduced} dark={dark} onReady={() => { setShown(true); onReady?.(); }} onError={() => setFailed(true)} />
         </Suspense>
+        </>
       )}
     </div>
   );

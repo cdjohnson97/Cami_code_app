@@ -16,6 +16,7 @@ const timeFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "short", hour: "2-di
 
 export function ClassChat({ classId, onSeen }: { classId: string; onSeen?: () => void }) {
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [me, setMe] = useState("");
   const [staff, setStaff] = useState(false);
   const [text, setText] = useState("");
@@ -29,8 +30,9 @@ export function ClassChat({ classId, onSeen }: { classId: string; onSeen?: () =>
   }, [onSeen]);
 
   const load = useCallback(async () => {
-    const r = await fetch(`/api/classes/${classId}/messages`, { cache: "no-store" });
-    if (!r.ok) return;
+    const r = await fetch(`/api/classes/${classId}/messages`, { cache: "no-store" }).catch(() => null);
+    setFailed(!r?.ok);
+    if (!r?.ok) return;
     const d = (await r.json()) as { me: string; staff: boolean; messages: Msg[] };
     setMe(d.me);
     setStaff(d.staff);
@@ -92,7 +94,7 @@ export function ClassChat({ classId, onSeen }: { classId: string; onSeen?: () =>
         aria-live="polite"
       >
         {msgs === null ? (
-          <p className="m-auto text-[13.5px]" style={{ color: "var(--ink-faint)" }}>Chargement…</p>
+          <p className="m-auto text-[13.5px]" style={{ color: "var(--ink-faint)" }}>{failed ? "Impossible de charger la discussion. Nouvel essai dans quelques secondes…" : "Chargement…"}</p>
         ) : !msgs.length ? (
           <p className="m-auto max-w-xs text-center text-[13.5px]" style={{ color: "var(--ink-faint)" }}>Personne n’a encore écrit. Lance la discussion : une question, une astuce, un bonjour !</p>
         ) : (
@@ -152,9 +154,10 @@ export function ClassChat({ classId, onSeen }: { classId: string; onSeen?: () =>
             }}
             maxLength={MESSAGE_MAX}
             rows={1}
-            placeholder="Écris un message… (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)"
+            placeholder="Écris un message…"
+            title="Entrée pour envoyer, Maj+Entrée pour aller à la ligne"
             aria-label="Message"
-            className="max-h-32 min-h-10 flex-1 resize-y rounded-xl border px-3 py-2 text-[14px] outline-none focus:border-[var(--accent)]"
+            className="max-h-32 min-h-10 flex-1 resize-y rounded-xl border px-3 py-2 text-[16px] outline-none sm:text-[14px] focus:border-[var(--accent)]"
             style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
           />
           <Button icon="check" disabled={sending || !text.trim()} onClick={() => void send()}>Envoyer</Button>

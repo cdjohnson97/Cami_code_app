@@ -6,6 +6,7 @@ import {
   emptyLocal, exerciseFileName, findExercise, finishedChapter, insertedPart, isBlockInsert, mergeWithAccount, squash, nextExercise, recordPass, runCode,
   treeOf, verdictFor, type FoundExercise, type LocalProgress,
 } from "./core";
+import { TeacherSpace } from "./teacher";
 import type { FromPanel, ToPanel } from "./protocol";
 
 const STATE_KEY = "kyacode.progress";
@@ -23,6 +24,7 @@ let panelReady = false;
 let prefs: { kyaLook?: unknown; mishkaLook?: unknown; soundOn?: boolean } = {};
 let panelExercise: string | undefined;
 let signedIn = false;
+let teacher: TeacherSpace | undefined;
 
 // ---------- progression locale ----------
 
@@ -558,6 +560,7 @@ async function finishSignIn(code: string) {
 async function signOut() {
   await ctx.secrets.delete(TOKEN_KEY);
   await setSignedIn(false);
+  await teacher?.setActive(false);
   void vscode.window.showInformationMessage("Tu es déconnecté·e. Ta progression reste sur cet ordinateur.");
 }
 
@@ -572,7 +575,9 @@ async function sync(announce = false) {
       return;
     }
     if (!res.ok) throw new Error(String(res.status));
-    const me = (await res.json()) as { progress?: unknown; preferences?: Record<string, unknown> | null; name?: string | null };
+    const me = (await res.json()) as { progress?: unknown; preferences?: Record<string, unknown> | null; name?: string | null; role?: string };
+    // La vue « Mes élèves en direct » : le rôle vient du serveur, qui le revérifie à chaque appel.
+    void teacher?.setActive(me.role === "teacher" || me.role === "admin");
     const p = me.preferences ?? {};
     prefs = { kyaLook: p.kyaLook ?? undefined, mishkaLook: p.mishkaLook ?? undefined, soundOn: typeof p.soundOn === "boolean" ? p.soundOn : undefined };
     local = mergeWithAccount(local, me.progress);
@@ -618,7 +623,9 @@ export async function activate(context: vscode.ExtensionContext) {
   // Fichiers d'exercice écrits sur le disque par un autre programme (un agent) alors qu'ils sont fermés.
   const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, "**/*.{algo,py}"));
   for (const doc of vscode.workspace.textDocuments) if (exerciseOf(doc)) snapshots.set(doc.uri.toString(), doc.getText());
+  teacher = new TeacherSpace(api);
   context.subscriptions.push(
+    teacher,
     { dispose: () => clearInterval(heartbeat) },
     vscode.window.onDidChangeWindowState((w) => w.focused && beat()),
     vscode.window.onDidChangeVisibleTextEditors(() => notes.size && decorateNotes()),
@@ -679,7 +686,8 @@ export async function activate(context: vscode.ExtensionContext) {
   await setSignedIn(!!(await context.secrets.get(TOKEN_KEY)));
   void sync();
   // Lu par les tests d'intégration (test/suite.ts) : la progression locale, en lecture seule.
-  return { progress: (): LocalProgress => local };
+  const test = context.extensionMode === vscode.ExtensionMode.Test ? { teacher, finishSignIn, signOut } : {};
+  return { progress: (): LocalProgress => local, ...test };
 }
 
 export function deactivate() {

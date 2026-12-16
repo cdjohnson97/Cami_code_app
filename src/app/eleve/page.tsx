@@ -265,7 +265,7 @@ export default function ElevePage() {
           { key: "examens", label: "Examens", icon: "clock", count: exams.filter((d) => d.state !== "done").length || undefined },
           { key: "exercices", label: "Exercices du prof", icon: "edit", count: customs.filter((e) => e.status !== "passed").length || undefined },
           { key: "defi", label: "Défi de la semaine", icon: "trophy", count: news?.defi ? 1 : undefined },
-          { key: "discussion", label: "Discussion", icon: "users", count: news?.messages || undefined },
+          { key: "discussion", label: "Discussion", icon: "chat", count: news?.messages || undefined },
           { key: "annonces", label: "Annonces", icon: "megaphone", count: news?.annonces || undefined },
           { key: "badges", label: "Badges", icon: "trophy", count: news?.badges || undefined },
         ]}

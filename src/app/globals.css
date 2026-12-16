@@ -376,3 +376,8 @@ button:disabled { cursor: not-allowed; }
   animation: cami-skeleton 1.3s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) { .page-bone { animation: none; } }
+
+/* Accueil enseignant sur téléphone : le Professeur, en bas de l’écran, laisse la place aux fenêtres. */
+body:has([role="dialog"]) [data-professeur-mobile] {
+  visibility: hidden;
+}
