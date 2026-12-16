@@ -746,6 +746,10 @@ reprend **le cours, le moteur et les correcteurs du site** sans les recopier : e
   direct », « Exercices à donner » et « Devoirs donnés » (`src/teacherExercises.ts`). Donner = `POST /api/devoirs`, un devoir par classe.
   `lib/cloud/customs.ts`, `/api/devoirs` et son suivi acceptent maintenant le jeton (`currentUserId`). Tests quand VS Code attend une
   mise à jour : copier son dossier d'installation ailleurs et lancer `VSCODE_EXE=<copie>/Code.exe bash run-tests.sh`.
+- **Essais du prof et page « Bienvenue » (0.8.0, 2026-12-16)** : ▶ ouvre une copie de l'exercice dans le dossier `essais/` (à part de
+  `exercices/` : ni progression, ni limite de collages, rien d'envoyé) ; Exécuter marche aussi sur le code d'un élève et sur un brouillon
+  (`codeOf`, contextes `kyacode.canRun` / `canCheck`). `src/welcome.ts` : page sans script, une version prof et une élève, ouverte à chaque
+  connexion et une fois pour un compte déjà connecté ; bouton « ? » pour la revoir. Change-la si un raccourci ou une vue change.
 - **Présence** (`lib/app/presence.ts`, testé ; `POST/GET /api/app/presence`) : l'extension envoie un signe de vie (jeton
   d'appareil) à l'ouverture d'un exercice puis au plus toutes les 2 min tant que VS Code a le focus et qu'on y travaille
   (`users.vscode = { seenAt, exerciseId }`). Le site (`VscodePresence`, accueil, Réglages, guide) relit toutes les

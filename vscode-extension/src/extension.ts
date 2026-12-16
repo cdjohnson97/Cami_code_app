@@ -8,11 +8,13 @@ import {
 } from "./core";
 import { TeacherSpace } from "./teacher";
 import { TeacherExercises } from "./teacherExercises";
+import { showWelcome } from "./welcome";
 import type { FromPanel, Person, ToPanel } from "./protocol";
 
 const STATE_KEY = "kyacode.progress";
 const TOKEN_KEY = "kyacode.token";
 const TEACHER_KEY = "kyacode.teacher";
+const WELCOME_KEY = "kyacode.bienvenue";
 
 let ctx: vscode.ExtensionContext;
 let local: LocalProgress;
@@ -116,6 +118,13 @@ async function openExercise(id: string) {
   showPanel(found);
 }
 
+/** Le premier exercice ouvert et pas encore réussi. */
+async function resume() {
+  const next = treeOf(local).flatMap((p) => p.chapters).filter((c) => c.unlocked).flatMap((c) => c.exercises).find((e) => !e.done);
+  if (next) await openExercise(next.id);
+  else void vscode.window.showInformationMessage("Tu as réussi tous les exercices du parcours. Bravo !");
+}
+
 function activeExercise(): { found: FoundExercise; doc: vscode.TextDocument } | null {
   const doc = vscode.window.activeTextEditor?.document;
   const found = exerciseOf(doc);
@@ -138,6 +147,7 @@ function showOutput(lines: string[] | null, error: string | null) {
 }
 
 function run() {
+  if (exercises?.run(vscode.window.activeTextEditor?.document)) return;
   const a = activeExercise();
   if (!a) return;
   const res = runCode(a.found, a.doc.getText());
@@ -146,6 +156,7 @@ function run() {
 }
 
 function check() {
+  if (exercises?.check(vscode.window.activeTextEditor?.document)) return;
   const a = activeExercise();
   if (!a) return;
   const id = a.found.exercise.id;
@@ -275,11 +286,11 @@ function notifyTyping() {
 
 const pendingDiagnose = new Map<string, NodeJS.Timeout>();
 
-function scheduleDiagnose(doc: vscode.TextDocument, found: FoundExercise) {
+function scheduleDiagnose(doc: vscode.TextDocument, lang: FoundExercise["lang"]) {
   const key = doc.uri.toString();
   clearTimeout(pendingDiagnose.get(key));
   pendingDiagnose.set(key, setTimeout(() => {
-    const d = diagnose(doc.getText(), found.lang);
+    const d = diagnose(doc.getText(), lang);
     if (!d) return diagnostics.delete(doc.uri);
     const lineNo = Math.min(Math.max((d.line ?? 1) - 1, 0), doc.lineCount - 1);
     const line = doc.lineAt(lineNo);
@@ -323,10 +334,10 @@ function toSnippet(code: string, to: number, item: Completion): vscode.SnippetSt
 
 const completionProvider: vscode.CompletionItemProvider = {
   provideCompletionItems(doc, position, _token, context) {
-    const found = exerciseOf(doc);
-    if (!found) return undefined;
+    const lang = exerciseOf(doc)?.lang ?? exercises?.codeOf(doc)?.lang;
+    if (!lang) return undefined;
     const code = doc.getText();
-    const r = getCompletions(code, doc.offsetAt(position), found.lang, context.triggerKind === vscode.CompletionTriggerKind.Invoke);
+    const r = getCompletions(code, doc.offsetAt(position), lang, context.triggerKind === vscode.CompletionTriggerKind.Invoke);
     if (!r) return undefined;
     const range = new vscode.Range(doc.positionAt(r.from), doc.positionAt(r.to));
     return r.items.map((item, i) => {
@@ -554,6 +565,17 @@ async function setTeacher(on: boolean) {
   await Promise.all([teacher?.setActive(on), exercises?.setActive(on)]);
 }
 
+/** La page « Bienvenue » : à chaque connexion, et une fois pour un compte déjà connecté qui ne l'a jamais vue. */
+let justSignedIn = false;
+function welcome(force = false) {
+  const on = !!ctx.globalState.get<boolean>(TEACHER_KEY);
+  const role = on ? "prof" : "eleve";
+  if (!force && !justSignedIn && ctx.globalState.get(WELCOME_KEY) === role) return;
+  justSignedIn = false;
+  void ctx.globalState.update(WELCOME_KEY, role);
+  showWelcome(ctx.extensionUri, on, me && me.name !== "Toi" ? me.name : "");
+}
+
 async function signIn() {
   const back = `${vscode.env.uriScheme}://kyacode.kyacode/auth`;
   await vscode.env.openExternal(vscode.Uri.parse(`${serverUrl()}/app-connexion?retour=${encodeURIComponent(back)}`));
@@ -570,6 +592,7 @@ async function finishSignIn(code: string) {
   }
   await ctx.secrets.store(TOKEN_KEY, body.token);
   await setSignedIn(true);
+  justSignedIn = true;
   await sync(true);
 }
 
@@ -616,6 +639,7 @@ async function sync(announce = false) {
     const before = me;
     me = { name, photo: account.id ? await photoOf(account.id) : null };
     if (before?.name !== me.name || before.photo !== me.photo) postExercise();
+    welcome();
     prefs = { kyaLook: p.kyaLook ?? undefined, mishkaLook: p.mishkaLook ?? undefined, soundOn: typeof p.soundOn === "boolean" ? p.soundOn : undefined };
     local = mergeWithAccount(local, account.progress);
     saveLocal();
@@ -650,10 +674,18 @@ export async function activate(context: vscode.ExtensionContext) {
   // Un vrai fichier sur le disque (`file:`), pas l'adresse interne de VS Code (`vscode-userdata:`) : sinon
   // l'extension ne reconnaît pas ses propres fichiers d'exercice.
   root = vscode.Uri.joinPath(vscode.Uri.file(context.globalStorageUri.fsPath), "exercices");
-  await vscode.workspace.fs.createDirectory(root);
+  const essais = vscode.Uri.joinPath(vscode.Uri.file(context.globalStorageUri.fsPath), "essais");
+  await Promise.all([vscode.workspace.fs.createDirectory(root), vscode.workspace.fs.createDirectory(essais)]);
 
-  const updateContext = () =>
-    void vscode.commands.executeCommand("setContext", "kyacode.isExercise", !!exerciseOf(vscode.window.activeTextEditor?.document));
+  const updateContext = () => {
+    const doc = vscode.window.activeTextEditor?.document;
+    const exercise = !!exerciseOf(doc);
+    const code = exercises?.codeOf(doc);
+    const set = (key: string, value: boolean) => void vscode.commands.executeCommand("setContext", key, value);
+    set("kyacode.isExercise", exercise);
+    set("kyacode.canRun", exercise || !!code);
+    set("kyacode.canCheck", exercise || !!code?.check);
+  };
 
   let saveTimer: NodeJS.Timeout | undefined;
   const heartbeat = setInterval(() => beat(), 60_000);
@@ -661,7 +693,7 @@ export async function activate(context: vscode.ExtensionContext) {
   const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, "**/*.{algo,py}"));
   for (const doc of vscode.workspace.textDocuments) if (exerciseOf(doc)) snapshots.set(doc.uri.toString(), doc.getText());
   teacher = new TeacherSpace(api, photoOf, () => me);
-  exercises = new TeacherExercises(api, serverUrl);
+  exercises = new TeacherExercises(api, serverUrl, essais, showOutput);
   context.subscriptions.push(
     teacher,
     exercises,
@@ -672,6 +704,8 @@ export async function activate(context: vscode.ExtensionContext) {
     diagnostics,
     vscode.window.registerTreeDataProvider("kyacode.exercices", tree),
     vscode.commands.registerCommand("kyacode.openExercise", openExercise),
+    vscode.commands.registerCommand("kyacode.resume", resume),
+    vscode.commands.registerCommand("kyacode.welcome", () => welcome(true)),
     vscode.commands.registerCommand("kyacode.run", run),
     vscode.commands.registerCommand("kyacode.check", check),
     vscode.commands.registerCommand("kyacode.reset", reset),
@@ -699,8 +733,10 @@ export async function activate(context: vscode.ExtensionContext) {
     }),
     vscode.workspace.onDidChangeTextDocument((e) => {
       const found = exerciseOf(e.document);
+      const essai = !found && e.document.uri.scheme === "file" && e.contentChanges.length ? exercises?.codeOf(e.document) : null;
+      if (essai) scheduleDiagnose(e.document, essai.lang);
       if (!found || !e.contentChanges.length) return;
-      scheduleDiagnose(e.document, found);
+      scheduleDiagnose(e.document, found.lang);
       void onDocChange(e, found);
       if (found.exercise.id === panelExercise) {
         notifyTyping();
