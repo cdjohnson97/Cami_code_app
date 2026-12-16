@@ -7,7 +7,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "@/components/staff/icons";
 
 // La cloche des notifications (2026-12-16), la même pour le ou la prof (TeacherBell) et l'élève (StudentBell) : un petit
-// bouton avec le nombre de nouveautés, et une liste au clic. Ce qui a été vu est retenu sur l'appareil (`storageKey`).
+// bouton avec le nombre de nouveautés, et au clic seulement ces nouveautés : ce qui a déjà été vu ne revient plus
+// (demande de l'utilisateur). Ce qui a été vu est retenu sur l'appareil (`storageKey`).
 
 export type BellItem = { key: string; icon: string; bg: string; text: string; at: number; href?: string; onPick?: () => void };
 
@@ -27,11 +28,12 @@ export function NotifBell({ items, now, storageKey, empty, className = "" }: { i
       return [];
     }
   });
-  const [fresh, setFresh] = useState<string[]>([]); // pas encore vues au moment de l'ouverture : elles gardent un point
+  const [before, setBefore] = useState<string[]>([]); // déjà vues avant cette ouverture : cachées
   const [place, setPlace] = useState<CSSProperties>({});
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const list = items ?? [];
+  const shown = list.filter((n) => !before.includes(n.key));
   const unseen = open ? 0 : list.filter((n) => !seen.includes(n.key)).length;
 
   function toggle() {
@@ -40,7 +42,7 @@ export function NotifBell({ items, now, storageKey, empty, className = "" }: { i
     const w = document.documentElement.clientWidth;
     // Téléphone : toute la largeur. Sinon, 380 px calés sous la cloche, sans sortir de l'écran.
     setPlace(w < 640 ? { top: r.bottom + 10, left: 12, right: 12 } : { top: r.bottom + 10, width: 380, left: Math.max(12, Math.min(r.right - 380, w - 392)) });
-    setFresh(list.filter((n) => !seen.includes(n.key)).map((n) => n.key));
+    setBefore(seen);
     setOpen(true);
   }
 
@@ -121,18 +123,16 @@ export function NotifBell({ items, now, storageKey, empty, className = "" }: { i
               style={{ ...place, background: "var(--paper)", borderColor: "var(--line)", boxShadow: "0 18px 50px rgba(0, 0, 0, 0.22)", color: "var(--ink)" }}
             >
               <p className="m-0 border-b px-4 py-3 text-[15px] font-semibold" style={{ borderColor: "var(--line)" }}>Notifications</p>
-              {!list.length ? (
+              {!shown.length ? (
                 <p className="m-0 px-4 py-5 text-[14px]" style={{ color: "var(--ink-soft)" }}>{items ? empty : "Chargement…"}</p>
               ) : (
                 <ul className="m-0 flex max-h-[min(60vh,420px)] list-none flex-col gap-0.5 overflow-y-auto p-2 [scrollbar-width:thin]">
-                  {list.slice(0, 30).map((n) => {
-                    const isNew = fresh.includes(n.key);
+                  {shown.slice(0, 30).map((n) => {
                     const body = (
                       <>
                         <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-[15px]" style={{ background: n.bg }} aria-hidden>{n.icon}</span>
-                        <span className={`min-w-0 flex-1 break-words ${isNew ? "font-semibold" : ""}`}>{n.text}</span>
+                        <span className="min-w-0 flex-1 break-words">{n.text}</span>
                         <span className="flex-none text-[12px]" style={{ color: "var(--ink-soft)" }}>{ago(now - n.at)}</span>
-                        {isNew && <span className="h-2 w-2 flex-none rounded-full" style={{ background: "#D6333A" }} role="img" aria-label="nouvelle" />}
                       </>
                     );
                     const pick = () => {

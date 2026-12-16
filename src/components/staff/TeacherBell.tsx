@@ -62,7 +62,7 @@ export default function TeacherBell() {
         items={notifs && notifs.map((n) => ({ key: n.key, ...LOOK[n.kind], text: n.text, at: n.at, onPick: () => go(n) }))}
         now={data?.now ?? 0}
         storageKey="cami_teacher_notifs_seen"
-        empty="Rien de nouveau : personne n’est bloqué, et aucun message ne t’attend."
+        empty="Rien de nouveau depuis la dernière fois."
       />
       {/* Dans <body> : le flou de la barre du haut enfermerait un panneau plein écran. */}
       {/* Pas d'AnimatePresence ici : avec un panneau chargé à la demande, il ne se refermait plus. */}

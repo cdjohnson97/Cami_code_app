@@ -23,11 +23,11 @@ async function enter(request: Request, context: Ctx) {
   return typeof room === "number" ? error(room, CLASS_ERRORS[room]) : { v, room };
 }
 
-/** L'autre personne d'une discussion privée. */
-async function peerOf(id: ObjectId) {
+/** L'autre personne d'une discussion privée, et sa dernière lecture de cette discussion (« Vu »). */
+async function peerOf(id: ObjectId, room: string) {
   const { users, preferences } = collections();
-  const [u, p] = await Promise.all([users.findOne({ _id: id }, { projection: { name: 1 } }), preferences.findOne({ _id: id }, { projection: { name: 1 } })]);
-  return { id: id.toHexString(), name: (p?.name as string | undefined) || u?.name || "Prof" };
+  const [u, p] = await Promise.all([users.findOne({ _id: id }, { projection: { name: 1, [`seen.${room}`]: 1 } }), preferences.findOne({ _id: id }, { projection: { name: 1 } })]);
+  return { id: id.toHexString(), name: (p?.name as string | undefined) || u?.name || "Prof", seenAt: u?.seen?.[room]?.getTime() ?? 0 };
 }
 
 export async function GET(request: Request, context: Ctx) {
@@ -45,7 +45,7 @@ export async function GET(request: Request, context: Ctx) {
   const other = room.studentId && (room.studentId.equals(v.me) ? v.cls.teacherId : room.studentId);
   const [writing, peer] = await Promise.all([
     typing.find({ room: room.key, userId: { $ne: v.me }, at: { $gt: new Date(Date.now() - TYPING_MS) } }).limit(12).toArray(),
-    other ? peerOf(other) : null,
+    other ? peerOf(other, room.key) : null,
     users.updateOne({ _id: v.me }, { $set: { [`seen.${room.key}`]: new Date() } }),
   ]);
   return Response.json(

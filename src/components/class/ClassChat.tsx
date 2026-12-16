@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Avatar, Button, ease } from "@/components/staff/kit";
 import { Icon } from "@/components/staff/icons";
-import { MESSAGE_MAX, typingLabel } from "@/lib/classNews";
+import { MESSAGE_MAX, receipts, typingLabel } from "@/lib/classNews";
 import { alertError, confirmAction } from "@/lib/swal";
 
 // La discussion d'une classe (2026-12-15) : les élèves et le ou la prof écrivent, et peuvent répondre à un
@@ -42,11 +42,11 @@ function Typing({ people }: { people: Person[] }) {
   );
 }
 
-export function ClassChat({ classId, eleve, onSeen }: { classId: string; eleve?: string; onSeen?: () => void }) {
+export function ClassChat({ classId, eleve, compact = false, onSeen }: { classId: string; eleve?: string; /** pages du ou de la prof : une petite fenêtre, pas tout l’écran */ compact?: boolean; onSeen?: () => void }) {
   const query = eleve ? `?eleve=${eleve}` : "";
   const url = `/api/classes/${classId}/messages${query}`;
   const [typing, setTyping] = useState<Person[]>([]);
-  const [peer, setPeer] = useState<Person | null>(null);
+  const [peer, setPeer] = useState<(Person & { seenAt?: number }) | null>(null);
   const lastTyping = useRef(0);
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -66,7 +66,7 @@ export function ClassChat({ classId, eleve, onSeen }: { classId: string; eleve?:
     const r = await fetch(url, { cache: "no-store" }).catch(() => null);
     setFailed(!r?.ok);
     if (!r?.ok) return;
-    const d = (await r.json()) as { me: string; staff: boolean; messages: Msg[]; typing?: Person[]; peer?: Person | null };
+    const d = (await r.json()) as { me: string; staff: boolean; messages: Msg[]; typing?: Person[]; peer?: (Person & { seenAt?: number }) | null };
     setTyping(d.typing ?? []);
     setPeer(d.peer ?? null);
     setMe(d.me);
@@ -125,6 +125,8 @@ export function ClassChat({ classId, eleve, onSeen }: { classId: string; eleve?:
     el.animate([{ background: "var(--accent-soft)" }, { background: "transparent" }], { duration: 1400 });
   }
 
+  const read = peer ? receipts(msgs ?? [], me, peer.seenAt ?? 0) : {};
+
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border" style={{ borderColor: "var(--line)", background: "var(--paper)" }}>
       {peer && (
@@ -142,7 +144,7 @@ export function ClassChat({ classId, eleve, onSeen }: { classId: string; eleve?:
           const el = e.currentTarget;
           atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
         }}
-        className="flex h-[max(220px,min(520px,100dvh-480px))] lg:h-[min(60vh,520px)] flex-col gap-2 overflow-y-auto p-3 [scrollbar-width:thin]"
+        className={`flex ${compact ? "h-[clamp(180px,34dvh,320px)]" : "h-[max(220px,min(520px,100dvh-480px))] lg:h-[min(60vh,520px)]"} flex-col gap-2 overflow-y-auto p-3 [scrollbar-width:thin]`}
         role="log"
         aria-label="Messages"
         tabIndex={0}
@@ -176,6 +178,8 @@ export function ClassChat({ classId, eleve, onSeen }: { classId: string; eleve?:
                       <button type="button" onClick={() => setReply(m)} className="font-semibold" style={{ color: "var(--accent)" }}>Répondre</button>
                       {(mine || staff) && <button type="button" onClick={() => void remove(m)} style={{ color: "var(--error)" }}>Supprimer</button>}
                     </div>
+                    {m.id === read.seen && <span className="text-[12.5px] font-semibold" style={{ color: "var(--accent)" }}>✓✓ Vu</span>}
+                    {m.id === read.sent && <span className="text-[12.5px]" style={{ color: "var(--ink-soft)" }}>✓ Envoyé</span>}
                   </div>
                 </motion.div>
               );
