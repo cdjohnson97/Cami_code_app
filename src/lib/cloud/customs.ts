@@ -1,5 +1,5 @@
 import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
+import { currentUserId } from "@/lib/app/requestUser";
 import { cloudEnabled } from "./config";
 import { collections, type CustomExerciseDoc } from "./mongo";
 import { customObjectId, devoirWhen, isCustomId, type CustomState } from "@/lib/devoirs";
@@ -54,7 +54,7 @@ export function publicView(d: CustomExerciseDoc) {
 /** L'enseignant·e (ou admin) connecté·e, ou un code d'erreur HTTP. Rôle relu en base. */
 export async function teacherId(): Promise<ObjectId | number> {
   if (!cloudEnabled) return 404;
-  const id = (await auth())?.user?.id;
+  const id = await currentUserId();
   if (!id || !ObjectId.isValid(id)) return 401;
   const me = await collections().users.findOne({ _id: new ObjectId(id) }, { projection: { role: 1 } });
   return me?.role === "teacher" || me?.role === "admin" ? new ObjectId(id) : 403;
@@ -65,7 +65,7 @@ export async function access(rawId: string) {
   if (!cloudEnabled) return { status: 404 as const };
   const id = decodeURIComponent(rawId);
   if (!isCustomId(id)) return { status: 400 as const };
-  const userId = (await auth())?.user?.id;
+  const userId = await currentUserId();
   if (!userId || !ObjectId.isValid(userId)) return { status: 401 as const };
   const { customExercises, users, devoirs, classChallenges } = collections();
   const me = new ObjectId(userId);

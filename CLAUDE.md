@@ -741,6 +741,11 @@ reprend **le cours, le moteur et les correcteurs du site** sans les recopier : e
   commentaires de VS Code. L'onglet est **figé sur un exercice** (lien « suivre » si l'élève change), sinon un mot en cours
   d'écriture partirait sur le mauvais. Mêmes routes `live` que le site, qui acceptent maintenant le jeton (`currentUserId`).
   Test avec un faux serveur dans `test/suite.ts`. Si VS Code attend une mise à jour, les tests ne démarrent pas : fermer VS Code.
+- **Espace prof complet (0.7.0, 2026-12-16)** : signalé par l'utilisateur, un compte prof voyait le parcours de l'élève. `setTeacher`
+  (`extension.ts`, rôle gardé dans `globalState` pour s'ouvrir directement au bon endroit) cache « Parcours » et montre « Mes élèves en
+  direct », « Exercices à donner » et « Devoirs donnés » (`src/teacherExercises.ts`). Donner = `POST /api/devoirs`, un devoir par classe.
+  `lib/cloud/customs.ts`, `/api/devoirs` et son suivi acceptent maintenant le jeton (`currentUserId`). Tests quand VS Code attend une
+  mise à jour : copier son dossier d'installation ailleurs et lancer `VSCODE_EXE=<copie>/Code.exe bash run-tests.sh`.
 - **Présence** (`lib/app/presence.ts`, testé ; `POST/GET /api/app/presence`) : l'extension envoie un signe de vie (jeton
   d'appareil) à l'ouverture d'un exercice puis au plus toutes les 2 min tant que VS Code a le focus et qu'on y travaille
   (`users.vscode = { seenAt, exerciseId }`). Le site (`VscodePresence`, accueil, Réglages, guide) relit toutes les
