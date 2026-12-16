@@ -180,7 +180,7 @@ export function AdminTeachers() {
                 <Row key={t.id} index={i}>
                   <td className="px-4 py-3">
                     <span className="flex items-center gap-2.5">
-                      <Avatar name={t.name ?? t.email ?? "?"} size={30} />
+                      <Avatar name={t.name ?? t.email ?? "?"} size={30} id={t.id} />
                       <span className="min-w-0">
                         <span className="block font-semibold">{t.name ?? "(sans nom)"}</span>
                         <span className="block text-[12.5px]" style={{ color: "var(--ink-faint)" }}>

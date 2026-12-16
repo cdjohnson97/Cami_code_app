@@ -268,7 +268,7 @@ function Board({
                   {focusStudents.slice(0, 8).map((s) => (
                     <li key={s.id}>
                       <button onClick={() => openStudent(s.id, classFor(s))} className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-[color-mix(in_srgb,var(--accent)_8%,transparent)]">
-                        <Avatar name={s.name} size={30} />
+                        <Avatar name={s.name} size={30} id={s.id} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[14px] font-semibold">{s.name}</span>
                           <span className="block truncate text-[12.5px]" style={{ color: STATE_LOOK[s.card.state].color === STATE_LOOK.never.color ? "var(--ink-soft)" : STATE_LOOK[s.card.state].color }}>
@@ -327,7 +327,7 @@ function Board({
                       if (!s) return null;
                       return (
                         <button key={id} onClick={() => openStudent(id, classFor(s), hardRow.id)} className="flex items-center gap-2 rounded-full border px-2.5 py-1 text-[13px]" style={{ borderColor: "var(--line-strong)" }}>
-                          <Avatar name={s.name} size={22} /> {s.name}
+                          <Avatar name={s.name} size={22} id={s.id} /> {s.name}
                         </button>
                       );
                     })}

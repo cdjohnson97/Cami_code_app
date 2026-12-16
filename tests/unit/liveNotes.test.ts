@@ -4,7 +4,11 @@ import { NOTE_MAX, NOTE_TTL_MS, cleanNote, pendingNotes } from "@/lib/liveNotes"
 describe("les commentaires du prof", () => {
   it("valide un commentaire", () => {
     expect(cleanNote({ exerciseId: "a1", line: 4, text: "  regarde ta condition  " })).toEqual({ exerciseId: "a1", line: 4, text: "regarde ta condition" });
-    expect(cleanNote({ exerciseId: "a1", line: 0, text: "x" })).toBeNull();
+    expect(cleanNote({ exerciseId: "a1", line: -1, text: "x" })).toBeNull();
+    // un mot sur tout l'exercice, et un exercice écrit par le prof
+    expect(cleanNote({ exerciseId: "a1", line: 0, text: "x" })?.line).toBe(0);
+    expect(cleanNote({ exerciseId: `custom:${"a".repeat(24)}`, line: 2, text: "x" })).not.toBeNull();
+    expect(cleanNote({ exerciseId: "custom:zz", line: 2, text: "x" })).toBeNull();
     expect(cleanNote({ exerciseId: "a1", line: 2.5, text: "x" })).toBeNull();
     expect(cleanNote({ exerciseId: "a1", line: 3, text: "   " })).toBeNull();
     expect(cleanNote({ exerciseId: "a$1", line: 3, text: "x" })).toBeNull();

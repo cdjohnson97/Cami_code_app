@@ -7,7 +7,7 @@ import {
   treeOf, verdictFor, type FoundExercise, type LocalProgress,
 } from "./core";
 import { TeacherSpace } from "./teacher";
-import type { FromPanel, ToPanel } from "./protocol";
+import type { FromPanel, Person, ToPanel } from "./protocol";
 
 const STATE_KEY = "kyacode.progress";
 const TOKEN_KEY = "kyacode.token";
@@ -24,6 +24,7 @@ let panelReady = false;
 let prefs: { kyaLook?: unknown; mishkaLook?: unknown; soundOn?: boolean } = {};
 let panelExercise: string | undefined;
 let signedIn = false;
+let me: Person | null = null;
 let teacher: TeacherSpace | undefined;
 
 // ---------- progression locale ----------
@@ -189,6 +190,7 @@ function postExercise() {
   post({
     type: "exercise",
     signedIn,
+    me: signedIn ? me : null,
     sound: prefs.soundOn ?? true,
     kyaLook: prefs.kyaLook,
     mishkaLook: prefs.mishkaLook,
@@ -235,7 +237,7 @@ function showPanel(found: FoundExercise) {
       if (m.type === "ready") {
         panelReady = true;
         postExercise();
-        for (const n of notes.values()) post({ type: "note", note: { id: n.id, teacher: n.teacher, text: n.text, line: n.line, exercise: findExercise(n.exerciseId)?.exercise.title ?? "" } });
+        for (const n of notes.values()) post({ type: "note", note: { id: n.id, teacher: n.teacher, photo: photos.get(n.teacherId ?? "") ?? null, text: n.text, line: n.line, exercise: findExercise(n.exerciseId)?.exercise.title ?? "" } });
       }
       else if (m.type === "run") run();
       else if (m.type === "check") check();
@@ -443,25 +445,26 @@ function beat(force = false) {
   lastPresence = now;
   void api("/api/app/presence", { method: "POST", body: JSON.stringify({ exerciseId: panelExercise ?? null, fails: panelExercise ? failedThisSession[panelExercise] ?? 0 : 0 }) })
     .then((r) => (r.ok ? (r.json() as Promise<{ notes?: Note[] }>) : null))
-    .then((d) => d?.notes?.forEach(receiveNote))
+    .then((d) => d?.notes?.forEach((n) => void receiveNote(n)))
     .catch(() => undefined);
 }
 
 // ---------- commentaires de l'enseignant·e (classe en direct) ----------
 
-type Note = { id: string; exerciseId: string; line: number; text: string; teacher: string };
+type Note = { id: string; exerciseId: string; line: number; text: string; teacher: string; teacherId?: string };
 const notes = new Map<string, Note>();
 const seenNotes = new Set<string>();
 let noteDecoration: vscode.TextEditorDecorationType | undefined;
 
-function receiveNote(n: Note) {
+async function receiveNote(n: Note) {
+  if (n.teacherId) await photoOf(n.teacherId); // pour la carte du panneau
   if (notes.has(n.id) || seenNotes.has(n.id)) return;
   const found = findExercise(n.exerciseId);
   if (!found) return;
   notes.set(n.id, n);
   decorateNotes();
   if (panel && panelReady) {
-    post({ type: "note", note: { id: n.id, teacher: n.teacher, text: n.text, line: n.line, exercise: found.exercise.title } });
+    post({ type: "note", note: { id: n.id, teacher: n.teacher, photo: photos.get(n.teacherId ?? "") ?? null, text: n.text, line: n.line, exercise: found.exercise.title } });
     panel.reveal(vscode.ViewColumn.Beside, true);
   } else {
     void vscode.window
@@ -510,7 +513,7 @@ async function showNoteLine(id: string) {
     editor.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
   }
   decorateNotes();
-  post({ type: "note", note: { id: n.id, teacher: n.teacher, text: n.text, line: n.line, exercise: findExercise(n.exerciseId)?.exercise.title ?? "" } });
+  post({ type: "note", note: { id: n.id, teacher: n.teacher, photo: photos.get(n.teacherId ?? "") ?? null, text: n.text, line: n.line, exercise: findExercise(n.exerciseId)?.exercise.title ?? "" } });
 }
 
 /** « Compris ! » : le surlignage disparaît et l'enseignant·e voit « lu ». */
@@ -560,8 +563,25 @@ async function finishSignIn(code: string) {
 async function signOut() {
   await ctx.secrets.delete(TOKEN_KEY);
   await setSignedIn(false);
+  me = null;
+  photos.clear();
   await teacher?.setActive(false);
   void vscode.window.showInformationMessage("Tu es déconnecté·e. Ta progression reste sur cet ordinateur.");
+}
+
+/** Photos de profil déjà lues (data:), par compte ; `null` = pas de photo. Relues à chaque session VS Code. */
+const photos = new Map<string, string | null>();
+async function photoOf(id: string): Promise<string | null> {
+  if (!photos.has(id)) {
+    try {
+      const r = await api(`/api/avatars/${id}?vide=0`);
+      if (!r.ok && r.status !== 404) return null; // serveur indisponible : on réessaiera
+      photos.set(id, r.ok ? `data:${r.headers.get("content-type")};base64,${Buffer.from(await r.arrayBuffer()).toString("base64")}` : null);
+    } catch {
+      return null;
+    }
+  }
+  return photos.get(id) ?? null;
 }
 
 /** Récupère le compte, fusionne, renvoie le résultat. Un jeton refusé déconnecte. */
@@ -575,12 +595,16 @@ async function sync(announce = false) {
       return;
     }
     if (!res.ok) throw new Error(String(res.status));
-    const me = (await res.json()) as { progress?: unknown; preferences?: Record<string, unknown> | null; name?: string | null; role?: string };
+    const account = (await res.json()) as { id?: string; progress?: unknown; preferences?: Record<string, unknown> | null; name?: string | null; role?: string };
     // La vue « Mes élèves en direct » : le rôle vient du serveur, qui le revérifie à chaque appel.
-    void teacher?.setActive(me.role === "teacher" || me.role === "admin");
-    const p = me.preferences ?? {};
+    void teacher?.setActive(account.role === "teacher" || account.role === "admin");
+    const p = account.preferences ?? {};
+    const name = (typeof p.name === "string" && p.name) || account.name || "Toi";
+    const before = me;
+    me = { name, photo: account.id ? await photoOf(account.id) : null };
+    if (before?.name !== me.name || before.photo !== me.photo) postExercise();
     prefs = { kyaLook: p.kyaLook ?? undefined, mishkaLook: p.mishkaLook ?? undefined, soundOn: typeof p.soundOn === "boolean" ? p.soundOn : undefined };
-    local = mergeWithAccount(local, me.progress);
+    local = mergeWithAccount(local, account.progress);
     saveLocal();
     const { completed, completedAt, passAttempts, code, pasteTimes, usedPaste } = local;
     const put = await api("/api/me", { method: "PUT", body: JSON.stringify({ progress: { completed, completedAt, passAttempts, code, pasteTimes, usedPaste } }) });
@@ -592,7 +616,7 @@ async function sync(announce = false) {
       local = { ...local, completed: drop(local.completed), completedAt: drop(local.completedAt), passAttempts: drop(local.passAttempts) };
       saveLocal();
     }
-    if (announce) void vscode.window.showInformationMessage(`Connecté·e${me.name ? ` : ${me.name}` : ""}. Ta progression est synchronisée avec KyaCode.`);
+    if (announce) void vscode.window.showInformationMessage(`Connecté·e${account.name ? ` : ${account.name}` : ""}. Ta progression est synchronisée avec KyaCode.`);
   } catch {
     if (announce) void vscode.window.showWarningMessage("Synchronisation impossible pour l’instant (pas de réseau ?). Ta progression reste sur cet ordinateur.");
   }
@@ -623,7 +647,7 @@ export async function activate(context: vscode.ExtensionContext) {
   // Fichiers d'exercice écrits sur le disque par un autre programme (un agent) alors qu'ils sont fermés.
   const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, "**/*.{algo,py}"));
   for (const doc of vscode.workspace.textDocuments) if (exerciseOf(doc)) snapshots.set(doc.uri.toString(), doc.getText());
-  teacher = new TeacherSpace(api);
+  teacher = new TeacherSpace(api, photoOf, () => me);
   context.subscriptions.push(
     teacher,
     { dispose: () => clearInterval(heartbeat) },

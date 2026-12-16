@@ -41,7 +41,7 @@ export const starterOf = (id: string) => {
 
 /** Où en est un·e élève sur un devoir. En retard = réussi après la fin du jour de la date limite. */
 export function devoirRow(p: Progress | null | undefined, exerciseIds: string[], dueDate: number | null, exam: ExamWindow = {}, custom: Record<string, CustomState> = {}): DevoirRow {
-  const deadline = exam.endAt ?? (dueDate === null ? null : endOfDay(dueDate));
+  const deadline = devoirDeadline(dueDate, exam.endAt);
   const start = exam.startAt ?? null;
   const cells = exerciseIds.map((id): DevoirCell => {
     if (isCustomId(id)) {
@@ -58,6 +58,11 @@ export function devoirRow(p: Progress | null | undefined, exerciseIds: string[],
   const passed = cells.filter((c) => c.status === "passed").length;
   const state = passed === cells.length && cells.length ? "done" : cells.some((c) => c.status !== "todo") ? "in_progress" : "todo";
   return { cells, passed, total: cells.length, state };
+}
+
+/** Le dernier instant pour rendre : la fin exacte d'un examen, sinon la fin du jour de la date limite. */
+export function devoirDeadline(dueDate: number | null, endAt?: number | null): number | null {
+  return endAt ?? (dueDate === null ? null : endOfDay(dueDate));
 }
 
 function endOfDay(t: number): number {

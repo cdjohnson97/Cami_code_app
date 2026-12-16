@@ -2,6 +2,7 @@
 
 import { apiFetch } from "@/lib/api";
 import { deconnexion } from "./authClient";
+import { disablePush } from "./push/client";
 import { estAppli } from "./plateforme";
 import { pickPreferences, pickProgress } from "@/lib/cloud/shape";
 import { useAppStore } from "@/store/useAppStore";
@@ -45,6 +46,7 @@ export async function signOutSafely({ force = false, staffRole }: { force?: bool
   // prénom est redemandé par le profil de la prochaine connexion. On part sur la page « Au revoir ».
   useAppStore.getState().markNameAsked();
   // Sans redirection par Auth.js (elle passait par « / ») : on remplace la page nous-mêmes.
+  await disablePush(); // avant : il faut encore être connecté·e pour désinscrire l'appareil
   await deconnexion().catch(() => {});
   // La page « Au revoir » est une page du site ; le parcours embarqué dans une appli revient à l'accueil.
   window.location.replace(estAppli() ? "/" : "/au-revoir");

@@ -7,7 +7,9 @@ import { exerciseStats, hardestExercises, exerciseStatus, type LearnerProgress }
 import { completedCount, totalExerciseCount, flatChapters } from "@/lib/progress";
 import { findExerciseEntry } from "@/lib/staffExercises";
 import { helpOf, type Dashboard, type DashHard } from "@/lib/teacherDashboard";
-import { devoirExercises, isCustomId } from "@/lib/devoirs";
+import { devoirDeadline, devoirExercises, isCustomId } from "@/lib/devoirs";
+import { checkDeadlines } from "@/lib/cloud/deadlines";
+import { privateThreads } from "@/lib/cloud/privateThreads";
 import { customStates, customTitles, exerciseLabel } from "@/lib/cloud/customs";
 
 // GET /api/enseignant/tableau : tout l'accueil enseignant d'un coup (classes du ou de la propriétaire,
@@ -26,6 +28,7 @@ export async function GET() {
   const viewer = await users.findOne({ _id: meId }, { projection: { role: 1 } });
   if (viewer?.role !== "teacher" && viewer?.role !== "admin") return error(403, "Réservé aux enseignant·e·s");
 
+  checkDeadlines();
   const now = Date.now();
   const cls = await classes.find({ teacherId: meId }).sort({ createdAt: 1 }).toArray();
   const classOf = new Map<string, string[]>();
@@ -106,13 +109,27 @@ export async function GET() {
     cls.map(async (c) => {
       const k = c._id.toHexString();
       const seenAt = meDoc?.seen?.[`chat:${k}`];
-      const filter = { classId: c._id, authorId: { $ne: meId }, ...(seenAt ? { createdAt: { $gt: seenAt } } : {}) };
+      const filter = { classId: c._id, studentId: null, authorId: { $ne: meId }, ...(seenAt ? { createdAt: { $gt: seenAt } } : {}) };
       const [unread, last] = await Promise.all([classMessages.countDocuments(filter), classMessages.findOne(filter, { sort: { createdAt: -1 } })]);
       return { classId: k, unread, last: last ? { author: last.authorName, text: last.text, at: last.createdAt.getTime() } : null };
     }),
   );
 
+  const prive = (await Promise.all(cls.map(async (c) => (await privateThreads(c, meId, meDoc?.seen ?? {}, false)).map((t) => ({ classId: c._id.toHexString(), studentId: t.id, unread: t.unread, text: t.last?.text ?? "", at: t.last?.at ?? 0 }))))).flat().filter((t) => t.unread);
+  // Retards : devoirs dont l'heure limite est passée depuis moins de 14 jours, avec les élèves qui n'ont pas fini.
+  const late: NonNullable<Dashboard["late"]> = [];
+  for (const d of devs) {
+    const end = devoirDeadline(d.dueDate?.getTime() ?? null, d.endAt?.getTime() ?? null);
+    if (end === null || end > now || now - end > 14 * DAY) continue;
+    const k = d.classId.toHexString();
+    const exIds = devoirExercises(d);
+    const missing = students.filter((s) => s.classIds.includes(k) && !exIds.every((x) => passedEx(s.id, x)));
+    if (missing.length) late.push({ devoirId: d._id.toHexString(), title: d.title, classId: k, at: end, studentIds: missing.map((s) => s.id) });
+  }
+
   const body: Dashboard = {
+    prive,
+    late,
     name: ((myPref?.name as string | undefined) || meDoc?.name || "").split(" ")[0] || undefined,
     finished: finished.sort((a, b) => b.at - a.at).slice(0, 40),
     chat,

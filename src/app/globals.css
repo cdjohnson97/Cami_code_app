@@ -381,3 +381,11 @@ button:disabled { cursor: not-allowed; }
 body:has([role="dialog"]) [data-professeur-mobile] {
   visibility: hidden;
 }
+
+/* Le menu « Plus » de l'élève (<dialog> natif, téléphone) : il monte du bas. */
+.cami-sheet { margin: 0; inset: auto 0 0 0; max-height: 85dvh; }
+.cami-sheet::backdrop { background: rgba(5, 20, 40, 0.45); }
+@media (prefers-reduced-motion: no-preference) {
+  .cami-sheet[open] { animation: cami-sheet-in 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+}
+@keyframes cami-sheet-in { from { transform: translateY(40px); opacity: 0; } }

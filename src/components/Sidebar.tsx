@@ -1,5 +1,6 @@
 "use client";
 
+import { StudentBell } from "@/components/class/StudentBell";
 import { ClassMenuLink } from "@/components/class/ClassHome";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -287,6 +288,7 @@ function TopBarActions() {
 
   return (
     <div className="ml-auto flex items-center gap-2">
+      <StudentBell className="!h-[38px] !w-[38px] !rounded-[9px]" />
       <button
         aria-label={next === "dark" ? "Passer au thème sombre" : "Passer au thème clair"}
         title={next === "dark" ? "Thème sombre" : "Thème clair"}

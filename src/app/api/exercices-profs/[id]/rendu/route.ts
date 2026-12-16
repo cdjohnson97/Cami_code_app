@@ -1,5 +1,6 @@
 import { collections } from "@/lib/cloud/mongo";
 import { CUSTOM_LIMITS, gradeCustom } from "@/lib/customExercise";
+import { later, sendPush } from "@/lib/cloud/push";
 import { rateLimit } from "@/lib/rateLimit";
 import { access } from "@/lib/cloud/customs";
 
@@ -38,5 +39,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     },
     { upsert: true },
   );
+  if (graded?.passed && !prev?.passed) {
+    later(async () => {
+      const { users, preferences } = collections();
+      const [u, p] = await Promise.all([users.findOne({ _id: a.me }, { projection: { name: 1 } }), preferences.findOne({ _id: a.me }, { projection: { name: 1 } })]);
+      await sendPush([a.doc.teacherId], "rendus", { title: "Exercice réussi", body: `${(p?.name as string | undefined) || u?.name || "Un·e élève"} a réussi « ${a.doc.title} ».`, url: `/enseignant/exercices?suivi=${a.doc._id.toHexString()}`, tag: `rendu:${key}` });
+    });
+  }
   return Response.json({ ok: true, ...(graded ? { passed: graded.passed, results: graded.results } : {}) });
 }

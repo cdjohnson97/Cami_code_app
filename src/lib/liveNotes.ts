@@ -4,6 +4,7 @@
 export const NOTE_MAX = 300;
 export const NOTE_TTL_MS = 86_400_000;
 
+/** `line` 0 = un mot sur tout l'exercice. `exerciseId` : du cours, ou `custom:<id>` (exercice de prof). */
 export type NoteInput = { exerciseId: string; line: number; text: string };
 /** Ce que reçoit l'élève. */
 export type TeacherNote = NoteInput & { id: string; teacher: string; createdAt: number };
@@ -12,10 +13,10 @@ export function cleanNote(body: unknown): NoteInput | null {
   if (!body || typeof body !== "object") return null;
   const b = body as Record<string, unknown>;
   const text = typeof b.text === "string" ? b.text.trim() : "";
-  const exerciseId = typeof b.exerciseId === "string" && /^[\w-]{1,64}$/.test(b.exerciseId) ? b.exerciseId : null;
+  const exerciseId = typeof b.exerciseId === "string" && /^([\w-]{1,64}|custom:[0-9a-f]{24})$/.test(b.exerciseId) ? b.exerciseId : null;
   const line = b.line;
   if (!exerciseId || !text || text.length > NOTE_MAX) return null;
-  if (typeof line !== "number" || !Number.isInteger(line) || line < 1 || line > 10_000) return null;
+  if (typeof line !== "number" || !Number.isInteger(line) || line < 0 || line > 10_000) return null;
   return { exerciseId, line, text };
 }
 

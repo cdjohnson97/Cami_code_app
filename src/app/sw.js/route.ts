@@ -84,6 +84,34 @@ self.addEventListener("fetch", (event) => {
   if (isAsset(url)) event.respondWith(cacheFirst(request));
 });
 
+// Notifications (src/lib/cloud/push.ts): { title, body, url, tag }. Always shows something: browsers withdraw the
+// permission from a site that receives a message and stays silent.
+self.addEventListener("push", (event) => {
+  let m = {};
+  try { m = event.data.json(); } catch {}
+  event.waitUntil(self.registration.showNotification(m.title || "KyaCode", {
+    body: m.body || "Du nouveau dans ta classe.",
+    icon: "/icons/icon-192.png",
+    tag: m.tag,
+    renotify: !!m.tag,
+    lang: "fr",
+    data: { url: m.url || "/" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/", self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil((async () => {
+    const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const same = open.find((c) => new URL(c.url).pathname === target.pathname) || open[0];
+    if (!same) return self.clients.openWindow(target.href);
+    await same.focus();
+    if (same.url !== target.href) await same.navigate(target.href).catch(() => self.clients.openWindow(target.href));
+  })());
+});
+
 async function networkFirst(request, path) {
   const cache = await caches.open(PAGE_CACHE);
   try {

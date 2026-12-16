@@ -14,7 +14,7 @@ import type { KyaLook } from "@/lib/kyaLook";
 import type { MascotMood } from "@/lib/types";
 import { setSoundEnabled, sfx } from "@/lib/sfx";
 import { useAppStore } from "@/store/useAppStore";
-import type { FromPanel, PanelExercise, ToPanel } from "../src/protocol";
+import type { FromPanel, PanelExercise, Person, ToPanel } from "../src/protocol";
 
 declare function acquireVsCodeApi(): { postMessage(m: FromPanel): void };
 const vscode = acquireVsCodeApi();
@@ -48,12 +48,17 @@ const KYA_SAYS: Record<string, string> = {
   pass: "Bravo, c’est validé ! 🌟",
 };
 
+function Face({ name, photo }: Person) {
+  return photo ? <img className="face" src={photo} alt="" /> : <span className="face" aria-hidden>{name.trim()[0]?.toUpperCase() ?? "?"}</span>;
+}
+
 type TeacherNote = Extract<ToPanel, { type: "note" }>["note"];
 
 function App() {
   const reduced = useReducedMotion() ?? false;
   const dark = useSyncExternalStore(subscribeTheme, isDark);
   const [ex, setEx] = useState<PanelExercise | null>(null);
+  const [me, setMe] = useState<Person | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [mood, setMood] = useState<MascotMood>("wave");
   const [says, setSays] = useState(KYA_SAYS.start);
@@ -87,6 +92,7 @@ function App() {
       if (m.type === "exercise") {
         setEx(m.exercise);
         setSignedIn(m.signedIn);
+        setMe(m.me);
         setHints(0);
         setResult(null);
         setPass(null);
@@ -143,6 +149,11 @@ function App() {
 
   return (
     <MotionConfig reducedMotion="user">
+      {me && (
+        <div className="me">
+          <Face {...me} /> <span>{me.name}</span>
+        </div>
+      )}
       <div className="stage">
         <Mascot mood={mood} size={150} variant="3d" interactive wander={false} lively={mood === "wave"} />
         <AnimatePresence mode="wait">
@@ -155,7 +166,7 @@ function App() {
       <AnimatePresence>
         {notes.map((n) => (
           <motion.div key={n.id} className="teacher-note" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }}>
-            <b>💬 {n.teacher}</b>
+            <b className="me"><Face name={n.teacher} photo={n.photo} /> {n.teacher}</b>
             <span className="where">« {n.exercise} », ligne {n.line}</span>
             <p>{n.text}</p>
             <div className="row">
