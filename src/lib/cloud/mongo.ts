@@ -1,4 +1,4 @@
-import { MongoClient, type ObjectId } from "mongodb";
+import { MongoClient, type Binary, type ObjectId } from "mongodb";
 import type { PreferencesData, ProgressData } from "./shape";
 
 // Server-only: never import this from a client component (it reads MONGODB_URI).
@@ -37,6 +37,8 @@ export type UserDoc = {
   live?: import("@/lib/classLive").Live;
   /** Dernière visite de chaque rubrique de la classe (`devoirs`, `annonces`, `badges`, `chat:<classe>`), pour les notifications. */
   seen?: Record<string, Date>;
+  /** Notifications sur l'appareil coupées (`false`), par sorte (lib/push/kinds.ts). Absent = activée. */
+  notif?: Record<string, boolean>;
 };
 
 /** One document per user, `_id` = the user's `_id`. */
@@ -74,6 +76,9 @@ export type DevoirDoc = {
   endAt?: Date | null;
   createdBy: ObjectId;
   createdAt: Date;
+  /** Rappel « à rendre bientôt » et alerte de retard déjà envoyés (lib/cloud/deadlines.ts). */
+  remindedAt?: Date;
+  lateAt?: Date;
 };
 
 /** Une soumission de devoir par un élève. */
@@ -109,10 +114,15 @@ export type ClassBadgeDoc = {
   awards?: { userId: ObjectId; at: Date }[];
 };
 
-/** Un message de la discussion de classe ; `replyTo` = le message auquel il répond. */
+/**
+ * Un message de la discussion de classe ; `replyTo` = le message auquel il répond. Avec `studentId`, c'est un
+ * message privé entre cet·te élève et le ou la prof de la classe : toute lecture de la discussion commune doit
+ * donc filtrer `studentId: null`.
+ */
 export type ClassMessageDoc = {
   _id: ObjectId;
   classId: ObjectId;
+  studentId?: ObjectId | null;
   authorId: ObjectId;
   authorName: string;
   role: "student" | "teacher" | "admin";
@@ -142,6 +152,7 @@ export type LiveNoteDoc = {
   studentId: ObjectId;
   teacherId: ObjectId;
   exerciseId: string;
+  /** 0 = un mot sur tout l'exercice, pas sur une ligne. */
   line: number;
   text: string;
   createdAt: Date;
@@ -175,6 +186,18 @@ export type CustomSubmissionDoc = {
   updatedAt: Date;
 };
 
+/** « … est en train d'écrire » ; `_id` = `<discussion>|<utilisateur>`. Périmé après quelques secondes. */
+export type TypingDoc = { _id: string; room: string; userId: ObjectId; name: string; at: Date };
+
+/** Photo de profil (petite, recadrée dans le navigateur) ; `_id` = l'utilisateur. */
+export type AvatarDoc = { _id: ObjectId; mime: string; data: Binary; updatedAt: Date };
+
+/** Un appareil qui reçoit les notifications ; `_id` = empreinte de l'adresse d'envoi. */
+export type PushSubDoc = { _id: string; userId: ObjectId; endpoint: string; p256dh: string; auth: string; createdAt: Date };
+
+/** Réglages du serveur : la paire de clés des notifications, créée toute seule au premier besoin. */
+export type ServerSettingDoc = { _id: string; publicKey: string; privateKey: string };
+
 export function collections() {
   const db = getMongoClient().db(MONGODB_DB);
   return {
@@ -192,5 +215,9 @@ export function collections() {
     customSubmissions: db.collection<CustomSubmissionDoc>("custom_submissions"),
     classMessages: db.collection<ClassMessageDoc>("class_messages"),
     classChallenges: db.collection<ClassChallengeDoc>("class_challenges"),
+    typing: db.collection<TypingDoc>("typing"),
+    avatars: db.collection<AvatarDoc>("avatars"),
+    pushSubs: db.collection<PushSubDoc>("push_subscriptions"),
+    serverSettings: db.collection<ServerSettingDoc>("server_settings"),
   };
 }

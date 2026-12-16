@@ -54,6 +54,8 @@ function targetOf(uri: vscode.Uri): Target {
 }
 const pathOf = (t: Target) => `/api/classes/${t.classId}/live/${t.studentId}`;
 
+const photoUri = (photo?: string | null) => (photo ? vscode.Uri.parse(photo) : undefined);
+
 export class TeacherSpace implements vscode.Disposable {
   private on = false;
   private classes: ClassRow[] | null = null;
@@ -61,6 +63,7 @@ export class TeacherSpace implements vscode.Disposable {
   private tick = 0;
   private loadingBoard = false;
   private loadingCode = new Set<string>();
+  private faces = new Map<string, string | null>();
   private data = new Map<string, LiveData>();
   private threads = new Map<string, { key: string; list: vscode.CommentThread[] }>();
   private treeChanged = new vscode.EventEmitter<void>();
@@ -71,7 +74,7 @@ export class TeacherSpace implements vscode.Disposable {
   private timers: NodeJS.Timeout[];
   private subs: vscode.Disposable[];
 
-  constructor(private api: Api) {
+  constructor(private api: Api, private photoOf: (id: string) => Promise<string | null>, private me: () => { name: string; photo: string | null } | null) {
     this.view = vscode.window.createTreeView<Node>("kyacode.eleves", {
       treeDataProvider: { onDidChangeTreeData: this.treeChanged.event, getChildren: (n) => this.children(n), getTreeItem: (n) => this.item(n) },
     });
@@ -135,6 +138,8 @@ export class TeacherSpace implements vscode.Disposable {
       }));
       if (!this.on) return;
       this.classes = rows;
+      // Les photos arrivent après la liste, qui n'attend pas.
+      void Promise.all(rows.flatMap((c) => c.students ?? []).filter((s) => !this.faces.has(s.id)).map(async (s) => this.faces.set(s.id, await this.photoOf(s.id)))).then(() => this.treeChanged.fire());
       this.view.message = undefined;
       const stuck = rows.flatMap((c) => c.students ?? []).filter((s) => s.state === "stuck").length;
       this.view.badge = stuck ? { value: stuck, tooltip: `${stuck} élève${stuck > 1 ? "s" : ""} bloqué·e${stuck > 1 ? "·s" : ""}` } : undefined;
@@ -174,9 +179,17 @@ export class TeacherSpace implements vscode.Disposable {
     item.id = `${cls.id}:${card.id}`;
     item.iconPath = ICONS[card.state];
     item.description = describe(card, this.now);
-    item.tooltip = [card.state === "stuck" ? "Semble bloqué·e" : "", card.chapterTitle ?? "", card.via === "vscode" ? "Dans VS Code" : card.via === "web" ? "Sur le site" : ""].filter(Boolean).join(" · ") || card.name;
+    const tip = [card.state === "stuck" ? "Semble bloqué·e" : "", card.chapterTitle ?? "", card.via === "vscode" ? "Dans VS Code" : card.via === "web" ? "Sur le site" : ""].filter(Boolean).join(" · ") || card.name;
+    item.tooltip = this.tip(card.name, tip, this.faces.get(card.id));
     item.command = { command: "kyacode.openStudent", title: "Voir son code en direct", arguments: [cls.id, card.id] };
     return item;
+  }
+
+  /** L'infobulle d'un·e élève : sa photo de profil, s'il ou elle en a une. Le nom est du texte, jamais du Markdown. */
+  private tip(name: string, text: string, photo?: string | null): vscode.MarkdownString {
+    const md = new vscode.MarkdownString();
+    if (photo) md.appendMarkdown(`![Photo](${photo}|width=72,height=72)\n\n`);
+    return md.appendText(`${name}\n${text}`);
   }
 
   // ---------- le code d'un élève ----------
@@ -274,7 +287,7 @@ export class TeacherSpace implements vscode.Disposable {
       key: state,
       list: lines.map((line) => {
         const thread = this.comments.createCommentThread(uri, new vscode.Range(line - 1, 0, line - 1, 0), notes.filter((n) => n.line === line).map((n) => ({
-          body: n.text, mode: vscode.CommentMode.Preview, author: { name: "Toi" }, label: n.readAt ? "✓ lu" : "envoyé",
+          body: n.text, mode: vscode.CommentMode.Preview, author: { name: "Toi", iconPath: photoUri(this.me()?.photo) }, label: n.readAt ? "✓ lu" : "envoyé",
         })));
         thread.label = `Ligne ${line}`;
         thread.collapsibleState = vscode.CommentThreadCollapsibleState.Expanded;

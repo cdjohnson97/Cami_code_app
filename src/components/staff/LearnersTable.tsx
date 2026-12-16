@@ -87,7 +87,7 @@ export function LearnersTable({ rows, total }: { rows: LearnerRow[]; total: numb
                 <Row key={r.id} index={i}>
                   <td className="px-4 py-3">
                     <Link href={`/admin/eleve/${r.id}`} className="group flex items-center gap-3 no-underline" style={{ color: "var(--ink)" }}>
-                      <Avatar name={r.name || r.email || "?"} />
+                      <Avatar name={r.name || r.email || "?"} id={r.id} />
                       <span className="min-w-0">
                         <span className="block truncate font-semibold group-hover:text-[var(--accent)]">{r.name || "(sans nom)"}</span>
                         <span className="block truncate text-[12px]" style={{ color: "var(--ink-faint)" }}>

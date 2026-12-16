@@ -372,7 +372,7 @@ export default function AdminClassesPage() {
                       <Row key={u.id} index={i}>
                         <td className="px-4 py-3">
                           <span className="flex items-center gap-3">
-                            <Avatar name={u.name || u.email || "?"} />
+                            <Avatar name={u.name || u.email || "?"} id={u.id} />
                             <span className="min-w-0">
                               <span className="block truncate font-semibold">{u.name || "(sans nom)"}</span>
                               <span className="block truncate text-[12px]" style={{ color: "var(--ink-faint)" }}>

@@ -1312,7 +1312,7 @@ tests, `runCustom`), le vrai moteur du cours, 200 000 étapes au plus.
   `ClassHomeCard` (accueil : carte « Ma classe » + pastille rouge), `ClassMenuLink` (menu) et la fenêtre « Du nouveau dans
   ta classe ! » (une fois par visite, `sessionStorage` `cami_class_news_shown`, posée **à l'ouverture**, sinon le double
   effet du mode strict l'empêchait de s'ouvrir).
-- **`/eleve` en onglets** : Devoirs / Examens (un examen = `endAt`) / Exercices du prof / Discussion / Annonces (frise dans
+- **`/eleve` en onglets** (remplacés par des pages le 2026-12-16, voir plus bas) : Devoirs / Examens (un examen = `endAt`) / Exercices du prof / Discussion / Annonces (frise dans
   un cadre qui défile) / Badges (« ✓ Reçu » ou « À gagner »). `?onglet=` ouvre un onglet.
 - **Discussion de classe** (`class_messages`, `api/classes/[id]/messages`, `components/class/ClassChat.tsx`) : élèves
   membres, prof propriétaire, admin (`lib/cloud/classAccess.ts`, rôle relu en base). Réponse à un message précis
@@ -1439,6 +1439,31 @@ Quatre causes empêchaient la connexion d'aboutir dans le logiciel PC ; à ne pa
   Sur Mixamo, prendre « Standard Skeleton (65) » et vérifier les os des doigts du fichier reçu.
 - L'extension VS Code n'embarque ni le Professeur ni ces deux tenues (poids) : le sweat les remplace.
 - Vérifié dans Chromium avec l'API simulée (ordinateur, 390 px, sombre, mouvement réduit), pas contre une base.
+
+## Espace élève en pages, photos, messages privés, notifications (2026-12-16, 1.21.0)
+
+- **`/eleve` n'a plus d'onglets** : une page par rubrique dans `src/app/eleve/(classe)/` (`devoirs`, `examens`, `exercices`, `defi`,
+  `discussion`, `prof`, `annonces`, `badges`), données lues une fois par `StudentSpaceLayout` (`useStudentSpace`). Menu = `STUDENT_NAV`
+  (`staff/kit.tsx`) : barre du bas sur téléphone (Cours, 3 entrées, « Plus » = `<dialog>` natif), rangée sous le logo dès 1024 px.
+  Les anciens liens `?onglet=` sont redirigés. Pour ajouter une rubrique : `STUDENT_NAV` + une page.
+- **Cloche** : `NotifBell` (commune), `TeacherBell`, `StudentBell` (espace classe, barre du haut du parcours, accueil). Liste de l'élève :
+  `studentNotifs` (`lib/classNews.ts`, testé), servie par `/api/eleve/nouveautes`.
+- **Photos** : `avatars` (256 px, JPEG fait dans le navigateur, 80 Ko au plus), `PUT/DELETE /api/me/photo`, `GET /api/avatars/[id]`
+  (soi, sa classe, admin). Sans photo, le serveur renvoie une image transparente : `Avatar` garde l'initiale dessous. Donne `id` à `Avatar`.
+- **Messages privés** prof ↔ élève : même route que la discussion avec `?eleve=<id>` (`class_messages.studentId`). **Toute lecture de la
+  discussion de classe doit filtrer `studentId: null`.** Un admin qui n'est pas le ou la prof n'y a pas accès. « En train d'écrire » : `{ typing: true }`,
+  collection `typing`, effacé après 7 s.
+- **Commentaire sur tout l'exercice** = `live_notes` ligne 0, renvoyé à part (`general`) : l'extension 0.5.0 planterait sur une ligne 0.
+- **« Qui l'a fait ? »** (`ExerciseSuivi`, `/api/exercices-profs/[id]/suivi`) : note de participation dans `lib/participation.ts` (20 réussi, 15 en
+  retard, 10 essayé, 0 rien). Les devoirs, eux, restent sans note (décision plus ancienne de l'utilisateur).
+- **Notifications sur l'appareil** : Web Push sans bibliothèque (`lib/push/crypto.ts`, testé avec l'exemple du RFC 8291). Clés VAPID créées toutes
+  seules dans `server_settings` : **les effacer désinscrit tout le monde**. Envoi : `notify()` / `sendPush` (`lib/cloud/push.ts`). Retards et
+  échéances : `checkDeadlines()`, lancé par les signes de vie (pas de tâche planifiée : rien ne part si personne n'utilise le site).
+  Choix par sorte dans Réglages / Paramètres (`NotifSettings`). Pas encore dans le logiciel PC ni l'appli Android (il faudrait FCM).
+- **VS Code 0.6.0** : photo du compte en haut du panneau, du ou de la prof sur un commentaire, de l'élève dans l'infobulle.
+- Vérifié : tests unitaires ; Chromium avec l'API **simulée** (390, 360, 1280 px, clair et sombre, zéro erreur console) ; réception d'une
+  notification par le service worker en production locale (CDP `deliverPushMessage`, il faut `channel: "chromium"`). **Pas** vérifié : une
+  vraie base, l'envoi par Google/Mozilla/Apple, un vrai téléphone, l'extension 0.6.0 dans VS Code (mise à jour de VS Code en attente).
 
 ## Commandes utiles
 

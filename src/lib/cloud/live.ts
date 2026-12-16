@@ -12,11 +12,14 @@ export async function recordBeat(userId: ObjectId, beat: Beat): Promise<boolean>
   return true;
 }
 
-/** Les commentaires non lus de l'enseignant·e pour cet élève (5 au plus), avec le nom de qui les a écrits. */
+/**
+ * Les commentaires non lus sur une ligne d'un exercice du parcours (5 au plus), pour la bulle du Professeur et VS Code.
+ * Les mots sur tout un exercice, ou sur un exercice de prof, passent par la cloche et l'espace classe de l'élève.
+ */
 export async function notesFor(userId: ObjectId): Promise<TeacherNote[]> {
   const { liveNotes, users, preferences } = collections();
   const since = new Date(Date.now() - NOTE_TTL_MS);
-  const docs = await liveNotes.find({ studentId: userId, readAt: null, createdAt: { $gte: since } }).sort({ createdAt: 1 }).limit(5).toArray();
+  const docs = await liveNotes.find({ studentId: userId, readAt: null, createdAt: { $gte: since }, line: { $gt: 0 }, exerciseId: { $not: /^custom:/ } }).sort({ createdAt: 1 }).limit(5).toArray();
   if (!docs.length) return [];
   const teacherIds = [...new Set(docs.map((d) => d.teacherId.toHexString()))].map((id) => new ObjectId(id));
   const [u, p] = await Promise.all([
@@ -25,7 +28,7 @@ export async function notesFor(userId: ObjectId): Promise<TeacherNote[]> {
   ]);
   const name = (id: ObjectId) =>
     p.find((x) => x._id.equals(id))?.name || u.find((x) => x._id.equals(id))?.name || "Ton enseignant·e";
-  return docs.map((d) => ({ id: d._id.toHexString(), exerciseId: d.exerciseId, line: d.line, text: d.text, teacher: name(d.teacherId), createdAt: d.createdAt.getTime() }));
+  return docs.map((d) => ({ id: d._id.toHexString(), exerciseId: d.exerciseId, line: d.line, text: d.text, teacher: name(d.teacherId), teacherId: d.teacherId.toHexString(), createdAt: d.createdAt.getTime() }));
 }
 
 /** La classe si `me` en est le ou la propriétaire, ou admin (rôle relu en base) ; sinon le code d'erreur. */

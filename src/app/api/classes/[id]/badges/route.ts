@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
+import { notify } from "@/lib/cloud/push";
 
 const error = (status: number, message: string) => Response.json({ error: message }, { status });
 
@@ -126,6 +127,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   else {
     const r = await classBadges.updateOne({ ...filter, "awards.userId": { $ne: student } }, { $push: { awards: { userId: student, at: new Date() } } });
     if (!r.matchedCount && !(await classBadges.findOne(filter, { projection: { _id: 1 } }))) return error(404, "Badge introuvable");
+    if (r.modifiedCount) {
+      const badge = await classBadges.findOne(filter, { projection: { name: 1, icon: 1 } });
+      notify([student], "badges", { title: "Tu as reçu un badge !", body: `${badge?.icon ?? ""} ${badge?.name ?? ""}`.trim(), url: "/eleve/badges", tag: `badge:${body.badgeId}` });
+    }
   }
   return Response.json({ ok: true });
 }

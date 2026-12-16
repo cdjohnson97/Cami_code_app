@@ -11,11 +11,14 @@ import { useStandaloneApp } from "@/lib/standalone";
 import { useResolvedTheme } from "@/lib/theme";
 import { useAppStore } from "@/store/useAppStore";
 import { copyToClipboard } from "@/lib/clipboard";
+import { newsBadgeLabel, useClassNews, type ClassNews } from "@/components/class/useClassNews";
+import { usePhotoVersion } from "@/lib/photo";
 import { toast, alertError } from "@/lib/swal";
 import type { AppState, MascotMood } from "@/lib/types";
 import { Icon, type IconName } from "./icons";
 
 // Chargée à part, dans le navigateur : seul l'espace enseignant s'en sert. Sa place est gardée en attendant.
+const StudentBell = dynamic(() => import("@/components/class/StudentBell").then((m) => m.StudentBell), { ssr: false, loading: () => <span className="h-9 w-9" /> });
 const TeacherBell = dynamic(() => import("./TeacherBell"), { ssr: false, loading: () => <span className="h-9 w-9" /> });
 
 // The building blocks of the staff spaces (/admin, /enseignant, /eleve): one shell with the
@@ -73,7 +76,26 @@ export function ThemeToggle({ ready }: { ready: boolean }) {
 // ------------------------------------------------------------------------------------------
 
 type Area = "admin" | "teacher" | "student";
-type NavItem = { href: string; label: string; icon: IconName };
+type NavItem = {
+  href: string;
+  label: string;
+  icon: IconName;
+  /** Les nouveautés à compter sur cette entrée (élève). */
+  news?: "devoirs" | "annonces" | "badges" | "messages" | "prive" | "defi";
+};
+
+/** L'espace élève : une page par entrée. Sur téléphone, les trois premières sont dans la barre du bas, les autres sous « Plus ». */
+export const STUDENT_NAV: NavItem[] = [
+  { href: "/eleve", label: "Ma classe", icon: "school" },
+  { href: "/eleve/devoirs", label: "Devoirs", icon: "calendar", news: "devoirs" },
+  { href: "/eleve/discussion", label: "Discussion", icon: "chat", news: "messages" },
+  { href: "/eleve/prof", label: "Mon prof", icon: "user", news: "prive" },
+  { href: "/eleve/examens", label: "Examens", icon: "clock" },
+  { href: "/eleve/exercices", label: "Exercices", icon: "edit" },
+  { href: "/eleve/defi", label: "Défi", icon: "flag", news: "defi" },
+  { href: "/eleve/annonces", label: "Annonces", icon: "megaphone", news: "annonces" },
+  { href: "/eleve/badges", label: "Badges", icon: "trophy", news: "badges" },
+];
 
 const AREAS: Record<Area, { label: string; nav: NavItem[] }> = {
   admin: {
@@ -97,7 +119,7 @@ const AREAS: Record<Area, { label: string; nav: NavItem[] }> = {
   },
   student: {
     label: "Espace élève",
-    nav: [{ href: "/eleve", label: "Ma classe", icon: "school" }],
+    nav: STUDENT_NAV,
   },
 };
 
@@ -109,6 +131,7 @@ function areaOf(path: string): Area {
 
 /** The longest nav entry the path starts with (so /admin/classes/x lights « Classes »). */
 function activeHref(path: string, nav: NavItem[]) {
+  if (path.startsWith("/eleve/exercice/")) return "/eleve/exercices";
   return nav
     .filter((n) => path === n.href || path.startsWith(n.href + "/"))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
@@ -120,6 +143,8 @@ export function StaffShell({ children, back }: { children: ReactNode; back?: boo
   const area = areaOf(pathname);
   const { label, nav } = AREAS[area];
   const current = activeHref(pathname, nav);
+  const student = area === "student";
+  const news = useClassNews(student);
   const backLink = back === true ? { href: "/admin", label: "Tous les apprenant·es" } : back || null;
 
   return (
@@ -137,6 +162,9 @@ export function StaffShell({ children, back }: { children: ReactNode; back?: boo
           />
         </div>
 
+        <a href="#contenu" className="sr-only z-50 rounded-full px-4 py-2 text-[14px] font-semibold focus:not-sr-only focus:fixed focus:left-3 focus:top-3" style={{ background: "var(--accent)", color: "var(--accent-ink)" }}>
+          Aller au contenu
+        </a>
         <header
           className="sticky top-0 z-30 border-b backdrop-blur-xl"
           style={{ borderColor: "var(--line)", background: "color-mix(in srgb, var(--bg) 78%, transparent)" }}
@@ -157,14 +185,15 @@ export function StaffShell({ children, back }: { children: ReactNode; back?: boo
 
             <div className="ml-auto flex items-center gap-2 lg:order-3">
               {area === "teacher" && <TeacherBell />}
-              {/* Le bouton « Parcours » reste pour l'élève ; prof et admin ont « Se déconnecter » à la place. */}
+              {student && <StudentBell always />}
+              {/* Le bouton vers les cours (sur téléphone : dans la barre du bas) reste pour l'élève ; prof et admin ont « Se déconnecter » à la place. */}
               {area === "student" ? (
                 <Link
                   href="/"
-                  className="hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium no-underline transition-colors hover:border-[var(--accent)] sm:inline-flex"
+                  className="hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium no-underline transition-colors hover:border-[var(--accent)] lg:inline-flex"
                   style={{ borderColor: "var(--line-strong)", color: "var(--ink-soft)" }}
                 >
-                  <Icon name="home" size={15} /> Parcours
+                  <Icon name="book" size={15} /> Retour aux cours
                 </Link>
               ) : (
                 <button
@@ -179,7 +208,13 @@ export function StaffShell({ children, back }: { children: ReactNode; back?: boo
               <ThemeToggle ready={ready} />
             </div>
 
-            {nav.length > 1 && (
+            {student ? (
+              <nav aria-label={label} className="order-last hidden w-full justify-between lg:flex">
+                {nav.map((n) => (
+                  <NavLink key={n.href} item={n} active={n.href === current} count={newsOf(news, n)} />
+                ))}
+              </nav>
+            ) : (
               <nav
                 aria-label={label}
                 // Téléphone : toutes les entrées visibles, icône au-dessus du nom (avant, les dernières étaient hors de l'écran).
@@ -212,12 +247,16 @@ export function StaffShell({ children, back }: { children: ReactNode; back?: boo
           </div>
         </header>
 
+        {student && <StudentBar current={current} news={news} />}
+
         <motion.main
           key={pathname}
+          id="contenu"
+          tabIndex={-1}
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease }}
-          className="mx-auto max-w-[1120px] px-4 pb-16 pt-7 md:px-8 md:pt-10"
+          className={`mx-auto max-w-[1120px] px-4 pt-7 outline-none md:px-8 md:pt-10 ${student ? "pb-32 lg:pb-16" : "pb-16"}`}
         >
           {backLink && (
             <Link
@@ -235,6 +274,102 @@ export function StaffShell({ children, back }: { children: ReactNode; back?: boo
         </motion.main>
       </div>
     </MotionConfig>
+  );
+}
+
+const newsOf = (news: ClassNews | null, n: NavItem) => (n.news && news?.counts?.[n.news]) || 0;
+
+function CountDot({ n, className = "" }: { n: number; className?: string }) {
+  if (!n) return null;
+  return (
+    <span className={`flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] font-bold tabular-nums ${className}`} style={{ background: "#D6333A", color: "#fff" }}>
+      {newsBadgeLabel(n)}
+      <span className="sr-only"> nouveauté{n > 1 ? "s" : ""}</span>
+    </span>
+  );
+}
+
+function NavLink({ item, active, count }: { item: NavItem; active: boolean; count: number }) {
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className="relative isolate flex items-center gap-1.5 rounded-full px-2.5 py-2 text-[13.5px] font-medium no-underline"
+      style={{ color: active ? "var(--accent-ink)" : "var(--ink-soft)" }}
+    >
+      {active && <motion.span layoutId="staff-nav-pill" transition={spring} className="absolute inset-0 -z-10 rounded-full" style={{ background: "var(--accent)", boxShadow: "var(--shadow)" }} />}
+      <Icon name={item.icon} size={16} /> {item.label}
+      <CountDot n={count} />
+    </Link>
+  );
+}
+
+/**
+ * La barre du bas de l'élève, sur téléphone et tablette : toujours au même endroit, cinq entrées de même largeur, avec
+ * le retour aux cours. « Plus » ouvre les autres pages (un <dialog> natif : focus, Échap et lecture d'écran gérés).
+ */
+function StudentBar({ current, news }: { current?: string; news: ClassNews | null }) {
+  const sheet = useRef<HTMLDialogElement>(null);
+  const [first, rest] = [STUDENT_NAV.slice(0, 3), STUDENT_NAV.slice(3)];
+  const here = rest.find((n) => n.href === current);
+  const cell = "relative flex min-h-[58px] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-[11.5px] no-underline";
+  const inside = (icon: IconName, text: string, active: boolean, n = 0) => (
+    <>
+      <span className="relative flex h-7 w-12 items-center justify-center rounded-full" style={{ background: active ? "var(--accent)" : "transparent", color: active ? "var(--accent-ink)" : undefined }}>
+        <Icon name={icon} size={19} />
+      </span>
+      <span className="max-w-full truncate">{text}</span>
+      {/* Après le nom : un lecteur d'écran dit « Devoirs, 2 nouveautés ». */}
+      <CountDot n={n} className="absolute left-1/2 top-0.5 ml-2.5" />
+    </>
+  );
+  const tone = (active: boolean) => ({ color: active ? "var(--accent)" : "var(--ink-soft)", fontWeight: active ? 700 : 500 });
+  return (
+    <>
+      <nav aria-label="Espace élève" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] lg:hidden" style={{ borderColor: "var(--line)", background: "var(--paper)", boxShadow: "0 -6px 24px rgba(0, 0, 0, 0.07)" }}>
+        <Link href="/" className={cell} style={tone(false)}>{inside("book", "Cours", false)}</Link>
+        {first.map((n) => (
+          <Link key={n.href} href={n.href} aria-current={n.href === current ? "page" : undefined} className={cell} style={tone(n.href === current)}>
+            {inside(n.icon, n.label, n.href === current, newsOf(news, n))}
+          </Link>
+        ))}
+        <button type="button" aria-haspopup="dialog" onClick={() => sheet.current?.showModal()} className={cell} style={tone(!!here)}>
+          {inside(here?.icon ?? "plus", here ? `${here.label} ▴` : "Plus", !!here, rest.reduce((a, n) => a + (n === here ? 0 : newsOf(news, n)), 0))}
+          <span className="sr-only">, ouvrir les autres pages</span>
+        </button>
+      </nav>
+      <dialog
+        ref={sheet}
+        aria-label="Toutes les pages de ma classe"
+        // Un clic à côté, ou sur un lien, referme.
+        onClick={(e) => (e.target === e.currentTarget || (e.target as HTMLElement).closest("a")) && sheet.current?.close()}
+        className="cami-sheet w-full max-w-none rounded-t-3xl border-t p-0"
+        style={{ background: "var(--paper)", borderColor: "var(--line)", color: "var(--ink)" }}
+      >
+        <div className="px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3">
+          <div className="mb-2 flex items-center justify-between">
+            <p className="m-0 text-[16px] font-semibold">Ma classe</p>
+            <button type="button" aria-label="Fermer" onClick={() => sheet.current?.close()} className="flex h-11 w-11 items-center justify-center rounded-full" style={{ color: "var(--ink-soft)" }}>
+              <Icon name="x" />
+            </button>
+          </div>
+          <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3">
+            {[...rest, { href: "/reglages", label: "Réglages", icon: "settings" } as NavItem].map((n) => {
+              const active = n === here;
+              return (
+                <li key={n.href} className="min-w-0">
+                  <Link href={n.href} aria-current={active ? "page" : undefined} className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border px-3 text-[14.5px] font-medium no-underline" style={{ borderColor: active ? "var(--accent)" : "var(--line)", background: active ? "var(--accent-soft)" : "var(--bg)", color: active ? "var(--accent)" : "var(--ink)" }}>
+                    <Icon name={n.icon} size={19} />
+                    <span className="min-w-0 flex-1 truncate">{n.label}</span>
+                    <CountDot n={newsOf(news, n)} />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </dialog>
+    </>
   );
 }
 
@@ -489,7 +624,9 @@ export function RolePill({ role }: { role: string }) {
 }
 
 /** First letters of a name in a coloured circle (the colour is stable per name). */
-export function Avatar({ name, size = 34 }: { name: string; size?: number }) {
+/** Les initiales de `name` et, par-dessus, la photo de profil de la personne `id` si elle en a une. */
+export function Avatar({ name, size = 34, id }: { name: string; size?: number; id?: string | null }) {
+  const version = usePhotoVersion();
   const initials =
     name
       .split(/[\s@._-]+/)
@@ -504,10 +641,13 @@ export function Avatar({ name, size = 34 }: { name: string; size?: number }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex flex-none items-center justify-center rounded-full font-semibold"
+      className="relative inline-flex flex-none items-center justify-center overflow-hidden rounded-full font-semibold"
       style={{ width: size, height: size, background: t.bg, color: t.fg, fontSize: size * 0.38 }}
     >
       {initials}
+      {/* Sans photo, le serveur renvoie une image transparente : les initiales restent visibles. */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- image privée, servie par notre API */}
+      {id && <img src={`/api/avatars/${id}${version ? `?v=${version}` : ""}`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
     </span>
   );
 }

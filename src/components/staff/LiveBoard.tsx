@@ -51,7 +51,7 @@ function StudentCard({ c, now, onOpen }: { c: LiveCard; now: number; onOpen: () 
     >
       <div className="flex items-center gap-3">
         <div className="relative">
-          <Avatar name={c.name} />
+          <Avatar name={c.name} id={c.id} />
           <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5">
             {on && <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60" style={{ background: look.dot }} />}
             <span className="relative inline-flex h-3.5 w-3.5 rounded-full" style={{ background: look.dot, boxShadow: "0 0 0 2px var(--paper)" }} />

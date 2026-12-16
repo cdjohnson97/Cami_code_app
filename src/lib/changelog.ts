@@ -10,6 +10,17 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.21.0",
+    date: "2026-12-16",
+    title: "Ton espace classe tout neuf",
+    major: true,
+    items: [
+      { emoji: "🧭", text: "Devoirs, examens, discussion, badges… chaque rubrique a sa page, avec une barre en bas du téléphone et un bouton pour revenir aux cours." },
+      { emoji: "🔔", text: "Une cloche te montre les nouveautés. Dans Réglages, active aussi les notifications sur ton téléphone ou ton ordinateur." },
+      { emoji: "✉️", text: "Écris à ton prof en privé, vois qui est en train d’écrire, et ajoute ta photo de profil dans Réglages." },
+    ],
+  },
+  {
     version: "1.20.0",
     date: "2026-12-16",
     title: "Ta classe, plus simple",

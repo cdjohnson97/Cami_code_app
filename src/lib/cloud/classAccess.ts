@@ -1,5 +1,6 @@
 import { currentUserId } from "@/lib/app/requestUser";
 import { ObjectId } from "mongodb";
+import { chatKey, privateKey } from "@/lib/classNews";
 import { cloudEnabled } from "./config";
 import { collections, type ClassDoc } from "./mongo";
 
@@ -27,6 +28,23 @@ export async function classViewer(classId: string): Promise<ClassViewer | number
   if (!(role === "admin" || owner || (role === "student" && member))) return 403;
   const name = (pref?.name as string | undefined) || user?.name || (role === "student" ? "Élève" : "Prof");
   return { me, role, cls, staff: role === "admin" || owner, name };
+}
+
+/** Une discussion : celle de toute la classe (`studentId` null), ou les messages privés d'un·e élève avec le ou la prof. */
+export type Room = { studentId: ObjectId | null; key: string };
+
+/**
+ * Le droit d'ouvrir une discussion. `eleve` absent = la classe entière. Sinon, des messages privés : seulement cet·te
+ * élève et le ou la prof de la classe. Ni les autres élèves, ni un admin qui n'est pas le ou la prof.
+ */
+export function chatRoom(v: ClassViewer, eleve: string | null): Room | number {
+  const classId = v.cls._id.toHexString();
+  if (eleve === null) return { studentId: null, key: chatKey(classId) };
+  if (!ObjectId.isValid(eleve)) return 400;
+  const studentId = new ObjectId(eleve);
+  const self = v.role === "student" && studentId.equals(v.me);
+  const teacher = v.cls.teacherId.equals(v.me) && (v.cls.members ?? []).some((m) => m.role === "student" && m.userId.equals(studentId));
+  return self || teacher ? { studentId, key: privateKey(classId, eleve) } : 403;
 }
 
 export const CLASS_ERRORS: Record<number, string> = { 400: "Classe invalide", 401: "Non connecté", 403: "Accès refusé", 404: "Classe introuvable" };

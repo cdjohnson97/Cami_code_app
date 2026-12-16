@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { highlightCode } from "@/lib/highlight";
@@ -21,6 +22,8 @@ type Data = {
   exercise: { id: string; title: string; chapter: string; instr: string; lang: string; starter: string } | null;
   code: string | null;
   notes: Note[];
+  /** Les mots sur tout l'exercice (ligne 0). */
+  general?: Note[];
 };
 
 export function StudentLivePanel({ classId, studentId, exerciseId, onClose }: { classId: string; studentId: string; exerciseId?: string; onClose: () => void }) {
@@ -28,6 +31,7 @@ export function StudentLivePanel({ classId, studentId, exerciseId, onClose }: { 
   const [failed, setFailed] = useState(false);
   const [line, setLine] = useState<number | null>(null);
   const [text, setText] = useState("");
+  const [overall, setOverall] = useState("");
   const [sending, setSending] = useState(false);
   const [showInstr, setShowInstr] = useState(false);
   const url = `/api/classes/${classId}/live/${studentId}${exerciseId ? `?exercice=${encodeURIComponent(exerciseId)}` : ""}`;
@@ -66,19 +70,18 @@ export function StudentLivePanel({ classId, studentId, exerciseId, onClose }: { 
     if (line !== null) inputRef.current?.focus();
   }, [line]);
 
-  async function send() {
-    if (!data?.exercise || line === null || !text.trim()) return;
+  async function send(at: number | null, message: string, done: () => void) {
+    if (!data?.exercise || at === null || !message.trim()) return;
     setSending(true);
     try {
       const res = await fetch(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ exerciseId: data.exercise.id, line, text: text.trim() }),
+        body: JSON.stringify({ exerciseId: data.exercise.id, line: at, text: message.trim() }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Envoi impossible");
-      setText("");
-      setLine(null);
-      toast("Commentaire envoyé : Kya le montrera à l’élève.");
+      done();
+      toast("Commentaire envoyé à l’élève");
       void load();
     } catch (e) {
       void alertError(e instanceof Error ? e.message : "Envoi impossible");
@@ -86,6 +89,12 @@ export function StudentLivePanel({ classId, studentId, exerciseId, onClose }: { 
       setSending(false);
     }
   }
+
+  const sendLine = () =>
+    send(line, text, () => {
+      setText("");
+      setLine(null);
+    });
 
   const lines = (data?.code ?? "").split("\n");
   const lang = data?.exercise?.lang ?? "python";
@@ -105,7 +114,7 @@ export function StudentLivePanel({ classId, studentId, exerciseId, onClose }: { 
         style={{ background: "var(--bg)", borderColor: "var(--line)" }}
       >
         <header className="flex items-center gap-3 border-b px-5 py-4" style={{ borderColor: "var(--line)", background: "var(--paper)" }}>
-          {card && <Avatar name={card.name} />}
+          {card && <Avatar name={card.name} id={card.id} />}
           <div className="min-w-0 flex-1">
             <p className="m-0 truncate font-semibold">{card?.name ?? "…"}</p>
             <p className="m-0 truncate text-[13px]" style={{ color: "var(--ink-soft)" }}>
@@ -114,6 +123,9 @@ export function StudentLivePanel({ classId, studentId, exerciseId, onClose }: { 
               {card?.via === "vscode" ? " · 💻 VS Code" : ""}
             </p>
           </div>
+          <Link href={`/enseignant/discussions?classe=${classId}&eleve=${studentId}`} className="inline-flex flex-none items-center gap-1.5 rounded-full border px-3 py-2 text-[13px] font-semibold no-underline" style={{ borderColor: "var(--line-strong)", color: "var(--accent)" }}>
+            <Icon name="chat" size={15} /> Message
+          </Link>
           <button onClick={onClose} className="rounded-full p-2" aria-label="Fermer le code" style={{ color: "var(--ink-soft)" }}>
             <Icon name="x" />
           </button>
@@ -169,7 +181,7 @@ export function StudentLivePanel({ classId, studentId, exerciseId, onClose }: { 
                             style={{ color: "var(--ink)" }}
                             onSubmit={(e) => {
                               e.preventDefault();
-                              void send();
+                              void sendLine();
                             }}
                           >
                             <div className="flex flex-col gap-2 px-3 py-2 pl-10">
@@ -182,10 +194,10 @@ export function StudentLivePanel({ classId, studentId, exerciseId, onClose }: { 
                                 onKeyDown={(e) => {
                                   if (e.key === "Enter" && !e.shiftKey) {
                                     e.preventDefault();
-                                    void send();
+                                    void sendLine();
                                   }
                                 }}
-                                placeholder={`Ton commentaire sur la ligne ${n} (Kya le montrera à l’élève)`}
+                                placeholder={`Ton commentaire sur la ligne ${n} `}
                                 className="w-full resize-none rounded-lg border px-3 py-2 text-[14px]"
                                 style={{ borderColor: "var(--line-strong)", background: "var(--bg)", color: "var(--ink)" }}
                               />
@@ -203,6 +215,29 @@ export function StudentLivePanel({ classId, studentId, exerciseId, onClose }: { 
                   );
                 })}
               </div>
+              <form
+                className="mt-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void send(0, overall, () => setOverall(""));
+                }}
+              >
+                <label htmlFor="mot-general" className="mb-1.5 block text-[14.5px] font-semibold">Ton commentaire sur tout l’exercice</label>
+                {!!data.general?.length && (
+                  <ul className="m-0 mb-2 flex list-none flex-col gap-1.5 p-0">
+                    {data.general.map((x) => (
+                      <li key={x.id} className="rounded-lg border-l-4 px-3 py-2 text-[14px]" style={{ borderColor: "var(--accent)", background: "var(--paper)" }}>
+                        {x.text} <span className="text-[12.5px]" style={{ color: x.readAt ? "var(--success)" : "var(--ink-soft)" }}>{x.readAt ? "✓ lu" : "envoyé"}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <textarea id="mot-general" value={overall} maxLength={NOTE_MAX} rows={3} onChange={(e) => setOverall(e.target.value)} placeholder="Ce qui est bien, ce qu’il faut améliorer…" className="w-full resize-y rounded-lg border px-3 py-2 text-[16px] sm:text-[14px]" style={{ borderColor: "var(--line-strong)", background: "var(--paper)", color: "var(--ink)" }} />
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="text-[12.5px]" style={{ color: "var(--ink-soft)" }}>{overall.length} / {NOTE_MAX}</span>
+                  <Button type="submit" disabled={sending || !overall.trim()}>{sending ? "Envoi…" : "Envoyer à l’élève"}</Button>
+                </div>
+              </form>
             </>
           )}
         </div>

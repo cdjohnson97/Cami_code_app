@@ -150,7 +150,7 @@ function SuiviTable({ classId, devoir, data }: { classId: string; devoir: Devoir
             {data.students.map((s) => (
               <tr key={s.id}>
                 <td className="whitespace-nowrap pr-3">
-                  <span className="flex items-center gap-2"><Avatar name={s.name} size={24} /> {s.name}</span>
+                  <span className="flex items-center gap-2"><Avatar name={s.name} size={24} id={s.id} /> {s.name}</span>
                 </td>
                 {s.cells.map((c, i) => {
                   const look = CELL[c.status];
