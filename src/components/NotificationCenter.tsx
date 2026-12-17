@@ -13,6 +13,15 @@ type Modal = { title: string; message: string; mood: "celebrate" | "happy" | "cl
 
 let toastSeq = 0;
 
+/** Ce qu'on sait faire à la fin d'une partie que rien ne suit automatiquement (Git, SQL…). */
+const LEARNT: Record<string, string> = {
+  git: "Tu sais garder l’histoire d’un projet et travailler à plusieurs.",
+  sql: "Tu sais interroger une vraie base de données.",
+  html: "Tu sais créer une page web, et vérifier celles des autres.",
+  data: "Tu sais faire parler des chiffres, et repérer un graphique qui trompe.",
+  jeux: "Tu sais créer un jeu, et réparer celui d’un autre.",
+};
+
 export function NotificationCenter() {
   const lastChapterCelebration = useAppStore((s) => s.lastChapterCelebration);
   const lastEarnedBadges = useAppStore((s) => s.lastEarnedBadges);
@@ -63,7 +72,7 @@ export function NotificationCenter() {
       setCompletionDate(new Date().toISOString());
       setModal({
         title: "🏆 Le voyage est un succès !",
-        message: `Bravo${name ? ", " + name : ""} — tu as appris à coder, du tout premier affichage jusqu'à l'intelligence artificielle. Variables, conditions, boucles, fonctions, classes, mini-IA, Git, SQL, sites web, données : la logique est là, prête à affronter n'importe quel imprévu. La suite de l'histoire ? Elle est à toi de l'écrire, avec ton propre code.`,
+        message: `Bravo${name ? ", " + name : ""} — tu as appris à coder, du tout premier affichage jusqu'à l'intelligence artificielle. Variables, conditions, boucles, fonctions, classes, mini-IA, Git, SQL, sites web, données, jeux : la logique est là, prête à affronter n'importe quel imprévu. La suite de l'histoire ? Elle est à toi de l'écrire, avec ton propre code.`,
         mood: "celebrate",
         cta: { label: "🎓 Voir mon certificat", onClick: () => goTo("certificat") },
       });
@@ -73,7 +82,7 @@ export function NotificationCenter() {
     if (isLastChapterOfPhase(phase, chapter)) {
       setModal({
         title: "🎉 Partie terminée !",
-        message: `${phase.label} est terminée${name ? ", " + name : ""} ! ${nextChapterAfter(chapter.id) ? "Une nouvelle partie du voyage commence." : "Tu sais interroger une vraie base de données."}`,
+        message: `${phase.label} est terminée${name ? ", " + name : ""} ! ${nextChapterAfter(chapter.id) ? "Une nouvelle partie du voyage commence." : LEARNT[phase.id] ?? "Bravo !"}`,
         mood: "clap",
       });
       const next = nextChapterAfter(chapter.id);

@@ -51,4 +51,10 @@ export const PART_META: Record<string, { icon: string; tagline: string; color: s
     color: "var(--part-data)",
     soft: "var(--part-data-soft)",
   },
+  jeux: {
+    icon: "🎮",
+    tagline: "Créer de petits jeux en Python, y jouer tout de suite, et réparer ceux qui sont injustes ou pleins de bugs.",
+    color: "var(--part-jeux)",
+    soft: "var(--part-jeux-soft)",
+  },
 };

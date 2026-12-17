@@ -124,6 +124,12 @@ const PLT: Completion[] = [["bar", "barres : noms, valeurs"], ["plot", "courbe"]
   ([name, detail]) => ({ label: name, insert: `${name}($0)`, kind: "method" as const, detail })
 );
 
+/** Ce que sait faire `jeu`, dans le parcours Jeux. */
+const JEU: Completion[] = [
+  ...[["ajouter", "poser une image : nom, x, y"], ["appuie", "cette touche est-elle appuyée ?"], ["hasard", "un nombre entre deux"], ["retirer", "enlever un lutin"], ["gagner", "fin : gagné"], ["perdre", "fin : perdu"]].map(([name, detail]) => ({ label: name, insert: `${name}($0)`, kind: "method" as const, detail })),
+  ...[["score", "affiché en haut"], ["vies", "affichées en haut"], ["temps", "secondes écoulées"], ["texte", "texte affiché"], ["fond", "jour, nuit, soir, fleuve, herbe"]].map(([name, detail]) => ({ label: name, insert: name, kind: "variable" as const, detail })),
+];
+
 const SQL: Completion[] = [
   ...["SELECT", "FROM", "WHERE", "ORDER BY", "GROUP BY", "HAVING", "LIMIT", "JOIN", "LEFT JOIN", "ON", "AND", "OR", "NOT", "IN", "LIKE", "BETWEEN", "IS NULL", "IS NOT NULL", "AS", "DESC", "DISTINCT", "INSERT INTO", "VALUES", "UPDATE", "SET", "DELETE FROM", "CREATE TABLE", "PRIMARY KEY", "NOT NULL", "INTEGER", "TEXT", "REAL"].map((w) => kw(w)),
   ...SQL_FUNCTIONS.map((f) => fn(f, "fonction")),
@@ -234,7 +240,7 @@ export function getCompletions(code: string, cursor: number, lang: string, manua
   if (member) {
     const before = code.slice(lineStart, from - 1);
     if (!/([A-Za-zÀ-ÖØ-öø-ÿ_][A-Za-zÀ-ÖØ-öø-ÿ0-9_]*|[)\]"'])$/.test(before)) return null; // e.g. "3."
-    candidates = lang === "sql" ? SQL.filter((c) => c.detail === "colonne") : /\bplt$/.test(before) && lang === "python" ? PLT : /\bself$/.test(before) && lang === "python" ? [...selfAttributes(code), ...METHODS] : METHODS;
+    candidates = lang === "sql" ? SQL.filter((c) => c.detail === "colonne") : /\bplt$/.test(before) && lang === "python" ? PLT : /\bjeu$/.test(before) && lang === "python" && /\b(debut|boucle)\b/.test(code) ? JEU : /\bself$/.test(before) && lang === "python" ? [...selfAttributes(code), ...METHODS] : METHODS;
   } else {
     const vocabulary = VOCABULARY[lang] ?? [];
     const known = new Set(vocabulary.map((c) => c.label));
