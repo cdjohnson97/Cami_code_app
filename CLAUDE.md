@@ -1565,7 +1565,21 @@ de comptage que Git et SQL (171 exercices en tout). Pas de JavaScript : le serve
 - Éditeur : `lang="html"` (`lib/html/tokens.ts` pour les couleurs, `lib/html/complete.ts` pour les suggestions). Pas d'erreur en direct.
 - **Pas dans l'extension VS Code** (`MISSION_PARTS` filtré dans `core.ts`) : il faudrait y refaire l'aperçu.
 - Piège de test : une capture Playwright « page entière » montre l'iframe en blanc ; capturer l'écran, ou lire le cadre.
-- Suite prévue par l'utilisateur, une partie à la fois : données et graphiques, jeux en Python, entreprises, puis protection en ligne.
+- Suite prévue par l'utilisateur, une partie à la fois : données et graphiques (faite, ci-dessous), jeux en Python, entreprises, puis protection en ligne.
+
+## Parcours Données (2026-12-17, 1.26.0)
+
+`/donnees` et `/donnees/<chapitre>` (`components/data/DataPage.tsx`, id `data`) : **Partie 8**, 6 chapitres, 26 missions en Python sur les ventes d'un
+marché : regarder, nettoyer, résumer, dessiner, repérer un graphique qui trompe, raconter. Mêmes règles d'accès et de comptage que Git, SQL et HTML
+(197 exercices). Pas dans l'extension VS Code (il faudrait y refaire les graphiques).
+- `lib/data/run.ts` : le code passe par l'interpréteur du cours, précédé d'un prélude caché (les données + un faux `plt` qui retient les appels).
+  Mêmes commandes que matplotlib. `plainPython` accepte `import matplotlib…` et `labels=`, que le moteur ne connaît pas. `readCharts` refuse en français
+  un mauvais appel. Garde les données petites : 5 000 étapes au plus, et le moteur recopie toutes les variables à chaque étape.
+- `lib/data/course.ts` : `judgeData` compare les variables demandées et le dernier graphique à ceux de la solution, puis recommence sur `VARIANT` (autres
+  valeurs, mêmes colonnes) pour refuser une réponse recopiée. Le serveur revérifie avec la même fonction. Les codes « écrits par une intelligence
+  artificielle » sont rédigés d'avance et doivent tourner sans erreur (testé) : c'est le piège. Les données sont inventées, y compris la pluie.
+- `components/data/ChartView.tsx` : SVG maison, couleurs `--viz-1` à `--viz-6` (4 blocs de `globals.css`, vérifiées pour les daltoniens). Il respecte
+  `plt.ylim` même quand l'axe trompe : c'est le sujet du chapitre 5. Toucher le graphique lit la valeur la plus proche.
 
 ## Commandes utiles
 

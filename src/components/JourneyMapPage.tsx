@@ -393,7 +393,7 @@ export function JourneyMapPage() {
         )}
       </div>
 
-      {/* ── Git, SQL et sites web : des lignes à part, qui se suivent en même temps que le voyage ─────── */}
+      {/* ── Git, SQL, sites web, données : des lignes à part, qui se suivent en même temps que le voyage ─────── */}
       {MISSION_PARTS.map((part) => (
       <section key={part.id} className="mt-10 max-w-[820px]" aria-labelledby={`carte-${part.id}`}>
         <h2 id={`carte-${part.id}`} className="m-0 text-[19px]">

@@ -26,6 +26,8 @@ export function PartIllustration({
       return <SqlIllustration size={size} />;
     case "html":
       return <HtmlIllustration size={size} />;
+    case "data":
+      return <DataIllustration size={size} />;
     default:
       return null;
   }
@@ -71,6 +73,21 @@ function HtmlIllustration({ size }: { size: number }) {
       <path d="M 121 101 L 134 115" stroke="var(--part-html)" strokeWidth="9" strokeLinecap="round" />
       <circle cx="107" cy="86" r="20" fill="var(--paper)" stroke="var(--part-html)" strokeWidth="6" />
       <path d="M 98 86 L 105 93 L 117 79" fill="none" stroke="var(--part-html)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** 8. Données : des barres, et la courbe qui les suit */
+function DataIllustration({ size }: { size: number }) {
+  return (
+    <svg viewBox="0 0 160 140" width={size} height={(size * 140) / 160} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <ellipse cx="80" cy="70" rx="68" ry="56" fill="var(--part-data-soft)" opacity="0.7" />
+      {[[40, 84], [66, 66], [92, 74], [118, 48]].map(([x, y]) => (
+        <path key={x} d={`M ${x - 8} 108 V ${y + 4} Q ${x - 8} ${y} ${x - 4} ${y} H ${x + 4} Q ${x + 8} ${y} ${x + 8} ${y + 4} V 108 Z`} fill="var(--part-data)" />
+      ))}
+      <path d="M 26 109 H 134" stroke="var(--line-strong)" strokeWidth="5" strokeLinecap="round" />
+      <path d="M 40 66 L 66 47 L 92 55 L 118 28" fill="none" stroke="var(--part-data)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="118" cy="28" r="8" fill="var(--paper)" stroke="var(--part-data)" strokeWidth="5" />
     </svg>
   );
 }

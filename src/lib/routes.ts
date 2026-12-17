@@ -3,7 +3,7 @@
 // client tree — see app/(parcours)/ — the URL just says which view it shows.
 import { findChapterEntry, flatChapters, MISSION_PARTS, missionPartOf } from "./progress";
 
-export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python" | "guide" | "git" | "sql" | "html";
+export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python" | "guide" | "git" | "sql" | "html" | "data";
 /** `partChapter` : /git/<chapitre>, /sql/<chapitre> ou /html/<chapitre>, un chapitre précis d'une partie à missions. */
 export type Route = { view: View; partChapter?: string } | { view: "chapter"; chapterId: string };
 
@@ -28,6 +28,7 @@ const SLUGS: Record<Exclude<View, "home">, string> = {
   git: "git",
   sql: "sql",
   html: "html",
+  data: "donnees",
 };
 const VIEW_BY_SLUG = Object.fromEntries(Object.entries(SLUGS).map(([view, slug]) => [slug, view])) as Record<string, View>;
 
@@ -48,6 +49,7 @@ const VIEW_TITLES: Record<Exclude<View, "home">, string> = {
   git: "Git : garder toutes ses versions",
   sql: "SQL : interroger une base de données",
   html: "Sites web : lire, réparer et créer une page",
+  data: "Données : calculer, dessiner, vérifier",
 };
 
 /** Pages plein écran (une histoire avec Kya, sans menu ni barre latérale). */
@@ -61,7 +63,7 @@ export function routeForTarget(target: string): Route {
   if (target === "home") return HOME;
   if (target in SLUGS) return { view: target as View };
   const part = missionPartOf(target);
-  if (part) return { view: part.id as "git" | "sql" | "html", partChapter: target };
+  if (part) return { view: part.id as "git" | "sql" | "html" | "data", partChapter: target };
   return { view: "chapter", chapterId: target };
 }
 
@@ -84,7 +86,7 @@ export function routeFromSegments(segments: string[]): Route | null {
   if (segments.length === 2 && segments[0] === CHAPTER_SEGMENT && !missionPartOf(segments[1]) && findChapterEntry(segments[1])) {
     return { view: "chapter", chapterId: segments[1] };
   }
-  if (segments.length === 2 && missionPartOf(segments[1])?.id === segments[0]) return routeForTarget(segments[1]);
+  if (segments.length === 2 && missionPartOf(segments[1])?.id === VIEW_BY_SLUG[segments[0]]) return routeForTarget(segments[1]);
   return null;
 }
 
@@ -113,6 +115,6 @@ export function allRouteSegments(): string[][] {
     [],
     ...Object.values(SLUGS).map((slug) => [slug]),
     ...flatChapters().map((x) => [CHAPTER_SEGMENT, x.chapter.id]),
-    ...MISSION_PARTS.flatMap((p) => p.chapters.map((c) => [p.id, c.id])),
+    ...MISSION_PARTS.flatMap((p) => p.chapters.map((c) => [SLUGS[p.id as "git"], c.id])),
   ];
 }
