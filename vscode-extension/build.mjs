@@ -1,7 +1,10 @@
 // Assemble l'extension en un seul fichier (dist/extension.js) avec le moteur, le cours et les
 // correcteurs du site, importés depuis ../src (alias « @ »). `vscode` reste externe (fourni par VS Code).
 import { build, context } from "esbuild";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import tailwind from "@tailwindcss/postcss";
+import postcss from "postcss";
 
 const options = {
   entryPoints: ["src/extension.ts"],
@@ -41,6 +44,17 @@ const webview = {
   }],
 };
 
+/** dist/site.css : les couleurs du site (globals.css, clair et sombre) et les classes Tailwind des vues Git et SQL. */
+async function siteCss() {
+  const globals = await readFile(new URL("../src/app/globals.css", import.meta.url), "utf8");
+  const block = (start) => globals.slice(globals.indexOf("{", globals.indexOf(start)), globals.indexOf("}", globals.indexOf(start)) + 1);
+  const from = fileURLToPath(new URL("./webview/site.css", import.meta.url));
+  const { css } = await postcss([tailwind({ optimize: true })]).process(await readFile(from, "utf8"), { from });
+  await mkdir(new URL("./dist/", import.meta.url), { recursive: true });
+  await writeFile(new URL("./dist/site.css", import.meta.url), `:where(body)${block("\n:root {")}\n:where(body:not(.vscode-light))${block('\nhtml[data-theme="dark"] {')}\n${css}`);
+}
+
+await siteCss();
 if (process.argv.includes("--watch")) {
   await (await context(options)).watch();
   await (await context(webview)).watch();

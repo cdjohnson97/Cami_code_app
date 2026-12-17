@@ -8,6 +8,9 @@ Le parcours KyaCode dans VS Code : les mêmes exercices, le même moteur et les 
 - Couleurs, suggestions des blocs du cours et erreurs en direct, aussi pour le pseudocode.
 - **Se connecter** ouvre KyaCode dans le navigateur ; la progression suit ensuite le compte (site, téléphone).
   Sans compte, elle reste sur l'ordinateur.
+- **SQL** : un fichier `.sql` par mission ; Ctrl+Entrée lance et corrige, le tableau et les étapes sont dans le panneau.
+- **Git** : le terminal « KyaCode Git » et les fichiers de la mission dans l'éditeur. Le Git est simulé : rien à
+  installer, aucun dossier de l'ordinateur n'est touché. Git et SQL demandent un compte.
 - Collages limités à 5 par 24 h, comptés avec le site.
 - **Compte enseignant** : la vue **Mes élèves en direct** montre chaque classe (élèves bloqué·e·s en tête). Un clic
   ouvre le code de l'élève, relu toutes les 3 s ; le « + » dans la marge laisse un mot sur une ligne.

@@ -1,11 +1,13 @@
 import * as vscode from "vscode";
 import { getCompletions, type Completion } from "@/lib/completions";
+import { findMission as findGitMission } from "@/lib/git/course";
 import { diagnose } from "@/lib/diagnostics";
 import { PASTE_LIMIT, pasteStatus, withPaste } from "@/lib/pasteQuota";
 import {
-  emptyLocal, exerciseFileName, findExercise, finishedChapter, insertedPart, isBlockInsert, mergeWithAccount, squash, nextExercise, recordPass, runCode,
+  emptyLocal, exerciseFileName, findExercise, finishedChapter, insertedPart, isBlockInsert, isGitMission, mergeWithAccount, missionEntry, missionTree, squash, nextExercise, recordPass, runCode,
   treeOf, verdictFor, type FoundExercise, type LocalProgress,
 } from "./core";
+import { GitSpace } from "./git";
 import { TeacherSpace } from "./teacher";
 import { TeacherExercises } from "./teacherExercises";
 import { showWelcome } from "./welcome";
@@ -31,6 +33,7 @@ let signedIn = false;
 let me: Person | null = null;
 let teacher: TeacherSpace | undefined;
 let exercises: TeacherExercises | undefined;
+let git: GitSpace;
 
 // ---------- progression locale ----------
 
@@ -49,7 +52,7 @@ function exerciseOf(doc: vscode.TextDocument | undefined): FoundExercise | null 
   const file = doc.uri.fsPath.toLowerCase();
   if (!file.startsWith(fsRoot)) return null;
   const name = doc.uri.path.split("/").pop() ?? "";
-  return findExercise(name.replace(/\.(algo|py)$/, ""));
+  return findExercise(name.replace(/\.(algo|py|sql)$/, ""));
 }
 
 // ---------- arbre du parcours ----------
@@ -65,7 +68,7 @@ class Tree implements vscode.TreeDataProvider<Node> {
   refresh() { this.emitter.fire(); }
 
   getChildren(node?: Node): Node[] {
-    const phases = treeOf(local);
+    const phases = [...treeOf(local), ...missionTree(local, signedIn)];
     if (!node) return phases.map((p) => ({ kind: "phase", id: p.id, label: p.label, short: p.short }));
     if (node.kind === "phase") {
       return phases.find((p) => p.id === node.id)!.chapters.map((c) => ({
@@ -87,7 +90,14 @@ class Tree implements vscode.TreeDataProvider<Node> {
       item.id = node.id;
       item.description = node.unlocked ? `${node.done}/${node.total}` : "verrouillé";
       item.iconPath = new vscode.ThemeIcon(node.unlocked ? (node.done === node.total ? "pass-filled" : "folder") : "lock");
-      if (!node.unlocked) item.tooltip = "Termine le chapitre précédent pour ouvrir celui-ci.";
+      if (!node.unlocked) {
+        const account = !signedIn && missionTree(local, false).some((p) => p.chapters.some((c) => c.id === node.id));
+        item.tooltip = account ? "Git et SQL demandent un compte KyaCode : clique pour te connecter." : "Termine le chapitre précédent pour ouvrir celui-ci.";
+        if (account) {
+          item.description = "compte requis";
+          item.command = { command: "kyacode.signIn", title: "Se connecter" };
+        }
+      }
       return item;
     }
     const item = new vscode.TreeItem(node.label, C.None);
@@ -104,6 +114,21 @@ const tree = new Tree();
 // ---------- ouvrir, exécuter, vérifier ----------
 
 async function openExercise(id: string) {
+  const mission = missionEntry(id);
+  if (mission) {
+    const open = missionTree(local, signedIn).flatMap((p) => p.chapters).find((c) => c.id === mission.chapter.id)!.unlocked;
+    if (!open) {
+      void vscode.window
+        .showInformationMessage(signedIn ? "Termine le chapitre précédent pour ouvrir celui-ci." : "Git et SQL demandent un compte KyaCode.", ...(signedIn ? [] : ["Se connecter"]))
+        .then((choice) => (choice ? signIn() : undefined));
+      return;
+    }
+  }
+  if (isGitMission(id)) {
+    showPanel(id);
+    git.open(id);
+    return;
+  }
   const found = findExercise(id);
   if (!found) return;
   const uri = vscode.Uri.joinPath(root, ...exerciseFileName(found).split("/"));
@@ -115,13 +140,14 @@ async function openExercise(id: string) {
   }
   const doc = await vscode.workspace.openTextDocument(uri);
   await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.One });
-  showPanel(found);
+  showPanel(id);
 }
 
 /** Le premier exercice ouvert et pas encore réussi. */
 async function resume() {
-  const next = treeOf(local).flatMap((p) => p.chapters).filter((c) => c.unlocked).flatMap((c) => c.exercises).find((e) => !e.done);
+  const next = [...treeOf(local), ...missionTree(local, signedIn)].flatMap((p) => p.chapters).filter((c) => c.unlocked).flatMap((c) => c.exercises).find((e) => !e.done);
   if (next) await openExercise(next.id);
+  else if (!signedIn) void vscode.window.showInformationMessage("Tu as fini les quatre premières parties, bravo ! Connecte-toi pour continuer avec Git et SQL.", "Se connecter").then((c) => c && signIn());
   else void vscode.window.showInformationMessage("Tu as réussi tous les exercices du parcours. Bravo !");
 }
 
@@ -150,6 +176,7 @@ function run() {
   if (exercises?.run(vscode.window.activeTextEditor?.document)) return;
   const a = activeExercise();
   if (!a) return;
+  if (a.found.lang === "sql") return check(); // une requête lancée est corrigée aussitôt, comme sur le site
   const res = runCode(a.found, a.doc.getText());
   showOutput(res.success ? res.output : null, res.success ? null : errorLine(res));
   post({ type: "result", kind: res.success ? "run" : "error", output: res.success ? res.output : null, error: res.success ? null : errorLine(res) });
@@ -160,7 +187,9 @@ function check() {
   const a = activeExercise();
   if (!a) return;
   const id = a.found.exercise.id;
-  const v = verdictFor(a.found, a.doc.getText());
+  const text = a.doc.getText();
+  if (a.found.lang === "sql") return checkSql(a.found, a.doc);
+  const v = verdictFor(a.found, text);
   showOutput(v.result.success ? v.result.output : null, v.result.success ? null : errorLine(v.result));
   const output = v.result.success ? v.result.output : null;
   if (v.pass) {
@@ -168,7 +197,7 @@ function check() {
     local = recordPass(local, id, failedThisSession[id] ?? 0, Date.now());
     saveLocal();
     schedulePush(0);
-    if (!panel) showPanel(a.found);
+    if (!panel) showPanel(id);
     post({ type: "pass", message: v.message, output, next: nextExercise(id, local), chapterDone: first ? finishedChapter(id, local) : null });
   } else {
     failedThisSession[id] = (failedThisSession[id] ?? 0) + 1;
@@ -176,7 +205,37 @@ function check() {
   }
 }
 
+/** Le panneau montre le tableau et les étapes : il rejoue lui-même la requête (`sql`), le moteur est pur. */
+function checkSql(found: FoundExercise, doc: vscode.TextDocument) {
+  const id = found.exercise.id;
+  const sql = doc.getText();
+  const v = verdictFor(found, sql);
+  if (!panel) showPanel(id);
+  diagnostics.delete(doc.uri);
+  if (v.pass) {
+    local = { ...local, code: { ...local.code, [id]: sql } };
+    passMission(id, v.message, sql);
+    return;
+  }
+  const error = v.result.error;
+  if (error?.line) {
+    const line = doc.lineAt(Math.min(error.line, doc.lineCount) - 1);
+    diagnostics.set(doc.uri, [Object.assign(new vscode.Diagnostic(line.range, error.message, vscode.DiagnosticSeverity.Error), { source: "KyaCode" })]);
+  }
+  post({ type: "result", kind: error ? "error" : "fail", message: error ? undefined : v.message, output: null, error: error ? errorLine(v.result) : null, sql });
+}
+
+/** Mission Git ou SQL réussie. La suivante ne s'ouvre pas toute seule : on veut regarder son résultat. */
+function passMission(id: string, message: string, sql?: string) {
+  const first = !local.completed[id];
+  local = recordPass(local, id, null, Date.now());
+  saveLocal();
+  schedulePush(0);
+  post({ type: "pass", message, output: null, next: nextExercise(id, local), chapterDone: first ? finishedChapter(id, local) : null, wait: true, sql });
+}
+
 async function reset() {
+  if (panelExercise && isGitMission(panelExercise)) return git.restart();
   const a = activeExercise();
   if (!a) return;
   const ok = await vscode.window.showWarningMessage("Remettre l'énoncé de départ ? Ton code actuel sera remplacé.", { modal: true }, "Remettre");
@@ -198,7 +257,8 @@ function post(m: ToPanel) {
 }
 
 function postExercise() {
-  const found = panelExercise ? findExercise(panelExercise) : null;
+  const isGit = !!panelExercise && isGitMission(panelExercise);
+  const found = panelExercise ? (missionEntry(panelExercise) ?? findExercise(panelExercise)) : null;
   if (!panel || !found) return;
   panel.title = `Kya · ${found.exercise.title}`;
   post({
@@ -212,11 +272,12 @@ function postExercise() {
       id: found.exercise.id,
       title: found.exercise.title,
       chapter: found.chapter.title,
-      lang: found.lang,
+      lang: isGit ? "git" : findExercise(found.exercise.id)!.lang,
       instr: found.exercise.instr,
       hints: found.exercise.hints,
       done: !!local.completed[found.exercise.id],
     },
+    lines: isGit ? git.lines(found.exercise.id) : undefined,
   });
 }
 
@@ -227,6 +288,7 @@ function panelHtml(webview: vscode.Webview): string {
   return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${src} data: blob:; style-src ${src} 'unsafe-inline'; script-src 'nonce-${nonce}'; connect-src ${src} data: blob:; worker-src blob:; media-src ${src};">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="${uri("dist", "site.css")}">
 <link rel="stylesheet" href="${uri("dist", "webview.css")}">
 </head><body><div id="root"></div>
 <script nonce="${nonce}">window.KYA_MEDIA = ${JSON.stringify(uri("media"))};</script>
@@ -234,9 +296,9 @@ function panelHtml(webview: vscode.Webview): string {
 </body></html>`;
 }
 
-function showPanel(found: FoundExercise) {
-  const changed = panelExercise !== found.exercise.id;
-  panelExercise = found.exercise.id;
+function showPanel(id: string) {
+  const changed = panelExercise !== id;
+  panelExercise = id;
   if (changed) beat(true);
   if (!panel) {
     panel = vscode.window.createWebviewPanel("kyacode.panel", "Kya", { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, {
@@ -258,6 +320,14 @@ function showPanel(found: FoundExercise) {
       else if (m.type === "reset") void reset();
       else if (m.type === "signIn") void signIn();
       else if (m.type === "next") void openExercise(m.id);
+      else if (m.type === "gitPick") git.pick(m.text);
+      else if (m.type === "gitFile" && git.current) void vscode.window.showTextDocument(git.uri(git.current, m.name), { viewColumn: vscode.ViewColumn.One });
+      else if (m.type === "gitPr" && git.current) git.send(`:pr ${m.action} ${m.branch}`, false);
+      else if (m.type === "solution" && panelExercise && !local.completed[panelExercise]) {
+        local = { ...local, usedSolution: { ...local.usedSolution, [panelExercise]: true } };
+        saveLocal();
+        schedulePush();
+      }
       else if (m.type === "noteShow") void showNoteLine(m.id);
       else if (m.type === "noteSeen") noteSeen(m.id);
     });
@@ -425,7 +495,7 @@ async function onDocChange(e: vscode.TextDocumentChangeEvent, found: FoundExerci
 /** Fichier d'exercice modifié sur le disque alors qu'il n'est pas ouvert (agent qui écrit directement). */
 async function onDiskChange(uri: vscode.Uri) {
   if (restoring || vscode.workspace.textDocuments.some((d) => d.uri.toString() === uri.toString())) return;
-  const found = findExercise((uri.path.split("/").pop() ?? "").replace(/\.(algo|py)$/, ""));
+  const found = findExercise((uri.path.split("/").pop() ?? "").replace(/\.(algo|py|sql)$/, ""));
   if (!found) return;
   const after = new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
   const before = local.code[found.exercise.id] ?? found.exercise.starter;
@@ -552,6 +622,7 @@ async function api(path: string, init: RequestInit = {}): Promise<Response> {
 async function setSignedIn(value: boolean) {
   signedIn = value;
   await vscode.commands.executeCommand("setContext", "kyacode.signedIn", value);
+  tree.refresh();
   postExercise();
 }
 
@@ -643,8 +714,8 @@ async function sync(announce = false) {
     prefs = { kyaLook: p.kyaLook ?? undefined, mishkaLook: p.mishkaLook ?? undefined, soundOn: typeof p.soundOn === "boolean" ? p.soundOn : undefined };
     local = mergeWithAccount(local, account.progress);
     saveLocal();
-    const { completed, completedAt, passAttempts, code, pasteTimes, usedPaste } = local;
-    const put = await api("/api/me", { method: "PUT", body: JSON.stringify({ progress: { completed, completedAt, passAttempts, code, pasteTimes, usedPaste } }) });
+    const { completed, completedAt, passAttempts, code, pasteTimes, usedPaste, usedSolution } = local;
+    const put = await api("/api/me", { method: "PUT", body: JSON.stringify({ progress: { completed, completedAt, passAttempts, code, pasteTimes, usedPaste, usedSolution } }) });
     if (!put.ok) throw new Error(String(put.status));
     // Le serveur refuse une réussite dont le code ne passe pas le correcteur : on la retire ici aussi.
     const { rejected } = (await put.json()) as { rejected?: string[] };
@@ -690,11 +761,26 @@ export async function activate(context: vscode.ExtensionContext) {
   let saveTimer: NodeJS.Timeout | undefined;
   const heartbeat = setInterval(() => beat(), 60_000);
   // Fichiers d'exercice écrits sur le disque par un autre programme (un agent) alors qu'ils sont fermés.
-  const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, "**/*.{algo,py}"));
+  const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, "**/*.{algo,py,sql}"));
   for (const doc of vscode.workspace.textDocuments) if (exerciseOf(doc)) snapshots.set(doc.uri.toString(), doc.getText());
+  git = new GitSpace({
+    code: (id) => local.code[id],
+    save: (id, code) => {
+      local = { ...local, code: { ...local.code, [id]: code } };
+      saveLocal();
+      schedulePush();
+    },
+    done: (id) => !!local.completed[id],
+    passed: (id) => passMission(id, findGitMission(id)!.win),
+    show: (id, lines, error) => {
+      if (panelExercise === id) post({ type: "git", lines, error });
+      beat();
+    },
+  });
   teacher = new TeacherSpace(api, photoOf, () => me);
   exercises = new TeacherExercises(api, serverUrl, essais, showOutput);
   context.subscriptions.push(
+    git,
     teacher,
     exercises,
     { dispose: () => clearInterval(heartbeat) },
@@ -711,7 +797,8 @@ export async function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("kyacode.reset", reset),
     vscode.commands.registerCommand("kyacode.showPanel", () => {
       const f = exerciseOf(vscode.window.activeTextEditor?.document);
-      if (f) showPanel(f);
+      if (f) showPanel(f.exercise.id);
+      else if (git.current) showPanel(git.current);
     }),
     vscode.commands.registerCommand("kyacode.signIn", signIn),
     vscode.commands.registerCommand("kyacode.signOut", signOut),
@@ -723,13 +810,17 @@ export async function activate(context: vscode.ExtensionContext) {
       },
     }),
     vscode.languages.registerCompletionItemProvider(
-      [{ language: "kyacode-pseudo" }, { language: "python", scheme: "file" }],
+      [{ language: "kyacode-pseudo" }, { language: "python", scheme: "file" }, { language: "sql", scheme: "file" }],
       completionProvider, ".",
     ),
     vscode.window.onDidChangeActiveTextEditor((editor) => {
       updateContext();
       const f = exerciseOf(editor?.document);
-      if (f && panel) showPanel(f);
+      if (f && panel) showPanel(f.exercise.id);
+      // Un fichier de mission Git rouvert (onglet gardé) : le terminal et le panneau suivent.
+      const g = git.missionOf(editor?.document.uri);
+      if (g && panel && g !== git.current) void openExercise(g);
+      else if (g && panel) showPanel(g);
     }),
     vscode.workspace.onDidChangeTextDocument((e) => {
       const found = exerciseOf(e.document);
@@ -762,7 +853,7 @@ export async function activate(context: vscode.ExtensionContext) {
   if (signedIn && context.globalState.get(TEACHER_KEY)) void setTeacher(true);
   void sync();
   // Lu par les tests d'intégration (test/suite.ts) : la progression locale, en lecture seule.
-  const test = context.extensionMode === vscode.ExtensionMode.Test ? { teacher, exercises, finishSignIn, signOut } : {};
+  const test = context.extensionMode === vscode.ExtensionMode.Test ? { teacher, exercises, git, finishSignIn, signOut } : {};
   return { progress: (): LocalProgress => local, ...test };
 }
 

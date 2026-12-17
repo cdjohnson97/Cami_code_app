@@ -10,6 +10,15 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.23.1",
+    date: "2026-12-17",
+    title: "Git et SQL dans VS Code",
+    items: [
+      { emoji: "💻", text: "L’extension VS Code contient maintenant les parties Git et SQL. Télécharge la nouvelle version dans le Guide." },
+      { emoji: "🌿", text: "Git s’y fait dans un terminal de VS Code, et SQL dans un fichier, avec le tableau à côté." },
+    ],
+  },
+  {
     version: "1.23.0",
     date: "2026-12-16",
     title: "Fais parler les données avec SQL",

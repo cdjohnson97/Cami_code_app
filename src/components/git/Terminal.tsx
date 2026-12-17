@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { complete, shown } from "@/lib/git/course";
 import type { Line } from "@/lib/git/sim";
 
 export type Entry = { line: string; branch: string | null; out: Line[] };
@@ -13,26 +14,6 @@ const COLOR: Record<NonNullable<Line["kind"]>, string> = {
   dim: "var(--editor-ink-soft)",
   head: "var(--editor-kw)",
 };
-
-/** Ce qu'on a fait avec la souris (éditeur, boutons GitHub) se lit aussi dans le terminal. */
-function shown(line: string): string | null {
-  const edit = /^:ecrire (\S+) /.exec(line);
-  if (edit) return `✎ ${edit[1]} enregistré dans le dossier`;
-  const pr = /^:pr (\S+) (\S+)/.exec(line);
-  if (pr) return `GitHub : ${pr[1]} la pull request de ${pr[2]}`;
-  return null;
-}
-
-/** Complète le dernier mot avec la touche Tab : la seule possibilité, ou le début commun. */
-function complete(text: string, options: string[]): string {
-  const word = /\S*$/.exec(text)![0];
-  if (!word) return text;
-  const found = options.filter((o) => o.startsWith(word));
-  if (!found.length) return text;
-  let end = found[0].length;
-  for (const f of found) while (!f.startsWith(found[0].slice(0, end))) end--;
-  return text.slice(0, text.length - word.length) + found[0].slice(0, end) + (found.length === 1 ? " " : "");
-}
 
 export function Terminal({ entries, chips, options, onRun }: { entries: Entry[]; chips: string[]; options: string[]; onRun: (line: string) => void }) {
   const [text, setText] = useState("");

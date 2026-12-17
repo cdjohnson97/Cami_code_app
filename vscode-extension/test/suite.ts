@@ -4,6 +4,9 @@ import { appendFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import * as vscode from "vscode";
+import { findMission, GIT_CHAPTERS } from "@/lib/git/course";
+import { findSqlMission } from "@/lib/sql/course";
+import type { GitSpace } from "../src/git";
 import { describe, type TeacherSpace } from "../src/teacher";
 import { dueError, type TeacherExercises } from "../src/teacherExercises";
 import { emptyLocal, findExercise, treeOf, type LocalProgress } from "../src/core";
@@ -240,13 +243,72 @@ export async function run() {
       await signOut();
       assert.match((teacher.children()[0] as { label: string }).label, /Chargement/);
       role = "student";
+      await vscode.commands.executeCommand("kyacode.openExercise", "git-1-1");
+      assert.equal(vscode.window.terminals.some((t) => t.name === "KyaCode Git"), false, "Git ouvert sans compte");
       await finishSignIn("code");
       await wait(500);
       assert.match((teacher.children()[0] as { label: string }).label, /Chargement/);
+      await missions(api as never);
       await signOut();
     } finally {
       await config.update("serveur", undefined, vscode.ConfigurationTarget.Global);
       server.close();
     }
+  });
+}
+
+/** Connecté·e en élève : une mission SQL dans l'éditeur, des missions Git dans le terminal et les fichiers. */
+async function missions(api: { progress: () => LocalProgress; git: GitSpace }) {
+  await step("SQL : erreur soulignée, puis mission réussie depuis l'éditeur", async () => {
+    await vscode.commands.executeCommand("kyacode.openExercise", "sql-1-1");
+    const ed = vscode.window.activeTextEditor!;
+    assert.equal(ed.document.languageId, "sql");
+    await setText(ed, "SELECT nom\nFROM produit;");
+    await vscode.commands.executeCommand("kyacode.run");
+    const d = vscode.languages.getDiagnostics(ed.document.uri).filter((x) => x.source === "KyaCode");
+    assert.equal(d.length, 1);
+    assert.equal(d[0].range.start.line, 1);
+    const list = await vscode.commands.executeCommand<vscode.CompletionList>("vscode.executeCompletionItemProvider", ed.document.uri, new vscode.Position(1, 8));
+    assert.ok(list.items.some((i) => (typeof i.label === "string" ? i.label : i.label.label) === "produits"));
+    await setText(ed, findSqlMission("sql-1-1")!.solution);
+    await vscode.commands.executeCommand("kyacode.run");
+    assert.equal(api.progress().completed["sql-1-1"], true);
+    assert.equal(vscode.languages.getDiagnostics(ed.document.uri).filter((x) => x.source === "KyaCode").length, 0);
+  });
+
+  await step("Git : le terminal s'ouvre et toutes les missions se font en tapant ou en enregistrant les fichiers", async () => {
+    const { git } = api;
+    for (const chapter of GIT_CHAPTERS)
+      for (const m of chapter.missions) {
+        await vscode.commands.executeCommand("kyacode.openExercise", m.id);
+        assert.equal(git.current, m.id);
+        assert.ok(vscode.window.terminals.some((t) => t.name === "KyaCode Git"));
+        for (const line of findMission(m.id)!.solution) {
+          const edit = /^:ecrire (\S+) (.*)$/.exec(line);
+          if (edit) {
+            const doc = await vscode.workspace.openTextDocument(git.uri(m.id, edit[1]));
+            await setText(await vscode.window.showTextDocument(doc), JSON.parse(edit[2]) + "\n");
+            assert.equal(await doc.save(), true, `${m.id} : ${edit[1]} pas enregistré`);
+          } else if (line.startsWith(":")) git.send(line, false);
+          else git.type(line + "\r");
+        }
+        assert.equal(api.progress().completed[m.id], true, `${m.id} pas réussie : ${JSON.stringify(git.lines(m.id))}`);
+      }
+  });
+
+  await step("Git : un onglet ouvert suit le changement de branche", async () => {
+    const { git } = api;
+    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+    const m = GIT_CHAPTERS[0].missions[0].id;
+    await vscode.commands.executeCommand("kyacode.openExercise", m);
+    git.restart();
+    for (const l of ["git init", "echo un > essai.txt", "git add .", 'git commit -m "un"', "git switch -c autre", "echo deux > essai.txt", 'git commit -am "deux"']) git.type(l + "\r");
+    const doc = await vscode.workspace.openTextDocument(git.uri(m, "essai.txt"));
+    await vscode.window.showTextDocument(doc);
+    assert.equal(doc.getText(), "deux");
+    git.type("git switch main\r");
+    await wait(800);
+    assert.equal(doc.getText(), "un");
+    assert.equal(api.progress().completed[m], true);
   });
 }

@@ -468,3 +468,41 @@ export function playMission(m: Mission, lines: string[]): Ctx & { goals: boolean
   return { s, lines, trail, goals, done: goals.every(Boolean) };
 }
 
+// ---------- aides du terminal (site et extension VS Code) ----------
+
+/** « git add fichier » → « git add » : ce qu'un bouton pose dans le terminal. */
+const chipOf = (cmd: string) => cmd.replace(/"message"/, '""').replace(/(fichier|nom|identifiant|adresse)$/, "");
+/** Les commandes proposées en boutons dans un chapitre. */
+export const chipsFor = (c: GitChapter) => [...new Set(["git status", ...c.commands.map(([cmd]) => chipOf(cmd)), "git add .", 'git commit -m ""', "ls"])];
+
+const GIT_WORDS = ["git", "status", "add", "commit", "init", "log", "diff", "restore", "reset", "revert", "branch", "switch", "checkout", "merge", "clone", "remote", "push", "pull", "fetch", "origin"];
+/** Les mots que la touche Tab sait compléter. */
+export const wordsFor = (s: GitState) => [...new Set([...GIT_WORDS, ...Object.keys(s.work), ...Object.keys(s.branches)])];
+
+/** Une étape de la solution, comme on la ferait à l'écran. */
+export function readable(line: string): string {
+  const edit = /^:ecrire (\S+) (.*)$/.exec(line);
+  if (edit) return `(ouvre ${edit[1]} et écris)\n${(JSON.parse(edit[2]) as string).replace(/^/gm, "    ")}`;
+  const pr = /^:pr (\S+) (\S+)/.exec(line);
+  return pr ? `(sur GitHub : ${pr[1]} la pull request de ${pr[2]})` : line;
+}
+
+/** Ce qu'on a fait avec la souris (éditeur, boutons GitHub) se lit aussi dans le terminal. */
+export function shown(line: string): string | null {
+  const edit = /^:ecrire (\S+) /.exec(line);
+  if (edit) return `✎ ${edit[1]} enregistré dans le dossier`;
+  const pr = /^:pr (\S+) (\S+)/.exec(line);
+  if (pr) return `GitHub : ${pr[1]} la pull request de ${pr[2]}`;
+  return null;
+}
+
+/** Complète le dernier mot avec la touche Tab : la seule possibilité, ou le début commun. */
+export function complete(text: string, options: string[]): string {
+  const word = /\S*$/.exec(text)![0];
+  if (!word) return text;
+  const found = options.filter((o) => o.startsWith(word));
+  if (!found.length) return text;
+  let end = found[0].length;
+  for (const f of found) while (!f.startsWith(found[0].slice(0, end))) end--;
+  return text.slice(0, text.length - word.length) + found[0].slice(0, end) + (found.length === 1 ? " " : "");
+}

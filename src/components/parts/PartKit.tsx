@@ -11,14 +11,13 @@ import { AppLink } from "../AppLink";
 import { LoginWall } from "../LoginWall";
 import { Mascot } from "../Mascot";
 import { PageSkeleton } from "../PageSkeleton";
+import { card, cardStyle, soft, Text } from "./ui";
 
 export type PartMission = { id: string; title: string; text: string[]; hints: string[]; win: string };
 export type PartChapter<M extends PartMission = PartMission> = { id: string; emoji: string; title: string; intro: string[]; real: string; commands: [cmd: string, what: string][]; missions: M[] };
 type Done = Record<string, boolean>;
 
-export const card = "rounded-(--radius) border";
-export const cardStyle = { background: "var(--paper)", borderColor: "var(--line)" };
-export const soft = { color: "var(--ink-soft)" };
+export { card, cardStyle, soft };
 
 const doneIn = (c: PartChapter, completed: Done) => c.missions.filter((m) => completed[m.id]).length;
 export const firstIn = <M extends PartMission>(c: PartChapter<M>, completed: Done): M => c.missions.find((m) => !completed[m.id]) ?? c.missions[0];
@@ -26,12 +25,6 @@ export const firstIn = <M extends PartMission>(c: PartChapter<M>, completed: Don
 export function nextIn<M extends PartMission>(chapters: PartChapter<M>[], chapter: PartChapter<M>, mission: M, completed: Done): M | undefined {
   const left = chapter.missions.filter((m) => m !== mission && !completed[m.id]);
   return left.find((m) => chapter.missions.indexOf(m) > chapter.missions.indexOf(mission)) ?? left[0] ?? chapters[chapters.indexOf(chapter) + 1]?.missions[0];
-}
-
-/** `code` entre accents graves → <code>. */
-export function Text({ children }: { children: string }) {
-  const tidy = children.replace(/ (?=[?!:;»])/g, " ").replace(/« /g, "« ");
-  return <>{tidy.split("`").map((t, i) => (i % 2 ? <code key={i} className="[font-variant-ligatures:none] [overflow-wrap:anywhere]">{t}</code> : t))}</>;
 }
 
 /** Comme tout chapitre après le premier, ces parties demandent un compte (sauf hors connexion), et leurs chapitres s'ouvrent l'un après l'autre. */

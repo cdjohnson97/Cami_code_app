@@ -24,6 +24,7 @@ const STUDENT: Step[] = [
   { title: "Choisis un exercice", text: "Le parcours est dans la colonne de gauche, partie par partie. Un chapitre s’ouvre quand le précédent est terminé.", action: ["kyacode.resume", "Continuer mon parcours"] },
   { title: "Lis l’énoncé à côté de ton code", text: "Kya s’installe à droite avec l’énoncé. Toi, tu écris ton code à gauche. Une erreur est soulignée en rouge pendant que tu tapes." },
   { title: "Exécute, puis vérifie", text: `${key(ctrl, "Entrée")} montre ce que ton programme affiche. ${key(ctrl, maj, "Entrée")} le corrige. Si c’est réussi, l’exercice suivant s’ouvre tout seul.` },
+  { title: "Apprends Git et SQL", text: "Ces deux parties sont en bas du parcours et demandent un compte. Pour SQL, tu écris ta requête dans l’éditeur et le tableau arrive à droite. Pour Git, tu tapes dans le terminal « KyaCode Git » et tu vois tes versions bouger. Rien à installer, et tes propres dossiers ne sont jamais touchés." },
   { title: "Écris ton code toi-même", text: "Tu as 5 collages par 24 heures, partagés avec le site. Un bloc écrit par un assistant d’intelligence artificielle compte aussi." },
   { title: "Lis les mots de ton prof", text: "Si ton prof laisse un mot, il arrive dans le panneau de Kya et la ligne devient orange." },
   { title: "Retrouve tout sur le site", text: "Ta progression est la même ici et sur le site. Tes devoirs, la discussion et les messages de ta classe sont sur le site.", action: ["kyacode.sync", "Synchroniser maintenant"] },
