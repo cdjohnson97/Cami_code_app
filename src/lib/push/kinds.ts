@@ -43,3 +43,13 @@ export function cleanSubscription(v: unknown): { endpoint: string; p256dh: strin
   }
   return { endpoint: s.endpoint, p256dh, auth };
 }
+
+/** Fuseau horaire donné par l'appareil (« Africa/Brazzaville »), null s'il n'existe pas. */
+export function cleanTz(v: unknown): string | null {
+  if (typeof v !== "string" || v.length > 64) return null;
+  try {
+    return new Intl.DateTimeFormat("fr", { timeZone: v }).resolvedOptions().timeZone;
+  } catch {
+    return null;
+  }
+}

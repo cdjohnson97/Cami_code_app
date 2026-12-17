@@ -25,13 +25,14 @@ export async function vapidKeys(): Promise<{ publicKey: string; privateKey: stri
 /** Logiciel PC ouvert dans le mois : ses notifications l'attendent dans `app_notifs`. */
 const APP_MS = 30 * 86_400_000;
 
-export async function sendPush(userIds: ObjectId[], kind: PushKind, message: PushMessage): Promise<void> {
+export async function sendPush(userIds: ObjectId[], kind: PushKind | "coder", message: PushMessage): Promise<void> {
   if (!userIds.length) return;
   const { users, pushSubs, appNotifs } = collections();
   const note = { ...message, title: message.title.slice(0, 120), body: message.body.slice(0, 240) };
   const [subs, apps] = await Promise.all([
     pushSubs.find({ userId: { $in: userIds } }).toArray(),
-    users.find({ _id: { $in: userIds }, appSeenAt: { $gt: new Date(Date.now() - APP_MS) }, [`notif.${kind}`]: { $ne: false } }, { projection: { _id: 1 } }).toArray(),
+    // « coder » : le logiciel PC programme lui-même ses rappels.
+    kind === "coder" ? [] : users.find({ _id: { $in: userIds }, appSeenAt: { $gt: new Date(Date.now() - APP_MS) }, [`notif.${kind}`]: { $ne: false } }, { projection: { _id: 1 } }).toArray(),
   ]);
   if (apps.length) await appNotifs.insertMany(apps.map((u) => ({ _id: new ObjectId(), userId: u._id, title: note.title, body: note.body, url: note.url, tag: note.tag, createdAt: new Date() })));
   if (!subs.length) return;

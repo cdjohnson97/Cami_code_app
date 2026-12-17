@@ -54,6 +54,7 @@ type Store = AppState & {
   addKyaSwatch: (hex: string) => void;
   removeKyaSwatch: (hex: string) => void;
   setMishkaOn: (v: boolean) => void;
+  setRappelHeure: (h: number | null) => void;
   setMishkaLook: (look: MishkaLook) => void;
   setSandboxCode: (lang: string, code: string) => void;
   setSandboxLang: (lang: AppState["sandboxLang"]) => void;
@@ -91,6 +92,7 @@ const initialAppState: AppState = {
   kyaLook: DEFAULT_LOOK,
   kyaSwatches: [],
   mishkaOn: true,
+  rappelHeure: 18,
   mishkaLook: DEFAULT_MISHKA_LOOK,
   completionDate: null,
   classId: null,
@@ -252,6 +254,7 @@ export const useAppStore = create<Store>()(
       setSoundOn: (v) => set({ soundOn: v }),
       setKyaLook: (look) => set({ kyaLook: look }),
       setMishkaOn: (v) => set({ mishkaOn: v }),
+      setRappelHeure: (rappelHeure) => set({ rappelHeure }),
       setMishkaLook: (look) => set({ mishkaLook: look }),
       addKyaSwatch: (hex) => set((s) => ({ kyaSwatches: withSwatch(s.kyaSwatches ?? [], hex) })),
       removeKyaSwatch: (hex) => set((s) => ({ kyaSwatches: (s.kyaSwatches ?? []).filter((c) => c.toUpperCase() !== hex.toUpperCase()) })),

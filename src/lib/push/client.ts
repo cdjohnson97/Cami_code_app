@@ -49,7 +49,7 @@ export async function enablePush(publicKey: string): Promise<void> {
   await (await reg.pushManager.getSubscription())?.unsubscribe();
   const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(publicKey) }).catch(() => null);
   if (!sub) throw new Error("Ton navigateur n’a pas pu activer les notifications. Réessaie plus tard, ou avec Chrome, Edge ou Firefox.");
-  const r = await apiFetch("/api/notifications", json("POST", { subscription: sub.toJSON() })).catch(() => null);
+  const r = await apiFetch("/api/notifications", json("POST", { subscription: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone })).catch(() => null);
   if (r?.ok) return;
   await sub.unsubscribe();
   throw new Error(((await r?.json().catch(() => null)) as { error?: string } | null)?.error ?? "Le serveur ne répond pas. Réessaie dans un instant.");

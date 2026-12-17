@@ -10,6 +10,7 @@ import { AccountCard } from "./AccountCard";
 import { VscodePresence } from "./VscodePresence";
 import { InstallCard } from "./InstallCard";
 import { NotifSettings } from "./NotifSettings";
+import { RappelSettings } from "./RappelCoder";
 import { PhotoPicker } from "./PhotoPicker";
 import { useAuthStore } from "@/store/useAuthStore";
 import { GenderChoice } from "./GenderChoice";
@@ -447,7 +448,10 @@ export function SettingsPage() {
 
       {user && (
         <Section id="notifications" title="Notifications" hint="Être prévenu·e sur ton téléphone ou ton ordinateur.">
-          <div className={CARD} style={CARD_STYLE}><NotifSettings /></div>
+          <div className={CARD} style={CARD_STYLE}>
+            <NotifSettings />
+            {role !== "teacher" && role !== "admin" && <div className="mt-3 border-t pt-3" style={{ borderColor: "var(--line)" }}><RappelSettings /></div>}
+          </div>
         </Section>
       )}
 
