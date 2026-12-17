@@ -45,4 +45,10 @@ export const PART_META: Record<string, { icon: string; tagline: string; color: s
     color: "var(--part-html)",
     soft: "var(--part-html-soft)",
   },
+  data: {
+    icon: "📊",
+    tagline: "Nettoyer, calculer et dessiner de vraies listes de ventes en Python, et repérer les graphiques qui trompent.",
+    color: "var(--part-data)",
+    soft: "var(--part-data-soft)",
+  },
 };

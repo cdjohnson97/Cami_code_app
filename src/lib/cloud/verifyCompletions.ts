@@ -1,6 +1,7 @@
 import { CURRICULUM, PHASE_ORDER } from "@/lib/curriculum";
 import type { Exercise, Phase } from "@/lib/types";
 import { findMission, MAX_SESSION, playMission, unpackLines } from "@/lib/git/course";
+import { findDataMission, judgeData, MAX_DATA } from "@/lib/data/course";
 import { findHtmlMission, judgeHtml, MAX_HTML } from "@/lib/html/course";
 import { findSqlMission, judgeSql, MAX_SQL } from "@/lib/sql/course";
 
@@ -28,6 +29,8 @@ function passes(id: string, code: unknown): boolean {
   if (sql) return typeof code === "string" && code.length <= MAX_SQL && judgeSql(sql, code).ok;
   const html = findHtmlMission(id);
   if (html) return typeof code === "string" && code.length <= MAX_HTML && judgeHtml(html, code).ok;
+  const data = findDataMission(id);
+  if (data) return typeof code === "string" && code.length <= MAX_DATA && judgeData(data, code).ok;
   const found = exerciseById(id);
   if (!found || typeof code !== "string") return false;
   try {

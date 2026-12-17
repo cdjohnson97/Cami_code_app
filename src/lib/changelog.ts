@@ -10,6 +10,17 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.26.0",
+    date: "2026-12-17",
+    title: "Nouveau parcours : Données et graphiques",
+    major: true,
+    items: [
+      { emoji: "📊", text: "Partie 8 : 26 missions en Python pour nettoyer des ventes, calculer et dessiner de vrais graphiques." },
+      { emoji: "🕵️", text: "Axe coupé, camembert à 145 %, moyenne trompeuse : apprends à repérer les graphiques qui mentent." },
+      { emoji: "🐍", text: "Les commandes sont celles de matplotlib, l’outil des professionnels : ce que tu apprends sert partout." },
+    ],
+  },
+  {
     version: "1.25.0",
     date: "2026-12-17",
     title: "Nouveau parcours : Sites web",
