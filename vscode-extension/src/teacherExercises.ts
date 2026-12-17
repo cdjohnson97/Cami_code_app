@@ -201,7 +201,7 @@ export class TeacherExercises implements vscode.Disposable {
   }
 
   /** Le langage d'un essai du ou de la prof, ou du code d'un·e élève ouvert en lecture seule ; `check` : il a un correcteur. */
-  codeOf(doc: vscode.TextDocument | undefined): { id: string; lang: Exclude<Lang, "sql">; check: boolean } | null {
+  codeOf(doc: vscode.TextDocument | undefined): { id: string; lang: Exclude<Lang, "sql" | "html">; check: boolean } | null {
     if (!doc) return null;
     const essai = doc.uri.scheme === "file" && doc.uri.fsPath.toLowerCase().startsWith(this.dir.fsPath.toLowerCase());
     const m = /([^/]+)\.(py|algo)$/.exec(doc.uri.path);

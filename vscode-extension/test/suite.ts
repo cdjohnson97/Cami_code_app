@@ -6,7 +6,11 @@ import type { AddressInfo } from "node:net";
 import * as vscode from "vscode";
 import { findMission, GIT_CHAPTERS } from "@/lib/git/course";
 import { findSqlMission } from "@/lib/sql/course";
+import { findHtmlMission } from "@/lib/html/course";
+import { findDataMission } from "@/lib/data/course";
+import { findGameMission } from "@/lib/jeux/course";
 import type { GitSpace } from "../src/git";
+import type { Homework } from "../src/homework";
 import { describe, type TeacherSpace } from "../src/teacher";
 import { dueError, type TeacherExercises } from "../src/teacherExercises";
 import { emptyLocal, findExercise, treeOf, type LocalProgress } from "../src/core";
@@ -29,6 +33,12 @@ async function step(name: string, fn: () => Promise<void>) {
 
 async function setText(editor: vscode.TextEditor, text: string) {
   await editor.edit((b) => b.replace(new vscode.Range(0, 0, editor.document.lineCount, 0), text));
+}
+
+/** Comme une frappe : par petits morceaux, pour ne pas compter comme un collage (les 5 du jour sont déjà pris). */
+async function typeText(editor: vscode.TextEditor, text: string) {
+  await setText(editor, "");
+  for (let i = 0; i < text.length; i += 20) await editor.edit((b) => b.insert(editor.document.positionAt(editor.document.getText().length), text.slice(i, i + 20)));
 }
 
 export async function run() {
@@ -150,6 +160,8 @@ export async function run() {
     const given: { classId: string; exerciseIds: string[]; title: string; dueDate: string | null }[] = [];
     const own = { id: "custom:abc", title: "Table de sept", instr: "Affiche la table", lang: "python", starter: "# ici", solution: "print(7)", tests: [{ call: "", expected: "7", hidden: false }] };
     const anonymous: string[] = [];
+    const prof = "custom:65a1b2c3d4e5f60718293a4b";
+    const sent: { code: string; check: boolean }[] = [];
     const card = { id: "e1", name: "Merveille", state: "stuck", seenAt: t0, via: "web", exerciseId: first.exercise.id, exerciseTitle: first.exercise.title, chapterTitle: "", since: t0 - 720_000, fails: 6, done: false };
     const server = createServer(async (req, res) => {
       let body = "";
@@ -170,6 +182,21 @@ export async function run() {
           return json({ id: "n1" }, 201);
         }
         return json({ now: t0, card, exercise: { ...first.exercise, chapter: "", lang: "pseudo" }, code, notes });
+      }
+      if (role === "student" && path === "/api/devoirs") {
+        const passed = sent.some((x) => x.check && x.code.includes("print(7)"));
+        return json({ devoirs: [
+          { id: "dv1", title: "Pour vendredi", dueDate: "2099-01-08T00:00:00.000Z", startAt: null, endAt: null, exercises: [{ id: prof, title: "Table de sept", chapterTitle: "", custom: true, status: passed ? "passed" : "none" }, { id: first.exercise.id, title: first.exercise.title, chapterTitle: "", custom: false, status: "passed" }], passed: passed ? 2 : 1, total: 2, state: passed ? "done" : "in_progress" },
+          { id: "dv2", title: "Examen", dueDate: null, startAt: "2099-01-08T08:00:00.000Z", endAt: "2099-01-08T10:00:00.000Z", exercises: [{ id: prof, title: "Table de sept", chapterTitle: "", custom: true }], passed: 0, total: 1, state: "todo" },
+        ] });
+      }
+      if (path === "/api/eleve/nouveautes") return json({ defi: { title: first.exercise.title, endAt: t0 + 86_400_000, href: `/chapitre/${first.chapter.id}` } });
+      if (decodeURIComponent(path) === `/api/exercices-profs/${prof}`) return json({ owner: false, comments: [{ line: 1, text: "Courage <b>!</b>" }], work: { code: "# déjà commencé", passed: false }, exercise: { id: prof, title: "Table de sept", instr: "Affiche `7`.", lang: "python", starter: "# ici", tests: [{ hidden: false, call: "", expected: "7" }, { hidden: true }] } });
+      if (decodeURIComponent(path) === `/api/exercices-profs/${prof}/rendu`) {
+        const x = JSON.parse(body);
+        sent.push(x);
+        const ok = x.code.includes("print(7)");
+        return json({ ok: true, ...(x.check ? { passed: ok, results: [ok ? { ok } : { ok, expected: "7", got: "" }, { ok, hidden: true }] } : {}) });
       }
       if (path === "/api/exercices-profs") return json({ classes: [{ id: "c1", name: "3e A" }], exercises: [own] });
       if (path === "/api/devoirs" && req.method === "POST") { given.push(JSON.parse(body)); return json({ ok: true }); }
@@ -248,6 +275,31 @@ export async function run() {
       await finishSignIn("code");
       await wait(500);
       assert.match((teacher.children()[0] as { label: string }).label, /Chargement/);
+      const { homework } = api as unknown as { homework: Homework };
+      await step("Mes devoirs : la liste, puis un exercice de prof écrit, raté, réussi", async () => {
+        const [defi, devoir, examen] = homework.getChildren();
+        assert.equal(defi.kind, "defi");
+        assert.equal(homework.getTreeItem(defi).command?.arguments?.[0], first.exercise.id);
+        assert.match(String(homework.getTreeItem(devoir).description), /^1\/2 · Pour le/);
+        assert.equal(homework.getTreeItem(homework.getChildren(examen)[0]).command, undefined, "examen ouvert avant l'heure");
+        await vscode.commands.executeCommand("kyacode.openExercise", prof);
+        const ed = vscode.window.activeTextEditor!;
+        assert.match(ed.document.fileName, /custom-65a1b2c3d4e5f60718293a4b\.py$/);
+        assert.equal(ed.document.getText(), "# déjà commencé");
+        assert.match(homework.find(prof)!.exercise.instr, /<code>7<\/code>[\s\S]*1 test caché[\s\S]*&lt;b&gt;/);
+        await vscode.commands.executeCommand("kyacode.check");
+        await wait(300);
+        assert.equal(homework.passed(prof), false);
+        await setText(ed, "print(7)");
+        await vscode.commands.executeCommand("kyacode.check");
+        await wait(500);
+        assert.equal(homework.passed(prof), true);
+        assert.deepEqual(sent.map((x) => x.check), [true, true]);
+        const after = homework.getChildren().find((n) => n.kind === "devoir" && n.devoir.id === "dv1")!;
+        assert.match(String(homework.getTreeItem(after).description), /^2\/2/);
+        const { code, completed } = (api as { progress: () => LocalProgress }).progress();
+        assert.equal(prof in code || prof in completed, false, "un exercice de prof ne va pas dans la progression du cours");
+      });
       await missions(api as never);
       await signOut();
     } finally {
@@ -274,6 +326,32 @@ async function missions(api: { progress: () => LocalProgress; git: GitSpace }) {
     await vscode.commands.executeCommand("kyacode.run");
     assert.equal(api.progress().completed["sql-1-1"], true);
     assert.equal(vscode.languages.getDiagnostics(ed.document.uri).filter((x) => x.source === "KyaCode").length, 0);
+  });
+
+  await step("Sites web, Données, Jeux : un fichier, des suggestions, une erreur, puis la mission réussie", async () => {
+    const cases: [string, string, string, string, string][] = [
+      ["html-1-1", "html", findHtmlMission("html-1-1")!.solution, "<h1>Oups", "<h"],
+      ["data-1-1", "python", findDataMission("data-1-1")!.solution, 'print("oups)', "plt."],
+      ["jeux-1-1", "python", findGameMission("jeux-1-1")!.solution, "def debut(jeu):\n    jeu.ajouter(", "def debut(jeu):\n    jeu."],
+    ];
+    for (const [id, lang, solution, broken, typed] of cases) {
+      await vscode.commands.executeCommand("kyacode.openExercise", id);
+      const ed = vscode.window.activeTextEditor!;
+      assert.equal(ed.document.languageId, lang, id);
+      await setText(ed, typed);
+      const list = await vscode.commands.executeCommand<vscode.CompletionList>("vscode.executeCompletionItemProvider", ed.document.uri, ed.document.positionAt(typed.length));
+      assert.ok(list.items.length > 0, `${id} : aucune suggestion`);
+      await setText(ed, broken);
+      await vscode.commands.executeCommand("kyacode.run");
+      assert.equal(vscode.languages.getDiagnostics(ed.document.uri).filter((x) => x.source === "KyaCode").length, 1, `${id} : erreur pas soulignée`);
+      assert.ok(!api.progress().completed[id]);
+      await vscode.window.showTextDocument(ed.document, vscode.ViewColumn.One);
+      await typeText(vscode.window.activeTextEditor!, solution);
+      await vscode.commands.executeCommand("kyacode.run");
+      assert.equal(api.progress().completed[id], true, `${id} pas réussie`);
+      await wait(700);
+      assert.equal(vscode.languages.getDiagnostics(ed.document.uri).filter((x) => x.source === "KyaCode").length, 0, `${id} : fausse erreur`);
+    }
   });
 
   await step("Git : le terminal s'ouvre et toutes les missions se font en tapant ou en enregistrant les fichiers", async () => {

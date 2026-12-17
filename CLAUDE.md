@@ -756,6 +756,13 @@ reprend **le cours, le moteur et les correcteurs du site** sans les recopier : e
   fichiers ; enregistrer un fichier est une ligne `:ecrire`. Le panneau (`webview/Missions.tsx`) reprend les vues du site (`GitViews`, `SqlViews`,
   `GitGraph`, `parts/ui`) : n'y importe rien qui dépende de Next. Leurs classes Tailwind sont assemblées par `build.mjs` dans `dist/site.css` : un
   nouveau fichier de vue s'ajoute aux `@source` de `webview/site.css`. Tests : `vscodeMissions.test.ts` et `test/suite.ts` (toutes les missions Git).
+- **Sites web, Données, Jeux et devoirs (0.10.0, 2026-12-17)** : `missionKind` (`core.ts`) donne à chaque mission écrite dans un fichier (`.sql`, `.html`,
+  `.py`) son correcteur du site et son `prelude` (erreurs en direct) ; le panneau rejoue le code (`code` dans `result` / `pass`) avec les vues du site. La
+  page HTML suit la frappe (message `live`). Le jeu ne démarre qu'une fois la fenêtre de réussite fermée. « Mes devoirs » (`src/homework.ts`, contexte
+  `kyacode.student`) : `/api/devoirs` et le défi de `/api/eleve/nouveautes` ; un exercice de prof est un fichier `prof/custom-<id>`, gardé à part de la
+  progression (`globalState`) et corrigé par le serveur (`/rendu`). Pour ajouter une partie à missions : `missionKind`, une vue dans `webview/Missions.tsx`
+  et ses `@source`. Discussion, messages, bac à sable, atelier et statistiques restent sur le site. Dans `test/suite.ts`, les collages du jour sont déjà
+  pris : écrire une longue solution avec `typeText`.
 - **Présence** (`lib/app/presence.ts`, testé ; `POST/GET /api/app/presence`) : l'extension envoie un signe de vie (jeton
   d'appareil) à l'ouverture d'un exercice puis au plus toutes les 2 min tant que VS Code a le focus et qu'on y travaille
   (`users.vscode = { seenAt, exerciseId }`). Le site (`VscodePresence`, accueil, Réglages, guide) relit toutes les
@@ -1524,7 +1531,7 @@ Quatre causes empêchaient la connexion d'aboutir dans le logiciel PC ; à ne pa
 (demandé par l'utilisateur ; même mur que les chapitres après le premier, levé hors connexion), premier chapitre ouvert dès qu'on a un compte, les
 suivants l'un après l'autre. `MISSION_PARTS` / `ALL_PARTS` (`lib/progress.ts`) : utilise `ALL_PARTS` pour montrer les parties (menu, accueil, statistiques,
 détail admin). **Git compte dans la progression générale, le certificat et les tenues** (choix de l'utilisateur ; SQL aussi, 144 en tout) : `allChapters()`.
-`flatChapters()` = le cours sans Git ni SQL (carte, devoirs, correcteurs, blocages). Dans l'extension VS Code, `treeOf` = le cours, `missionTree` = Git et SQL.
+`flatChapters()` = le cours sans Git ni SQL (carte, devoirs, correcteurs, blocages). Dans l'extension VS Code, `treeOf` = le cours, `missionTree` = les parties à missions.
 - `lib/git/sim.ts` : faux Git **pur et déterministe** (identifiants compris) : fichiers, préparation, commits, branches, fusion à trois
   avec conflits, reset/revert, et un faux GitHub (`remote`, pull request). `run(état, ligne)` → nouvel état + texte. Git réel simplifié :
   pas de sous-dossiers, `push --force` interdit, messages en français. `lib/git/graph.ts` place les commits dans le dessin (`GitGraph`).
@@ -1563,7 +1570,6 @@ de comptage que Git et SQL (171 exercices en tout). Pas de JavaScript : le serve
 - Aperçu (`Preview.tsx`, `lib/html/preview.ts`) : `<iframe sandbox="" srcdoc>` avec une CSP sans réseau ; les images (`mangue.png`…) sont des dessins SVG
   de `IMAGES`. `<base href="about:srcdoc">` est nécessaire, sinon un lien `#x` ouvre KyaCode dans l'aperçu.
 - Éditeur : `lang="html"` (`lib/html/tokens.ts` pour les couleurs, `lib/html/complete.ts` pour les suggestions). Pas d'erreur en direct.
-- **Pas dans l'extension VS Code** (`MISSION_PARTS` filtré dans `core.ts`) : il faudrait y refaire l'aperçu.
 - Piège de test : une capture Playwright « page entière » montre l'iframe en blanc ; capturer l'écran, ou lire le cadre.
 - Suite prévue par l'utilisateur, une partie à la fois : données et graphiques puis jeux en Python (faits, ci-dessous), entreprises, puis protection en ligne.
 
@@ -1571,7 +1577,7 @@ de comptage que Git et SQL (171 exercices en tout). Pas de JavaScript : le serve
 
 `/donnees` et `/donnees/<chapitre>` (`components/data/DataPage.tsx`, id `data`) : **Partie 8**, 6 chapitres, 26 missions en Python sur les ventes d'un
 marché : regarder, nettoyer, résumer, dessiner, repérer un graphique qui trompe, raconter. Mêmes règles d'accès et de comptage que Git, SQL et HTML
-(197 exercices). Pas dans l'extension VS Code (il faudrait y refaire les graphiques).
+(197 exercices).
 - `lib/data/run.ts` : le code passe par l'interpréteur du cours, précédé d'un prélude caché (les données + un faux `plt` qui retient les appels).
   Mêmes commandes que matplotlib. `plainPython` accepte `import matplotlib…` et `labels=`, que le moteur ne connaît pas. `readCharts` refuse en français
   un mauvais appel. Garde les données petites : 5 000 étapes au plus, et le moteur recopie toutes les variables à chaque étape.
@@ -1585,7 +1591,7 @@ marché : regarder, nettoyer, résumer, dessiner, repérer un graphique qui trom
 
 `/jeux` et `/jeux/<chapitre>` (`components/jeux/GamesPage.tsx`, id `jeux`) : **Partie 9**, 6 chapitres, 23 missions. L'élève écrit `debut(jeu)` et
 `boucle(jeu)` (30 fois par seconde) et joue aussitôt, au clavier ou avec des boutons tactiles. Mêmes règles d'accès et de comptage que les autres parties à
-missions (220 exercices). Pas dans l'extension VS Code.
+missions (220 exercices).
 - `lib/jeux/engine.ts` : `Game` garde **l'interpréteur du cours vivant** (il est le `this` d'`onPrint`) et rappelle `boucle` avec `callFunc` à chaque image.
   `algoEngineCore.js` n'est pas modifié. Pur : le hasard vient d'une graine (`jeu.hasard`), tirée au sort seulement quand l'élève joue. 5 000 étapes par
   image, et un budget pour toute une correction (`trop de choses`). Les fonctions ne voient pas les variables globales : tout se range dans `jeu`.
