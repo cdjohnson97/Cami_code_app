@@ -3,7 +3,7 @@
 // client tree — see app/(parcours)/ — the URL just says which view it shows.
 import { findChapterEntry, flatChapters, MISSION_PARTS, missionPartOf } from "./progress";
 
-export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python" | "guide" | "git" | "sql" | "html" | "data";
+export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python" | "guide" | "git" | "sql" | "html" | "data" | "jeux";
 /** `partChapter` : /git/<chapitre>, /sql/<chapitre> ou /html/<chapitre>, un chapitre précis d'une partie à missions. */
 export type Route = { view: View; partChapter?: string } | { view: "chapter"; chapterId: string };
 
@@ -29,6 +29,7 @@ const SLUGS: Record<Exclude<View, "home">, string> = {
   sql: "sql",
   html: "html",
   data: "donnees",
+  jeux: "jeux",
 };
 const VIEW_BY_SLUG = Object.fromEntries(Object.entries(SLUGS).map(([view, slug]) => [slug, view])) as Record<string, View>;
 
@@ -50,6 +51,7 @@ const VIEW_TITLES: Record<Exclude<View, "home">, string> = {
   sql: "SQL : interroger une base de données",
   html: "Sites web : lire, réparer et créer une page",
   data: "Données : calculer, dessiner, vérifier",
+  jeux: "Jeux en Python : créer, jouer, réparer",
 };
 
 /** Pages plein écran (une histoire avec Kya, sans menu ni barre latérale). */
@@ -63,7 +65,7 @@ export function routeForTarget(target: string): Route {
   if (target === "home") return HOME;
   if (target in SLUGS) return { view: target as View };
   const part = missionPartOf(target);
-  if (part) return { view: part.id as "git" | "sql" | "html" | "data", partChapter: target };
+  if (part) return { view: part.id as "git" | "sql" | "html" | "data" | "jeux", partChapter: target };
   return { view: "chapter", chapterId: target };
 }
 

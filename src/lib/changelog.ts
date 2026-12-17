@@ -10,6 +10,17 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.27.0",
+    date: "2026-12-17",
+    title: "Nouveau parcours : Jeux en Python",
+    major: true,
+    items: [
+      { emoji: "🎮", text: "Partie 9 : 23 missions pour fabriquer de vrais jeux en Python, et y jouer tout de suite, au clavier ou au doigt." },
+      { emoji: "🐛", text: "Sauts sans fin, score qui s’emballe, crocodile injuste : répare les jeux livrés trop vite par une intelligence artificielle." },
+      { emoji: "🏆", text: "À la fin, tu inventes ton propre jeu." },
+    ],
+  },
+  {
     version: "1.26.0",
     date: "2026-12-17",
     title: "Nouveau parcours : Données et graphiques",

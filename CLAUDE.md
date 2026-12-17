@@ -1565,7 +1565,7 @@ de comptage que Git et SQL (171 exercices en tout). Pas de JavaScript : le serve
 - Éditeur : `lang="html"` (`lib/html/tokens.ts` pour les couleurs, `lib/html/complete.ts` pour les suggestions). Pas d'erreur en direct.
 - **Pas dans l'extension VS Code** (`MISSION_PARTS` filtré dans `core.ts`) : il faudrait y refaire l'aperçu.
 - Piège de test : une capture Playwright « page entière » montre l'iframe en blanc ; capturer l'écran, ou lire le cadre.
-- Suite prévue par l'utilisateur, une partie à la fois : données et graphiques (faite, ci-dessous), jeux en Python, entreprises, puis protection en ligne.
+- Suite prévue par l'utilisateur, une partie à la fois : données et graphiques puis jeux en Python (faits, ci-dessous), entreprises, puis protection en ligne.
 
 ## Parcours Données (2026-12-17, 1.26.0)
 
@@ -1580,6 +1580,20 @@ marché : regarder, nettoyer, résumer, dessiner, repérer un graphique qui trom
   artificielle » sont rédigés d'avance et doivent tourner sans erreur (testé) : c'est le piège. Les données sont inventées, y compris la pluie.
 - `components/data/ChartView.tsx` : SVG maison, couleurs `--viz-1` à `--viz-6` (4 blocs de `globals.css`, vérifiées pour les daltoniens). Il respecte
   `plt.ylim` même quand l'axe trompe : c'est le sujet du chapitre 5. Toucher le graphique lit la valeur la plus proche.
+
+## Parcours Jeux en Python (2026-12-17, 1.27.0)
+
+`/jeux` et `/jeux/<chapitre>` (`components/jeux/GamesPage.tsx`, id `jeux`) : **Partie 9**, 6 chapitres, 23 missions. L'élève écrit `debut(jeu)` et
+`boucle(jeu)` (30 fois par seconde) et joue aussitôt, au clavier ou avec des boutons tactiles. Mêmes règles d'accès et de comptage que les autres parties à
+missions (220 exercices). Pas dans l'extension VS Code.
+- `lib/jeux/engine.ts` : `Game` garde **l'interpréteur du cours vivant** (il est le `this` d'`onPrint`) et rappelle `boucle` avec `callFunc` à chaque image.
+  `algoEngineCore.js` n'est pas modifié. Pur : le hasard vient d'une graine (`jeu.hasard`), tirée au sort seulement quand l'élève joue. 5 000 étapes par
+  image, et un budget pour toute une correction (`trop de choses`). Les fonctions ne voient pas les variables globales : tout se range dans `jeu`.
+- `lib/jeux/course.ts` : `check(start)` **joue à la place de l'élève** (touches, lutins déplacés avec `put`) et regarde l'écran, jamais le texte du code.
+  `tests/unit/jeux.test.ts` : chaque départ se lance sans erreur mais échoue, chaque solution passe.
+- `components/jeux/GameScreen.tsx` : dessin dans un `<canvas>`, emojis de `IMAGES`, tête de Kya à la couleur de l'atelier. Les boutons tactiles sont toujours
+  là sous 768 px : `hover` et `maxTouchPoints` ne sont pas fiables sur tous les téléphones.
+- Fin d'une partie à missions : la phrase de la fenêtre est dans `LEARNT` (`NotificationCenter.tsx`) ; ajoute-la pour une nouvelle partie.
 
 ## Commandes utiles
 

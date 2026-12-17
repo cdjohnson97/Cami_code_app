@@ -4,6 +4,7 @@
 import { GIT_CHAPTERS } from "./git/course";
 import { SQL_CHAPTERS } from "./sql/course";
 import { DATA_CHAPTERS } from "./data/course";
+import { GAME_CHAPTERS } from "./jeux/course";
 import { HTML_CHAPTERS } from "./html/course";
 import { CURRICULUM, PHASE_ORDER } from "./curriculum";
 import type { Badge, BadgeCheckContext, Chapter, Gender, Phase } from "./types";
@@ -39,7 +40,7 @@ const missionPart = (id: string, label: string, shortLabel: string, langTag: str
     exercises: c.missions.map((m) => ({ id: m.id, title: m.title, instr: m.text.map(toHtml).join(" "), starter: m.starter ?? "", hints: m.hints, solution: [m.solution].flat().join("\n"), checker: () => ({ pass: false, message: "" }) })),
   })),
 });
-export const MISSION_PARTS: Phase[] = [missionPart("git", "Partie 5", "Git", "terminal", GIT_CHAPTERS), missionPart("sql", "Partie 6", "SQL", "sql", SQL_CHAPTERS), missionPart("html", "Partie 7", "Sites web", "html", HTML_CHAPTERS), missionPart("data", "Partie 8", "Données", "python", DATA_CHAPTERS)];
+export const MISSION_PARTS: Phase[] = [missionPart("git", "Partie 5", "Git", "terminal", GIT_CHAPTERS), missionPart("sql", "Partie 6", "SQL", "sql", SQL_CHAPTERS), missionPart("html", "Partie 7", "Sites web", "html", HTML_CHAPTERS), missionPart("data", "Partie 8", "Données", "python", DATA_CHAPTERS), missionPart("jeux", "Partie 9", "Jeux", "python", GAME_CHAPTERS)];
 
 /** Toutes les parties du parcours, parties à missions comprises : ce sont elles qui comptent dans la progression et le certificat. */
 export const ALL_PARTS: Phase[] = [...PHASE_ORDER.map((pid: string) => CURRICULUM[pid]), ...MISSION_PARTS];
@@ -171,6 +172,8 @@ export const BADGES: Badge[] = [
     check: (ctx) => partDone("html", ctx.completed) },
   { id: "data-maitrise", icon: "📊", title: "Œil de lynx", desc: "Réussir toutes les missions du parcours Données.",
     check: (ctx) => partDone("data", ctx.completed) },
+  { id: "jeux-maitrise", icon: "🎮", title: "Créateur·rice de jeux", titles: { m: "Créateur de jeux", f: "Créatrice de jeux" }, desc: "Réussir toutes les missions du parcours Jeux.",
+    check: (ctx) => partDone("jeux", ctx.completed) },
   { id: "streak-3", icon: "🔥", title: "3 jours de suite", desc: "Revenir 3 jours d'affilée.",
     check: (ctx) => ctx.streak >= 3 },
   { id: "streak-7", icon: "⚡", title: "Une semaine de suite", desc: "Revenir 7 jours d'affilée.",
