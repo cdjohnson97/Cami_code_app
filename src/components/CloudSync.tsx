@@ -4,6 +4,7 @@ import { apiFetch } from "@/lib/api";
 import { useEffect, useRef } from "react";
 import { sessionActuelle, terminerConnexion } from "@/lib/authClient";
 import { pontNatif } from "@/lib/plateforme";
+import { signOutSafely } from "@/lib/signOut";
 import { alertError } from "@/lib/swal";
 import { cloudEnabled } from "@/lib/cloud/config";
 import {
@@ -74,9 +75,15 @@ export function CloudSync() {
         else if (ok === false) void alertError("Le code de connexion n’a pas marché. Vérifie ta connexion internet, puis touche de nouveau « Se connecter ».");
       });
     });
+    // Logiciel PC : l'espace prof ou admin, affiché dans la même fenêtre, a demandé la déconnexion ou changé de thème.
+    const stopEspace = pontNatif()?.surEspace?.((m) => {
+      if (m.type === "theme") useAppStore.getState().setTheme(m.theme);
+      else void signOutSafely().then((ok) => ok || signOutSafely({ force: true }));
+    });
     return () => {
       cancelled = true;
       stop?.();
+      stopEspace?.();
     };
   }, [setUser, setAuthLoading]);
 

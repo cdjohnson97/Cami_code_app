@@ -10,6 +10,15 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.23.2",
+    date: "2026-12-17",
+    title: "Ta classe dans le logiciel PC",
+    items: [
+      { emoji: "🖥️", text: "Dans le logiciel Windows, l’espace élève et l’espace prof s’ouvrent maintenant dans la même fenêtre." },
+      { emoji: "🔔", text: "Devoirs, messages et commentaires y arrivent en notification, même quand la fenêtre est fermée." },
+    ],
+  },
+  {
     version: "1.23.1",
     date: "2026-12-17",
     title: "Git et SQL dans VS Code",

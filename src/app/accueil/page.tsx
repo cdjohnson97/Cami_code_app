@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
+import { currentUserId } from "@/lib/app/requestUser";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Accueil() {
   let target = "/";
-  const id = cloudEnabled ? (await auth())?.user?.id : null;
+  const id = await currentUserId();
   if (id && ObjectId.isValid(id)) {
     try {
       const me = await collections().users.findOne({ _id: new ObjectId(id) }, { projection: { role: 1 } });
