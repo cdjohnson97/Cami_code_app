@@ -1,0 +1,12 @@
+/* Les classes du site utilisées par les vues Git et SQL, assemblées par build.mjs (Tailwind) avec les couleurs de globals.css. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none);
+@source "../../src/components/git/GitGraph.tsx";
+@source "../../src/components/git/GitViews.tsx";
+@source "../../src/components/sql/SqlViews.tsx";
+@source "../../src/components/sql/DataTable.tsx";
+@source "../../src/components/parts/ui.tsx";
+@theme inline {
+  --font-mono: var(--vscode-editor-font-family);
+  --font-sans: var(--vscode-font-family);
+}

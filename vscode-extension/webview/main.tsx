@@ -13,7 +13,9 @@ import { DEFAULT_MISHKA_LOOK, type MishkaLook } from "@/lib/mishka";
 import type { KyaLook } from "@/lib/kyaLook";
 import type { MascotMood } from "@/lib/types";
 import { setSoundEnabled, sfx } from "@/lib/sfx";
+import { Text } from "@/components/parts/ui";
 import { useAppStore } from "@/store/useAppStore";
+import { GitMission, missionOf, SolutionOf, SqlMission } from "./Missions";
 import type { FromPanel, PanelExercise, Person, ToPanel } from "../src/protocol";
 
 declare function acquireVsCodeApi(): { postMessage(m: FromPanel): void };
@@ -43,6 +45,12 @@ const KYA_SAYS: Record<string, string> = {
   run: "Voilà ce que ton programme affiche. Quand tu es prêt·e, touche « Vérifier ».",
   error: "Oups, le programme s’arrête. Regarde la ligne indiquée, on va trouver ensemble !",
   fail: "Pas encore ! Lis le message, corrige, et réessaie : c’est comme ça qu’on apprend.",
+  git: "Tape tes commandes dans le terminal « KyaCode Git », en bas. Ici, tu vois tes versions bouger.",
+  sql: "Écris ta requête à gauche, puis lance-la avec Ctrl+Entrée. Le tableau arrive ici.",
+  gitTyping: "J’ai vu ta commande. Regarde l’historique !",
+  gitError: "Git n’a pas compris. Lis le message en rouge dans le terminal.",
+  sqlFail: "Ta requête marche. Compare le tableau avec ce que demande la mission.",
+  sqlError: "Ta requête ne peut pas être lue. Le message te dit où regarder.",
   hint: "Voici un indice. Essaie d’abord avec ça !",
   sleep: "Zzz… Touche une ligne de code pour me réveiller.",
   pass: "Bravo, c’est validé ! 🌟",
@@ -64,6 +72,8 @@ function App() {
   const [says, setSays] = useState(KYA_SAYS.start);
   const [hints, setHints] = useState(0);
   const [notes, setNotes] = useState<TeacherNote[]>([]);
+  const [lines, setLines] = useState<string[]>([]);
+  const [sql, setSql] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [pass, setPass] = useState<Pass | null>(null);
   const [confetti, setConfetti] = useState(0);
@@ -96,22 +106,31 @@ function App() {
         setHints(0);
         setResult(null);
         setPass(null);
+        setLines(m.lines ?? []);
+        setSql(null);
         setSoundEnabled(m.sound);
         if (m.kyaLook) useAppStore.setState({ kyaLook: m.kyaLook as KyaLook });
         if (m.mishkaLook) setMishkaLook(m.mishkaLook as MishkaLook);
-        wake("wave", m.exercise.done ? KYA_SAYS.done : KYA_SAYS.start);
+        wake("wave", m.exercise.done ? KYA_SAYS.done : (KYA_SAYS[m.exercise.lang] ?? KYA_SAYS.start));
+      } else if (m.type === "git") {
+        setLines(m.lines);
+        wake(m.error ? "curious" : "coding", m.error ? KYA_SAYS.gitError : KYA_SAYS.gitTyping);
+        if (m.error) sfx.oops();
+        else sfx.pop();
       } else if (m.type === "typing") {
         wake("coding", KYA_SAYS.typing);
       } else if (m.type === "result") {
         setResult(m);
+        setSql(m.sql ?? null);
         if (m.kind === "run") wake("happy", KYA_SAYS.run);
         else {
-          wake("curious", m.kind === "error" ? KYA_SAYS.error : KYA_SAYS.fail);
+          wake("curious", m.kind === "error" ? (m.sql === undefined ? KYA_SAYS.error : KYA_SAYS.sqlError) : m.sql === undefined ? KYA_SAYS.fail : KYA_SAYS.sqlFail);
           sfx.oops();
         }
       } else if (m.type === "pass") {
         setResult(null);
         setPass(m);
+        if (m.sql !== undefined) setSql(m.sql);
         setConfetti((n) => n + 1);
         sfx.success();
         wake(m.chapterDone ? "clap" : "victory", KYA_SAYS.pass);
@@ -142,7 +161,9 @@ function App() {
 
   if (!ex) return <p className="note">Ouvre un exercice dans le parcours KyaCode.</p>;
 
+  const mission = missionOf(ex);
   const showHint = () => {
+    if (mission && hints === ex.hints.length) send({ type: "solution" });
     setHints((h) => h + 1);
     wake("idea", KYA_SAYS.hint);
   };
@@ -177,15 +198,22 @@ function App() {
         ))}
       </AnimatePresence>
 
-      <p className="chap">{ex.chapter} · {ex.lang === "pseudo" ? "pseudocode" : "Python"}{ex.done ? " · ✓ réussi" : ""}</p>
+      <p className="chap">{ex.chapter} · {{ pseudo: "pseudocode", python: "Python", sql: "SQL", git: "Git" }[ex.lang]}{ex.done ? " · ✓ réussi" : ""}</p>
       <h1>{ex.title}</h1>
-      <div dangerouslySetInnerHTML={{ __html: ex.instr }} />
+      {mission ? mission.text.map((t) => <p key={t}><Text>{t}</Text></p>) : <div dangerouslySetInnerHTML={{ __html: ex.instr }} />}
 
       <div className="bar">
-        <button onClick={() => send({ type: "run" })}>▶ Exécuter</button>
-        <button onClick={() => send({ type: "check" })}>✓ Vérifier</button>
+        {ex.lang === "sql" ? (
+          <button onClick={() => send({ type: "check" })}>▶ Lancer la requête</button>
+        ) : ex.lang !== "git" && (
+          <>
+            <button onClick={() => send({ type: "run" })}>▶ Exécuter</button>
+            <button onClick={() => send({ type: "check" })}>✓ Vérifier</button>
+          </>
+        )}
         {hints < ex.hints.length && <button className="sec" onClick={showHint}>💡 Un indice ({ex.hints.length - hints})</button>}
-        <button className="sec" onClick={() => send({ type: "reset" })}>↺ Énoncé de départ</button>
+        {mission && hints === ex.hints.length && <button className="sec" onClick={showHint}>Voir une solution</button>}
+        <button className="sec" onClick={() => send({ type: "reset" })}>{ex.lang === "git" ? "↺ Recommencer la mission" : "↺ Énoncé de départ"}</button>
       </div>
 
       {result?.message && <div className="verdict">❌ {result.message}</div>}
@@ -195,10 +223,14 @@ function App() {
       {hints > 0 && (
         <ul>
           {ex.hints.slice(0, hints).map((h, i) => (
-            <li key={i}><b>Indice {i + 1}.</b> {h.includes("\n") ? <pre>{h}</pre> : h}</li>
+            <li key={i}><b>Indice {i + 1}.</b> {h.includes("\n") ? <pre>{h}</pre> : mission ? <Text>{h}</Text> : h}</li>
           ))}
         </ul>
       )}
+      {hints > ex.hints.length && <SolutionOf id={ex.id} />}
+
+      {ex.lang === "git" && <GitMission key={ex.id} id={ex.id} lines={lines} send={send} />}
+      {ex.lang === "sql" && <SqlMission key={ex.id} id={ex.id} code={sql} />}
 
       <p className="note">
         {signedIn ? "Ta progression est synchronisée avec ton compte KyaCode." : <>Sans compte, ta progression reste sur cet ordinateur. <a onClick={() => send({ type: "signIn" })}>Se connecter</a></>}
@@ -222,10 +254,10 @@ function PassWindow({ pass, reduced, look, dark, onStay }: { pass: Pass; reduced
     return () => clearTimeout(t);
   }, []);
   useEffect(() => {
-    if (!next) return;
+    if (!next || pass.wait) return;
     const t = setTimeout(() => send({ type: "next", id: next.id }), NEXT_DELAY * 1000);
     return () => clearTimeout(t);
-  }, [next]);
+  }, [next, pass.wait]);
   return (
     <motion.div className="veil" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <motion.div
@@ -244,20 +276,22 @@ function PassWindow({ pass, reduced, look, dark, onStay }: { pass: Pass; reduced
           )}
         </div>
         <p className="who">Mishka</p>
-        <h2>{pass.chapterDone ? "Chapitre terminé ! 🎉" : "Exercice réussi ! 🌟"}</h2>
-        <p>{pass.chapterDone ? `Tu as fini « ${pass.chapterDone} ».` : pass.message}</p>
+        <h2>{pass.chapterDone ? "Chapitre terminé ! 🎉" : pass.wait ? "Mission réussie ! 🌟" : "Exercice réussi ! 🌟"}</h2>
+        <p>{pass.chapterDone && `Tu as fini « ${pass.chapterDone} ». `}{pass.wait ? <Text>{pass.message}</Text> : !pass.chapterDone && pass.message}</p>
         {next ? (
           <>
-            <motion.div
-              className="countdown"
-              initial={{ scaleX: 1 }}
-              animate={{ scaleX: 0 }}
-              transition={{ duration: reduced ? 0 : NEXT_DELAY, ease: "linear" }}
-            />
-            <p className="note">Prochain exercice : « {next.title} »</p>
+            {!pass.wait && (
+              <motion.div
+                className="countdown"
+                initial={{ scaleX: 1 }}
+                animate={{ scaleX: 0 }}
+                transition={{ duration: reduced ? 0 : NEXT_DELAY, ease: "linear" }}
+              />
+            )}
+            <p className="note">{pass.wait ? "Prochaine mission" : "Prochain exercice"} : « {next.title} »</p>
             <div className="bar" style={{ justifyContent: "center" }}>
-              <button onClick={() => send({ type: "next", id: next.id })}>Exercice suivant →</button>
-              <button className="sec" onClick={onStay}>Rester ici</button>
+              <button onClick={() => send({ type: "next", id: next.id })}>{pass.wait ? "Mission suivante" : "Exercice suivant →"}</button>
+              <button className="sec" onClick={onStay}>{pass.wait ? "Regarder mon résultat" : "Rester ici"}</button>
             </div>
           </>
         ) : (

@@ -4,7 +4,7 @@ export type PanelExercise = {
   id: string;
   title: string;
   chapter: string;
-  lang: "pseudo" | "python";
+  lang: "pseudo" | "python" | "sql" | "git";
   /** HTML du cours (curriculum.ts), jamais du texte de l'élève. */
   instr: string;
   hints: string[];
@@ -14,9 +14,11 @@ export type PanelExercise = {
 export type Person = { name: string; photo: string | null };
 
 export type ToPanel =
-  | { type: "exercise"; exercise: PanelExercise; signedIn: boolean; /** le compte connecté, avec sa photo de profil (data:) */ me: Person | null; kyaLook?: unknown; mishkaLook?: unknown; sound: boolean }
-  | { type: "result"; kind: "run" | "error" | "fail"; output: string[] | null; error: string | null; message?: string }
-  | { type: "pass"; message: string; output: string[] | null; next: { id: string; title: string } | null; chapterDone: string | null }
+  | { type: "exercise"; exercise: PanelExercise; signedIn: boolean; /** le compte connecté, avec sa photo de profil (data:) */ me: Person | null; kyaLook?: unknown; mishkaLook?: unknown; sound: boolean; /** mission Git : les lignes déjà tapées */ lines?: string[] }
+  /** Mission Git : une commande vient d'être jouée. */
+  | { type: "git"; lines: string[]; error: boolean }
+  | { type: "result"; kind: "run" | "error" | "fail"; output: string[] | null; error: string | null; message?: string; /** mission SQL : la requête lancée, que le panneau rejoue pour montrer le tableau */ sql?: string }
+  | { type: "pass"; message: string; output: string[] | null; next: { id: string; title: string } | null; chapterDone: string | null; /** ne pas ouvrir la suite tout seul */ wait?: boolean; sql?: string }
   | { type: "mishka"; text: string; stern: boolean; quota?: { left: number; limit: number } }
   | { type: "typing" }
   /** Commentaire de l'enseignant·e sur une ligne (classe en direct) ; `done` le retire. */
@@ -24,6 +26,9 @@ export type ToPanel =
   | { type: "noteDone"; id: string };
 
 export type FromPanel =
-  | { type: "ready" | "run" | "check" | "reset" | "signIn" }
+  | { type: "ready" | "run" | "check" | "reset" | "signIn" | "solution" }
+  | { type: "gitPick"; text: string }
+  | { type: "gitFile"; name: string }
+  | { type: "gitPr"; action: "ouvrir" | "fusionner"; branch: string }
   | { type: "next"; id: string }
   | { type: "noteShow" | "noteSeen"; id: string };
