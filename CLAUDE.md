@@ -1403,6 +1403,24 @@ Plan : `docs/superpowers/plans/2026-12-12-applis-bureau-mobile.md` (étapes 1 à
   navigation et retour, hors-ligne, connexion ouverte dans le navigateur), CORS et jeton refusé sur le serveur de dev.
   **Pas vérifié** : la fenêtre Electron elle-même, l'aller-retour de connexion, les notifications, l'installeur.
 
+### Espaces et notifications dans le logiciel (0.2.0, 2026-12-17)
+
+Signalé par l'utilisateur : l'espace élève ou prof s'ouvrait dans le navigateur (seul le parcours est embarqué).
+- `ouvrir(adresse)` (`main.cjs`) décide où va une adresse : parcours → page embarquée ; `ESPACES` (`/eleve`, `/enseignant`, `/admin`, `/rejoindre`,
+  `/accueil`) → **le site, dans la fenêtre**, sous notre barre de titre (`WebContentsView`, session `persist:espace`) ; le reste → vrai navigateur.
+  Le jeton est ajouté par `onBeforeSendHeaders` aux seules requêtes vers notre serveur ; la page ne le voit jamais et n'a pas le pont
+  (`espace-preload.cjs` n'expose que `kyacodeEspace`). Les pages d'espace gardent donc leurs `fetch` ordinaires.
+- **Toute route ou page serveur d'un espace doit utiliser `currentUserId()`, jamais `auth()`** : sinon elle marche sur le site mais pas dans le logiciel.
+- « Se déconnecter » de l'espace arrive sur `/au-revoir`, intercepté : c'est le parcours qui enregistre, vide l'appareil et oublie le jeton. Le thème
+  suit dans les deux sens. Écrire ou effacer le jeton vide la session de l'espace (PC partagé).
+- **Notifications** : Electron n'a pas de Web Push. `sendPush` range aussi la notification dans `app_notifs` (2 jours) pour qui a ouvert le logiciel dans
+  le mois (`users.appSeenAt`) et n'a pas coupé cette sorte ; `main.cjs` les demande toutes les minutes (`GET /api/app/notifications?depuis=`), même
+  fenêtre fermée. Clic → la bonne page ; plus de 3 d'un coup → une seule. Les rappels de Kya sont gardés dans `reglages.json` (avant : une minuterie,
+  perdue à l'arrêt). Menu de l'icône : « Démarrer avec Windows » (`--cache` : icône seule, décoché par défaut).
+- Pièges : `event.returnValue` s'écrit mais ne se relit pas ; `node_modules/electron` ne démarre pas (intégrité faible du dossier), tester
+  `win-unpacked` avec Playwright `_electron` (`KYACODE_ESSAI=1`, `KYACODE_API` vers un faux serveur devant `next start` ; `next dev` derrière un
+  proxy ne s'hydrate pas). Testé ainsi (20 vérifications), pas avec un vrai compte.
+
 ## Appli Android (Capacitor 9, 2026-12-15)
 
 - `capacitor.config.ts` (`com.kyacode.app`, `webDir: dist-embarque`), projet `android/` versionné (`local.properties` et

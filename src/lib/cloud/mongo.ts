@@ -39,6 +39,8 @@ export type UserDoc = {
   seen?: Record<string, Date>;
   /** Notifications sur l'appareil coupées (`false`), par sorte (lib/push/kinds.ts). Absent = activée. */
   notif?: Record<string, boolean>;
+  /** Dernière fois que le logiciel PC a demandé ses notifications (api/app/notifications). */
+  appSeenAt?: Date;
 };
 
 /** One document per user, `_id` = the user's `_id`. */
@@ -195,6 +197,9 @@ export type AvatarDoc = { _id: ObjectId; mime: string; data: Binary; updatedAt: 
 /** Un appareil qui reçoit les notifications ; `_id` = empreinte de l'adresse d'envoi. */
 export type PushSubDoc = { _id: string; userId: ObjectId; endpoint: string; p256dh: string; auth: string; createdAt: Date };
 
+/** Une notification en attente pour le logiciel PC, gardée deux jours (api/app/notifications). */
+export type AppNotifDoc = { _id: ObjectId; userId: ObjectId; title: string; body: string; url: string; tag: string; createdAt: Date };
+
 /** Réglages du serveur : la paire de clés des notifications, créée toute seule au premier besoin. */
 export type ServerSettingDoc = { _id: string; publicKey: string; privateKey: string };
 
@@ -218,6 +223,7 @@ export function collections() {
     typing: db.collection<TypingDoc>("typing"),
     avatars: db.collection<AvatarDoc>("avatars"),
     pushSubs: db.collection<PushSubDoc>("push_subscriptions"),
+    appNotifs: db.collection<AppNotifDoc>("app_notifs"),
     serverSettings: db.collection<ServerSettingDoc>("server_settings"),
   };
 }

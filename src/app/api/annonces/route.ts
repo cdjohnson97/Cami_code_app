@@ -1,5 +1,5 @@
 import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
+import { currentUserId } from "@/lib/app/requestUser";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { notify } from "@/lib/cloud/push";
@@ -10,8 +10,7 @@ const error = (status: number, message: string) => Response.json({ error: messag
 
 async function currentUser() {
   if (!cloudEnabled) return null;
-  const session = await auth();
-  const id = session?.user?.id;
+  const id = await currentUserId();
   // Renvoie { id } : un ObjectId nu a lui aussi une propriété `.id` (ses octets), et `me.id` sur un
   // ObjectId ne trouvait jamais le compte (tout le monde était « élève » : bug corrigé le 2026-12-14).
   return id && ObjectId.isValid(id) ? { id: new ObjectId(id) } : null;

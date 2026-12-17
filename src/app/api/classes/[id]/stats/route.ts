@@ -1,7 +1,7 @@
 import { ObjectId } from "mongodb";
 import { devoirExercises } from "@/lib/devoirs";
 import { customTitles, exerciseLabel } from "@/lib/cloud/customs";
-import { auth } from "@/auth";
+import { currentUserId } from "@/lib/app/requestUser";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { completedCount, totalExerciseCount } from "@/lib/progress";
@@ -10,8 +10,7 @@ const error = (status: number, message: string) => Response.json({ error: messag
 
 async function currentUser() {
   if (!cloudEnabled) return null;
-  const session = await auth();
-  const id = session?.user?.id;
+  const id = await currentUserId();
   return id && ObjectId.isValid(id) ? new ObjectId(id) : null;
 }
 

@@ -8,7 +8,8 @@ import { alertError, toast } from "@/lib/swal";
 // Réglages → Notifications : les recevoir sur cet appareil (téléphone ou ordinateur, même KyaCode fermé), et choisir lesquelles.
 
 const WHY = {
-  appli: "Dans le logiciel et l’appli Android, ces notifications n’arrivent pas encore. Active-les depuis le site, dans ton navigateur.",
+  logiciel: "Tu les reçois sur ce PC, même fenêtre fermée, tant que l’icône KyaCode est près de l’horloge. Clic droit sur cette icône pour lancer KyaCode au démarrage de Windows.",
+  appli: "Dans l’appli Android, ces notifications n’arrivent pas encore. Active-les depuis le site, dans ton navigateur.",
   iphone: "Sur iPhone, ajoute d’abord KyaCode à l’écran d’accueil (bouton Partager, puis « Sur l’écran d’accueil »), et reviens ici depuis l’appli.",
   dev: "Disponible sur le site en ligne seulement.",
   non: "Ce navigateur ne sait pas recevoir de notifications. Essaie avec Chrome, Edge ou Firefox.",
