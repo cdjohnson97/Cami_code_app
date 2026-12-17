@@ -1,6 +1,7 @@
 import { CURRICULUM, PHASE_ORDER } from "@/lib/curriculum";
 import type { Exercise, Phase } from "@/lib/types";
 import { findMission, MAX_SESSION, playMission, unpackLines } from "@/lib/git/course";
+import { findHtmlMission, judgeHtml, MAX_HTML } from "@/lib/html/course";
 import { findSqlMission, judgeSql, MAX_SQL } from "@/lib/sql/course";
 
 // Contre la triche : le site et l'extension VS Code disent au serveur « exercice réussi ». Avant de le
@@ -25,6 +26,8 @@ function passes(id: string, code: unknown): boolean {
   if (mission) return typeof code === "string" && code.length <= MAX_SESSION && playMission(mission, unpackLines(code)).done;
   const sql = findSqlMission(id);
   if (sql) return typeof code === "string" && code.length <= MAX_SQL && judgeSql(sql, code).ok;
+  const html = findHtmlMission(id);
+  if (html) return typeof code === "string" && code.length <= MAX_HTML && judgeHtml(html, code).ok;
   const found = exerciseById(id);
   if (!found || typeof code !== "string") return false;
   try {

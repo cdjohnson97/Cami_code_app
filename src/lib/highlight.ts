@@ -1,6 +1,7 @@
 // Cosmetic syntax highlighter for the pseudocode DSL and the Python subset — ported verbatim
 // from the original app (pure function, no DOM dependency, trivial to carry over as-is).
 
+import { htmlStart, htmlToken } from "./html/tokens";
 import { SQL_KEYWORDS } from "./sql/engine";
 
 const KEYWORDS: Record<string, string[]> = {
@@ -13,7 +14,26 @@ export function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+const CLASS = { keyword: "tok-kw", string: "tok-str", number: "tok-num", comment: "tok-com", fn: "tok-fn" };
+function highlightHtml(code: string): string {
+  const state = htmlStart();
+  return code
+    .split("\n")
+    .map((line) => {
+      let out = "";
+      for (let i = 0; i < line.length; ) {
+        const [n, kind] = htmlToken(line.slice(i), state);
+        const text = escapeHtml(line.slice(i, i + n));
+        out += kind ? `<span class="${CLASS[kind]}">${text}</span>` : text;
+        i += n;
+      }
+      return out || " ";
+    })
+    .join("\n");
+}
+
 export function highlightCode(code: string, lang: string): string {
+  if (lang === "html") return highlightHtml(code);
   const kws = KEYWORDS[lang] || [];
   const kwSet = new Set(kws);
   const lines = code.split("\n");

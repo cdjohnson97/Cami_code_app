@@ -125,10 +125,10 @@ export function HomePage() {
         className="mt-14"
       >
         <motion.div variants={item} className="mb-1">
-          <span className="text-xs uppercase tracking-wide font-bold" style={{ color: "var(--ink-faint)" }}>Le voyage en 5 parties</span>
+          <span className="text-xs uppercase tracking-wide font-bold" style={{ color: "var(--ink-faint)" }}>Le voyage en {ALL_PARTS.length} parties</span>
         </motion.div>
         <motion.p variants={item} className="text-[15px] max-w-[60ch] mt-1 mb-6" style={{ color: "var(--ink-soft)" }}>
-          Les quatre premières parties se débloquent l&apos;une après l&apos;autre. La quatrième n&apos;est plus une leçon de syntaxe : c&apos;est ton premier vrai contact avec l&apos;intelligence artificielle, codée de tes propres mains. Git et SQL se suivent quand tu veux, en même temps que le reste.
+          Les quatre premières parties se débloquent l&apos;une après l&apos;autre. La quatrième n&apos;est plus une leçon de syntaxe : c&apos;est ton premier vrai contact avec l&apos;intelligence artificielle, codée de tes propres mains. Git, SQL et les sites web se suivent quand tu veux, en même temps que le reste.
         </motion.p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -188,7 +188,7 @@ export function HomePage() {
                     <span className="text-xs font-medium" style={{ color: "var(--ink-faint)" }}>🔒 Se débloque après la partie précédente</span>
                   )}
                   {phaseUnlocked && (
-                    <span className="text-xs mt-1.5 block font-mono" style={{ color: "var(--ink-faint)" }}>{prog.done}/{prog.total} {pid === "git" || pid === "sql" ? "missions" : "exercices"}</span>
+                    <span className="text-xs mt-1.5 block font-mono" style={{ color: "var(--ink-faint)" }}>{prog.done}/{prog.total} {["git", "sql", "html"].includes(pid) ? "missions" : "exercices"}</span>
                   )}
                 </div>
                 <span className="absolute -right-3 -bottom-4 text-[64px] opacity-[0.05] select-none font-bold" aria-hidden="true">{i + 1}</span>

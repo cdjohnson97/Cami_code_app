@@ -5,6 +5,7 @@ import { StreamLanguage, foldService, type StreamParser } from "@codemirror/lang
 import { tags } from "@lezer/highlight";
 import { opensBlock } from "@/lib/editorKeys";
 
+import { htmlStart, htmlToken, type HtmlState } from "@/lib/html/tokens";
 import { SQL_KEYWORDS } from "@/lib/sql/engine";
 
 const KEYWORDS: Record<string, Set<string>> = {
@@ -53,9 +54,22 @@ function parser(lang: string): StreamParser<null> {
   };
 }
 
-const cache: Record<string, StreamLanguage<null>> = {};
+/** HTML et CSS : le découpage est dans lib/html/tokens.ts. */
+const htmlParser: StreamParser<HtmlState> = {
+  name: "html",
+  startState: htmlStart,
+  copyState: (s) => ({ ...s }),
+  token(stream, state) {
+    const [n, kind] = htmlToken(stream.string.slice(stream.pos), state);
+    stream.pos += n;
+    return kind;
+  },
+  tokenTable: { fn: tags.function(tags.variableName) },
+};
+
+const cache: Record<string, StreamLanguage<null> | StreamLanguage<HtmlState>> = {};
 export function kyaLanguage(lang: string) {
-  return (cache[lang] ??= StreamLanguage.define(parser(lang)));
+  return (cache[lang] ??= lang === "html" ? StreamLanguage.define(htmlParser) : StreamLanguage.define(parser(lang)));
 }
 
 /** Replier un bloc : de la ligne qui l'ouvre (`:` ou `SI … ALORS`…) jusqu'à la dernière ligne plus indentée. */

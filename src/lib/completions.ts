@@ -3,6 +3,7 @@
 // Spellings follow the curriculum's own conventions (FINSI / FINPOUR in one word, TANT QUE and
 // SINON SI in two) so a suggestion never teaches a form the exercises don't use.
 
+import { htmlCompletions } from "./html/complete";
 import { MARKET } from "./sql/course";
 import { SQL_FUNCTIONS } from "./sql/engine";
 
@@ -208,6 +209,7 @@ const plainInsert = (c: Completion) => c.insert.replace("$0", "");
  * Returns null when there's nothing useful to show.
  */
 export function getCompletions(code: string, cursor: number, lang: string, manual = false): CompletionResult | null {
+  if (lang === "html") return htmlCompletions(code, cursor, manual);
   const lineStart = code.lastIndexOf("\n", cursor - 1) + 1;
   const line = code.slice(lineStart, code.indexOf("\n", cursor) === -1 ? code.length : code.indexOf("\n", cursor));
   const col = cursor - lineStart;
