@@ -119,6 +119,11 @@ const METHODS: Completion[] = [
   ["get", "dictionnaire"], ["keys", "dictionnaire"], ["values", "dictionnaire"], ["items", "dictionnaire"],
 ].map(([name, detail]) => ({ label: name, insert: `${name}($0)`, kind: "method" as const, detail }));
 
+/** Les commandes de graphiques du parcours Données (`plt`). */
+const PLT: Completion[] = [["bar", "barres : noms, valeurs"], ["plot", "courbe"], ["scatter", "nuage de points"], ["pie", "camembert"], ["title", "titre"], ["xlabel", "nom de l'axe horizontal"], ["ylabel", "nom de l'axe vertical"], ["ylim", "limites de l'axe"], ["show", "afficher"]].map(
+  ([name, detail]) => ({ label: name, insert: `${name}($0)`, kind: "method" as const, detail })
+);
+
 const SQL: Completion[] = [
   ...["SELECT", "FROM", "WHERE", "ORDER BY", "GROUP BY", "HAVING", "LIMIT", "JOIN", "LEFT JOIN", "ON", "AND", "OR", "NOT", "IN", "LIKE", "BETWEEN", "IS NULL", "IS NOT NULL", "AS", "DESC", "DISTINCT", "INSERT INTO", "VALUES", "UPDATE", "SET", "DELETE FROM", "CREATE TABLE", "PRIMARY KEY", "NOT NULL", "INTEGER", "TEXT", "REAL"].map((w) => kw(w)),
   ...SQL_FUNCTIONS.map((f) => fn(f, "fonction")),
@@ -229,7 +234,7 @@ export function getCompletions(code: string, cursor: number, lang: string, manua
   if (member) {
     const before = code.slice(lineStart, from - 1);
     if (!/([A-Za-zÀ-ÖØ-öø-ÿ_][A-Za-zÀ-ÖØ-öø-ÿ0-9_]*|[)\]"'])$/.test(before)) return null; // e.g. "3."
-    candidates = lang === "sql" ? SQL.filter((c) => c.detail === "colonne") : /\bself$/.test(before) && lang === "python" ? [...selfAttributes(code), ...METHODS] : METHODS;
+    candidates = lang === "sql" ? SQL.filter((c) => c.detail === "colonne") : /\bplt$/.test(before) && lang === "python" ? PLT : /\bself$/.test(before) && lang === "python" ? [...selfAttributes(code), ...METHODS] : METHODS;
   } else {
     const vocabulary = VOCABULARY[lang] ?? [];
     const known = new Set(vocabulary.map((c) => c.label));

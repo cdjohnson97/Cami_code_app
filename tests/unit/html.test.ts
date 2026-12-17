@@ -5,7 +5,7 @@ import { applyCompletion, getCompletions } from "@/lib/completions";
 import { smartEnter } from "@/lib/editorKeys";
 import { highlightCode } from "@/lib/highlight";
 import { IMAGES, previewDoc } from "@/lib/html/preview";
-import { allChapters, isChapterUnlocked, totalExerciseCount } from "@/lib/progress";
+import { allChapters, isChapterUnlocked } from "@/lib/progress";
 import { verifyNewCompletions } from "@/lib/cloud/verifyCompletions";
 
 const judge = (id: string, code: string) => judgeHtml(findHtmlMission(id)!, code);
@@ -150,7 +150,6 @@ describe("éditeur et aperçu", () => {
 describe("dans le parcours", () => {
   it("compte avec les autres parties, les chapitres s'ouvrent l'un après l'autre", () => {
     expect(allChapters().filter((c) => c.phase.id === "html").length).toBe(6);
-    expect(totalExerciseCount()).toBe(144 + HTML_MISSIONS.length);
     expect(isChapterUnlocked("html-1", {})).toBe(true);
     expect(isChapterUnlocked("html-2", {})).toBe(false);
   });

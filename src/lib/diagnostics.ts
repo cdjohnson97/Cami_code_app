@@ -1,4 +1,5 @@
 import { runPseudo, runPython } from "./algoEngine";
+import { plainPython } from "./data/run";
 
 // Live error checking while the learner types. There's no separate static analyser: the code is
 // simply run through the real interpreter (pure, synchronous, no I/O — prints only go to an
@@ -15,7 +16,8 @@ export function diagnose(code: string, lang: string, prelude = ""): Diagnostic |
   if (!code.trim() || lang === "sql" || lang === "html") return null;
   const run = lang === "python" ? runPython : runPseudo;
   const offset = prelude ? prelude.split("\n").length : 0;
-  const res = run(prelude ? prelude + "\n" + code : code, { maxSteps: LIVE_MAX_STEPS });
+  const source = prelude.includes("plt = ") ? plainPython(code) : code;
+  const res = run(prelude ? prelude + "\n" + source : source, { maxSteps: LIVE_MAX_STEPS });
   if (res.success || !res.error) return null;
 
   const { message } = res.error;

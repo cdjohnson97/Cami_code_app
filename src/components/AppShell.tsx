@@ -20,6 +20,7 @@ import { SandboxPage } from "./SandboxPage";
 import { CertificatePage } from "./CertificatePage";
 import { BadgesPage } from "./BadgesPage";
 import { AtelierPage } from "./AtelierPage";
+import { DataPage } from "./data/DataPage";
 import { HtmlPage } from "./html/HtmlPage";
 import { SqlPage } from "./sql/SqlPage";
 import { GitPage } from "./git/GitPage";
@@ -222,6 +223,7 @@ export function AppShell() {
                 {route.view === "git" && <GitPage chapterId={route.partChapter} />}
                 {route.view === "sql" && <SqlPage chapterId={route.partChapter} />}
                 {route.view === "html" && <HtmlPage chapterId={route.partChapter} />}
+                {route.view === "data" && <DataPage chapterId={route.partChapter} />}
               </motion.div>
             </AnimatePresence>
           )}

@@ -25,8 +25,8 @@ export const emptyLocal = (): LocalProgress => ({
   completed: {}, completedAt: {}, passAttempts: {}, code: {}, pasteTimes: [], usedPaste: {}, usedSolution: {},
 });
 
-/** Git et SQL. Les sites web se font sur le site, où l'aperçu se met à jour pendant la frappe. */
-const MISSION_PARTS = SITE_PARTS.filter((p) => p.id !== "html");
+/** Git et SQL. Les autres parties à missions (aperçu de page, graphiques) se font sur le site. */
+const MISSION_PARTS = SITE_PARTS.filter((p) => p.id === "git" || p.id === "sql");
 
 export type FoundExercise = { phase: Phase; chapter: Chapter; exercise: Exercise; lang: Lang };
 
