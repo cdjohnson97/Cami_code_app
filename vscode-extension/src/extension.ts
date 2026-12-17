@@ -4,10 +4,11 @@ import { findMission as findGitMission } from "@/lib/git/course";
 import { diagnose } from "@/lib/diagnostics";
 import { PASTE_LIMIT, pasteStatus, withPaste } from "@/lib/pasteQuota";
 import {
-  emptyLocal, exerciseFileName, findExercise, finishedChapter, insertedPart, isBlockInsert, isGitMission, mergeWithAccount, missionEntry, missionTree, squash, nextExercise, recordPass, runCode,
+  emptyLocal, exerciseFileName, FILE_GLOB, findExercise as findCourse, finishedChapter, idOfFile, insertedPart, isBlockInsert, isGitMission, mergeWithAccount, missionEntry, missionTree, squash, nextExercise, recordPass, runCode,
   treeOf, verdictFor, type FoundExercise, type LocalProgress,
 } from "./core";
 import { GitSpace } from "./git";
+import { Homework } from "./homework";
 import { TeacherSpace } from "./teacher";
 import { TeacherExercises } from "./teacherExercises";
 import { showWelcome } from "./welcome";
@@ -34,6 +35,15 @@ let me: Person | null = null;
 let teacher: TeacherSpace | undefined;
 let exercises: TeacherExercises | undefined;
 let git: GitSpace;
+let homework: Homework | undefined;
+/** Un exercice du cours, une mission, ou un exercice écrit par le ou la prof. */
+const findExercise = (id: string): FoundExercise | null => homework?.find(id) ?? findCourse(id);
+/** Le code gardé pour un exercice : avec la progression, ou à part pour un exercice de prof. */
+const savedCode = (f: FoundExercise) => (f.custom ? homework?.codeOf(f.exercise.id) : local.code[f.exercise.id]) ?? f.exercise.starter;
+function keepCode(f: FoundExercise, text: string) {
+  if (f.custom) homework?.save(f.exercise.id, text);
+  else local = { ...local, code: { ...local.code, [f.exercise.id]: text } };
+}
 
 // ---------- progression locale ----------
 
@@ -52,7 +62,7 @@ function exerciseOf(doc: vscode.TextDocument | undefined): FoundExercise | null 
   const file = doc.uri.fsPath.toLowerCase();
   if (!file.startsWith(fsRoot)) return null;
   const name = doc.uri.path.split("/").pop() ?? "";
-  return findExercise(name.replace(/\.(algo|py|sql)$/, ""));
+  return findExercise(idOfFile(name));
 }
 
 // ---------- arbre du parcours ----------
@@ -92,7 +102,7 @@ class Tree implements vscode.TreeDataProvider<Node> {
       item.iconPath = new vscode.ThemeIcon(node.unlocked ? (node.done === node.total ? "pass-filled" : "folder") : "lock");
       if (!node.unlocked) {
         const account = !signedIn && missionTree(local, false).some((p) => p.chapters.some((c) => c.id === node.id));
-        item.tooltip = account ? "Git et SQL demandent un compte KyaCode : clique pour te connecter." : "Termine le chapitre précédent pour ouvrir celui-ci.";
+        item.tooltip = account ? "Cette partie demande un compte KyaCode : clique pour te connecter." : "Termine le chapitre précédent pour ouvrir celui-ci.";
         if (account) {
           item.description = "compte requis";
           item.command = { command: "kyacode.signIn", title: "Se connecter" };
@@ -119,7 +129,7 @@ async function openExercise(id: string) {
     const open = missionTree(local, signedIn).flatMap((p) => p.chapters).find((c) => c.id === mission.chapter.id)!.unlocked;
     if (!open) {
       void vscode.window
-        .showInformationMessage(signedIn ? "Termine le chapitre précédent pour ouvrir celui-ci." : "Git et SQL demandent un compte KyaCode.", ...(signedIn ? [] : ["Se connecter"]))
+        .showInformationMessage(signedIn ? "Termine le chapitre précédent pour ouvrir celui-ci." : "Cette partie demande un compte KyaCode.", ...(signedIn ? [] : ["Se connecter"]))
         .then((choice) => (choice ? signIn() : undefined));
       return;
     }
@@ -129,15 +139,15 @@ async function openExercise(id: string) {
     git.open(id);
     return;
   }
+  // Un exercice de prof se lit sur le serveur : l'énoncé peut avoir changé, et un examen peut ne pas avoir commencé.
+  const custom = id.startsWith("custom:") ? await homework?.load(id) : "known";
+  if (!custom) return;
   const found = findExercise(id);
   if (!found) return;
   const uri = vscode.Uri.joinPath(root, ...exerciseFileName(found).split("/"));
-  try {
-    await vscode.workspace.fs.stat(uri);
-  } catch {
-    const text = local.code[id] ?? found.exercise.starter;
-    await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(text));
-  }
+  const write = () => vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(savedCode(found)));
+  if (custom === "new") await write();
+  else await vscode.workspace.fs.stat(uri).then(undefined, write);
   const doc = await vscode.workspace.openTextDocument(uri);
   await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.One });
   showPanel(id);
@@ -147,7 +157,7 @@ async function openExercise(id: string) {
 async function resume() {
   const next = [...treeOf(local), ...missionTree(local, signedIn)].flatMap((p) => p.chapters).filter((c) => c.unlocked).flatMap((c) => c.exercises).find((e) => !e.done);
   if (next) await openExercise(next.id);
-  else if (!signedIn) void vscode.window.showInformationMessage("Tu as fini les quatre premières parties, bravo ! Connecte-toi pour continuer avec Git et SQL.", "Se connecter").then((c) => c && signIn());
+  else if (!signedIn) void vscode.window.showInformationMessage("Tu as fini les quatre premières parties, bravo ! Connecte-toi pour continuer avec Git, SQL, les sites web, les données et les jeux.", "Se connecter").then((c) => c && signIn());
   else void vscode.window.showInformationMessage("Tu as réussi tous les exercices du parcours. Bravo !");
 }
 
@@ -176,7 +186,7 @@ function run() {
   if (exercises?.run(vscode.window.activeTextEditor?.document)) return;
   const a = activeExercise();
   if (!a) return;
-  if (a.found.lang === "sql") return check(); // une requête lancée est corrigée aussitôt, comme sur le site
+  if (a.found.mission) return check(); // une mission lancée est corrigée aussitôt, comme sur le site
   const res = runCode(a.found, a.doc.getText());
   showOutput(res.success ? res.output : null, res.success ? null : errorLine(res));
   post({ type: "result", kind: res.success ? "run" : "error", output: res.success ? res.output : null, error: res.success ? null : errorLine(res) });
@@ -188,13 +198,15 @@ function check() {
   if (!a) return;
   const id = a.found.exercise.id;
   const text = a.doc.getText();
-  if (a.found.lang === "sql") return checkSql(a.found, a.doc);
+  if (a.found.mission) return checkMission(a.found, a.doc);
+  if (a.found.custom) return void checkCustom(a.found, text);
   const v = verdictFor(a.found, text);
   showOutput(v.result.success ? v.result.output : null, v.result.success ? null : errorLine(v.result));
   const output = v.result.success ? v.result.output : null;
   if (v.pass) {
     const first = !local.completed[id];
     local = recordPass(local, id, failedThisSession[id] ?? 0, Date.now());
+    devoirsStale = true;
     saveLocal();
     schedulePush(0);
     if (!panel) showPanel(id);
@@ -205,16 +217,25 @@ function check() {
   }
 }
 
-/** Le panneau montre le tableau et les étapes : il rejoue lui-même la requête (`sql`), le moteur est pur. */
-function checkSql(found: FoundExercise, doc: vscode.TextDocument) {
+/** Le serveur corrige un exercice de prof ; la réussite est gardée là-bas (devoir, suivi, note). */
+async function checkCustom(found: FoundExercise, code: string) {
+  if (!panel) showPanel(found.exercise.id);
+  const r = await homework!.submit(found.exercise.id, code);
+  if (r.ok) post({ type: "pass", message: "Tous les tests de ton prof passent.", output: null, next: null, chapterDone: null });
+  else post({ type: "result", kind: "fail", message: r.message, output: null, error: null });
+}
+
+/** Le panneau montre le résultat (tableau, page, graphique, jeu) : il rejoue lui-même le code, les moteurs sont purs. */
+function checkMission(found: FoundExercise, doc: vscode.TextDocument) {
   const id = found.exercise.id;
-  const sql = doc.getText();
-  const v = verdictFor(found, sql);
+  const code = doc.getText().replace(/\r\n/g, "\n");
+  const v = verdictFor(found, code);
   if (!panel) showPanel(id);
+  else if (id.startsWith("jeux-")) panel.reveal(undefined, false); // les flèches vont au jeu, pas au fichier
   diagnostics.delete(doc.uri);
   if (v.pass) {
-    local = { ...local, code: { ...local.code, [id]: sql } };
-    passMission(id, v.message, sql);
+    local = { ...local, code: { ...local.code, [id]: code } };
+    passMission(id, v.message, code);
     return;
   }
   const error = v.result.error;
@@ -222,16 +243,16 @@ function checkSql(found: FoundExercise, doc: vscode.TextDocument) {
     const line = doc.lineAt(Math.min(error.line, doc.lineCount) - 1);
     diagnostics.set(doc.uri, [Object.assign(new vscode.Diagnostic(line.range, error.message, vscode.DiagnosticSeverity.Error), { source: "KyaCode" })]);
   }
-  post({ type: "result", kind: error ? "error" : "fail", message: error ? undefined : v.message, output: null, error: error ? errorLine(v.result) : null, sql });
+  post({ type: "result", kind: error ? "error" : "fail", message: error ? undefined : v.message, output: null, error: error ? errorLine(v.result) : null, code });
 }
 
-/** Mission Git ou SQL réussie. La suivante ne s'ouvre pas toute seule : on veut regarder son résultat. */
-function passMission(id: string, message: string, sql?: string) {
+/** Mission réussie. La suivante ne s'ouvre pas toute seule : on veut regarder son résultat. */
+function passMission(id: string, message: string, code?: string) {
   const first = !local.completed[id];
   local = recordPass(local, id, null, Date.now());
   saveLocal();
   schedulePush(0);
-  post({ type: "pass", message, output: null, next: nextExercise(id, local), chapterDone: first ? finishedChapter(id, local) : null, wait: true, sql });
+  post({ type: "pass", message, output: null, next: nextExercise(id, local), chapterDone: first ? finishedChapter(id, local) : null, wait: true, code });
 }
 
 async function reset() {
@@ -275,8 +296,10 @@ function postExercise() {
       lang: isGit ? "git" : findExercise(found.exercise.id)!.lang,
       instr: found.exercise.instr,
       hints: found.exercise.hints,
-      done: !!local.completed[found.exercise.id],
+      part: isGit || findExercise(found.exercise.id)!.mission ? found.phase.id : null,
+      done: !!local.completed[found.exercise.id] || !!homework?.passed(found.exercise.id),
     },
+    code: isGit ? undefined : savedCode(findExercise(found.exercise.id)!),
     lines: isGit ? git.lines(found.exercise.id) : undefined,
   });
 }
@@ -356,11 +379,11 @@ function notifyTyping() {
 
 const pendingDiagnose = new Map<string, NodeJS.Timeout>();
 
-function scheduleDiagnose(doc: vscode.TextDocument, lang: FoundExercise["lang"]) {
+function scheduleDiagnose(doc: vscode.TextDocument, lang: FoundExercise["lang"], prelude?: string) {
   const key = doc.uri.toString();
   clearTimeout(pendingDiagnose.get(key));
   pendingDiagnose.set(key, setTimeout(() => {
-    const d = diagnose(doc.getText(), lang);
+    const d = diagnose(doc.getText(), lang, prelude);
     if (!d) return diagnostics.delete(doc.uri);
     const lineNo = Math.min(Math.max((d.line ?? 1) - 1, 0), doc.lineCount - 1);
     const line = doc.lineAt(lineNo);
@@ -451,7 +474,8 @@ async function judgeInsert(inserted: string, found: FoundExercise, viaDisk: bool
     mishkaSays(`Stop ! Tu as déjà utilisé tes ${PASTE_LIMIT} collages des dernières 24 h, alors j’ai retiré ce code. Prochain collage possible à ${at}. D’ici là, tape-le toi-même : c’est comme ça qu’on apprend.`, true, { left: 0, limit: PASTE_LIMIT });
     return "refused";
   }
-  local = { ...local, pasteTimes: withPaste(local.pasteTimes, now), usedPaste: { ...local.usedPaste, [found.exercise.id]: true } };
+  local = { ...local, pasteTimes: withPaste(local.pasteTimes, now), usedPaste: found.custom ? local.usedPaste : { ...local.usedPaste, [found.exercise.id]: true } };
+  if (found.custom) homework?.pasted(found.exercise.id);
   saveLocal();
   const left = st.left - 1;
   mishkaSays(
@@ -482,7 +506,7 @@ async function restoreDocument(doc: vscode.TextDocument, before: string, after: 
 async function onDocChange(e: vscode.TextDocumentChangeEvent, found: FoundExercise) {
   const key = e.document.uri.toString();
   const after = e.document.getText();
-  const before = snapshots.get(key) ?? local.code[found.exercise.id] ?? found.exercise.starter;
+  const before = snapshots.get(key) ?? savedCode(found);
   snapshots.set(key, after);
   if (resetting || restoring) return;
   if (e.reason === vscode.TextDocumentChangeReason.Undo || e.reason === vscode.TextDocumentChangeReason.Redo) return;
@@ -495,10 +519,10 @@ async function onDocChange(e: vscode.TextDocumentChangeEvent, found: FoundExerci
 /** Fichier d'exercice modifié sur le disque alors qu'il n'est pas ouvert (agent qui écrit directement). */
 async function onDiskChange(uri: vscode.Uri) {
   if (restoring || vscode.workspace.textDocuments.some((d) => d.uri.toString() === uri.toString())) return;
-  const found = findExercise((uri.path.split("/").pop() ?? "").replace(/\.(algo|py|sql)$/, ""));
+  const found = findExercise(idOfFile(uri.path.split("/").pop() ?? ""));
   if (!found) return;
   const after = new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
-  const before = local.code[found.exercise.id] ?? found.exercise.starter;
+  const before = savedCode(found);
   if (squash(before) === squash(after)) return;
   const inserted = insertedPart(before, after);
   const verdict = await judgeInsert(inserted, found, true);
@@ -512,7 +536,7 @@ async function onDiskChange(uri: vscode.Uri) {
     return;
   }
   if (after !== before) {
-    local = { ...local, code: { ...local.code, [found.exercise.id]: after } };
+    keepCode(found, after);
     saveLocal();
     schedulePush();
   }
@@ -633,7 +657,7 @@ async function setSignedIn(value: boolean) {
 async function setTeacher(on: boolean) {
   void ctx.globalState.update(TEACHER_KEY, on);
   await vscode.commands.executeCommand("setContext", "kyacode.teacher", on);
-  await Promise.all([teacher?.setActive(on), exercises?.setActive(on)]);
+  await Promise.all([teacher?.setActive(on), exercises?.setActive(on), homework?.setActive(signedIn && !on)]);
 }
 
 /** La page « Bienvenue » : à chaque connexion, et une fois pour un compte déjà connecté qui ne l'a jamais vue. */
@@ -673,6 +697,7 @@ async function signOut() {
   me = null;
   photos.clear();
   await setTeacher(false);
+  homework?.forget();
   void vscode.window.showInformationMessage("Tu es déconnecté·e. Ta progression reste sur cet ordinateur.");
 }
 
@@ -724,12 +749,16 @@ async function sync(announce = false) {
       local = { ...local, completed: drop(local.completed), completedAt: drop(local.completedAt), passAttempts: drop(local.passAttempts) };
       saveLocal();
     }
+    if (announce || devoirsStale) void homework?.refresh();
+    devoirsStale = false;
     if (announce) void vscode.window.showInformationMessage(`Connecté·e${account.name ? ` : ${account.name}` : ""}. Ta progression est synchronisée avec KyaCode.`);
   } catch {
     if (announce) void vscode.window.showWarningMessage("Synchronisation impossible pour l’instant (pas de réseau ?). Ta progression reste sur cet ordinateur.");
   }
 }
 
+/** Une réussite vient d'être notée : « Mes devoirs » est à relire après l'envoi. */
+let devoirsStale = false;
 let pushTimer: NodeJS.Timeout | undefined;
 function schedulePush(delay = 3000) {
   if (!signedIn) return;
@@ -761,7 +790,7 @@ export async function activate(context: vscode.ExtensionContext) {
   let saveTimer: NodeJS.Timeout | undefined;
   const heartbeat = setInterval(() => beat(), 60_000);
   // Fichiers d'exercice écrits sur le disque par un autre programme (un agent) alors qu'ils sont fermés.
-  const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, "**/*.{algo,py,sql}"));
+  const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, FILE_GLOB));
   for (const doc of vscode.workspace.textDocuments) if (exerciseOf(doc)) snapshots.set(doc.uri.toString(), doc.getText());
   git = new GitSpace({
     code: (id) => local.code[id],
@@ -778,11 +807,13 @@ export async function activate(context: vscode.ExtensionContext) {
     },
   });
   teacher = new TeacherSpace(api, photoOf, () => me);
+  homework = new Homework(api, context.globalState);
   exercises = new TeacherExercises(api, serverUrl, essais, showOutput);
   context.subscriptions.push(
     git,
     teacher,
     exercises,
+    homework,
     { dispose: () => clearInterval(heartbeat) },
     vscode.window.onDidChangeWindowState((w) => w.focused && beat()),
     vscode.window.onDidChangeVisibleTextEditors(() => notes.size && decorateNotes()),
@@ -792,6 +823,7 @@ export async function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("kyacode.openExercise", openExercise),
     vscode.commands.registerCommand("kyacode.resume", resume),
     vscode.commands.registerCommand("kyacode.welcome", () => welcome(true)),
+    vscode.commands.registerCommand("kyacode.refreshHomework", () => homework?.refresh()),
     vscode.commands.registerCommand("kyacode.run", run),
     vscode.commands.registerCommand("kyacode.check", check),
     vscode.commands.registerCommand("kyacode.reset", reset),
@@ -810,8 +842,8 @@ export async function activate(context: vscode.ExtensionContext) {
       },
     }),
     vscode.languages.registerCompletionItemProvider(
-      [{ language: "kyacode-pseudo" }, { language: "python", scheme: "file" }, { language: "sql", scheme: "file" }],
-      completionProvider, ".",
+      [{ language: "kyacode-pseudo" }, { language: "python", scheme: "file" }, { language: "sql", scheme: "file" }, { language: "html", scheme: "file" }],
+      completionProvider, ".", "<",
     ),
     vscode.window.onDidChangeActiveTextEditor((editor) => {
       updateContext();
@@ -827,13 +859,14 @@ export async function activate(context: vscode.ExtensionContext) {
       const essai = !found && e.document.uri.scheme === "file" && e.contentChanges.length ? exercises?.codeOf(e.document) : null;
       if (essai) scheduleDiagnose(e.document, essai.lang);
       if (!found || !e.contentChanges.length) return;
-      scheduleDiagnose(e.document, found.lang);
+      scheduleDiagnose(e.document, found.lang, found.prelude);
       void onDocChange(e, found);
       if (found.exercise.id === panelExercise) {
         notifyTyping();
         beat();
       }
-      local = { ...local, code: { ...local.code, [found.exercise.id]: e.document.getText() } };
+      keepCode(found, e.document.getText());
+      if (found.lang === "html" && found.exercise.id === panelExercise) post({ type: "live", code: e.document.getText().replace(/\r\n/g, "\n") });
       clearTimeout(saveTimer);
       saveTimer = setTimeout(saveLocal, 800);
       schedulePush();
@@ -853,7 +886,7 @@ export async function activate(context: vscode.ExtensionContext) {
   if (signedIn && context.globalState.get(TEACHER_KEY)) void setTeacher(true);
   void sync();
   // Lu par les tests d'intégration (test/suite.ts) : la progression locale, en lecture seule.
-  const test = context.extensionMode === vscode.ExtensionMode.Test ? { teacher, exercises, git, finishSignIn, signOut } : {};
+  const test = context.extensionMode === vscode.ExtensionMode.Test ? { teacher, exercises, homework, git, finishSignIn, signOut } : {};
   return { progress: (): LocalProgress => local, ...test };
 }
 

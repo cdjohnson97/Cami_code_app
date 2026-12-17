@@ -10,6 +10,15 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.27.1",
+    date: "2026-12-17",
+    title: "VS Code rattrape le site",
+    items: [
+      { emoji: "💻", text: "Dans VS Code, tu as maintenant les sites web, les données et les jeux : le résultat s’affiche à côté de ton code." },
+      { emoji: "📚", text: "Tes devoirs y sont aussi, avec les exercices écrits par ton prof. Télécharge la nouvelle version dans le guide." },
+    ],
+  },
+  {
     version: "1.27.0",
     date: "2026-12-17",
     title: "Nouveau parcours : Jeux en Python",

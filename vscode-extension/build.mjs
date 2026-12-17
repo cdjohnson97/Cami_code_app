@@ -44,7 +44,7 @@ const webview = {
   }],
 };
 
-/** dist/site.css : les couleurs du site (globals.css, clair et sombre) et les classes Tailwind des vues Git et SQL. */
+/** dist/site.css : les couleurs du site (globals.css, clair et sombre) et les classes Tailwind des vues des missions. */
 async function siteCss() {
   const globals = await readFile(new URL("../src/app/globals.css", import.meta.url), "utf8");
   const block = (start) => globals.slice(globals.indexOf("{", globals.indexOf(start)), globals.indexOf("}", globals.indexOf(start)) + 1);
