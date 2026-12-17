@@ -41,6 +41,8 @@ export type UserDoc = {
   notif?: Record<string, boolean>;
   /** Dernière fois que le logiciel PC a demandé ses notifications (api/app/notifications). */
   appSeenAt?: Date;
+  /** Dernier rappel « reviens coder » envoyé (lib/cloud/rappels.ts). */
+  rappelAt?: Date;
 };
 
 /** One document per user, `_id` = the user's `_id`. */
@@ -195,7 +197,7 @@ export type TypingDoc = { _id: string; room: string; userId: ObjectId; name: str
 export type AvatarDoc = { _id: ObjectId; mime: string; data: Binary; updatedAt: Date };
 
 /** Un appareil qui reçoit les notifications ; `_id` = empreinte de l'adresse d'envoi. */
-export type PushSubDoc = { _id: string; userId: ObjectId; endpoint: string; p256dh: string; auth: string; createdAt: Date };
+export type PushSubDoc = { _id: string; userId: ObjectId; endpoint: string; p256dh: string; auth: string; createdAt: Date; /** Fuseau horaire de l'appareil, pour les rappels. */ tz?: string };
 
 /** Une notification en attente pour le logiciel PC, gardée deux jours (api/app/notifications). */
 export type AppNotifDoc = { _id: ObjectId; userId: ObjectId; title: string; body: string; url: string; tag: string; createdAt: Date };

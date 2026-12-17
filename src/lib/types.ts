@@ -133,6 +133,8 @@ export type AppState = {
   kyaSwatches: string[];
   /** Mishka, Kya's creator, may pop up (Réglages → « Mishka passe me voir »). */
   mishkaOn: boolean;
+  /** Heure du rappel « reviens coder » (lib/rappels.ts), null = coupé. */
+  rappelHeure: number | null;
   /** Mishka's outfit and accessory (the workshop). */
   mishkaLook: MishkaLook;
   completionDate: string | null;

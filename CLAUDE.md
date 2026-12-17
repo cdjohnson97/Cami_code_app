@@ -1421,6 +1421,19 @@ Signalé par l'utilisateur : l'espace élève ou prof s'ouvrait dans le navigate
   `win-unpacked` avec Playwright `_electron` (`KYACODE_ESSAI=1`, `KYACODE_API` vers un faux serveur devant `next start` ; `next dev` derrière un
   proxy ne s'hydrate pas). Testé ainsi (20 vérifications), pas avec un vrai compte.
 
+## Rappels « reviens coder » (1.24.0, logiciel 0.2.1, 2026-12-17)
+
+Après 1, 2, 3, 7 et 14 jours sans venir (puis plus rien), à partir de l'heure choisie (18 h par défaut), une notification dit à quel exercice l'élève
+s'était arrêté·e et ouvre ce chapitre. `lib/rappels.ts` (pur, testé) écrit le texte et décide du moment, pour les deux canaux :
+- **Navigateurs et téléphones inscrits** : `lib/cloud/rappels.ts` (au plus un par jour, `users.rappelAt`), lancé par `GET /api/rappels`, que
+  `.github/workflows/rappels.yml` appelle chaque heure (il n'y a pas de tâche planifiée sur l'hébergeur ; cet appel sert aussi à `checkDeadlines`).
+  GitHub coupe ces tâches après 60 jours sans activité sur le dépôt. Le fuseau vient de l'appareil (`push_subscriptions.tz`).
+- **Logiciel PC et Android** : `RappelsNatifs` programme les cinq sur l'appareil, sans internet. `sendPush(…, "coder")` ne remplit donc pas `app_notifs`.
+- Réglage : préférence synchronisée `rappelHeure` (null = coupé), `RappelSettings` ; `RappelInvite` propose une fois les notifications sur l'accueil.
+  Le serveur doit être en 1.24.0 **avant** d'installer un logiciel 0.2.1 : un serveur plus ancien refuse `rappelHeure` (400) et la synchro échoue.
+- La dernière visite compte `lastVisitDay`, `lastPlace` et les signes de vie (VS Code compris). `recordVisit` tourne aussi quand on revient sur une appli
+  restée ouverte. Pas vérifié : un vrai envoi par Google / Apple.
+
 ## Appli Android (Capacitor 9, 2026-12-15)
 
 - `capacitor.config.ts` (`com.kyacode.app`, `webDir: dist-embarque`), projet `android/` versionné (`local.properties` et

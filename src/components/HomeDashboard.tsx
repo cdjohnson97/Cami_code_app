@@ -3,6 +3,7 @@
 import { StudentBell } from "@/components/class/StudentBell";
 import { ClassHomeCard } from "@/components/class/ClassHome";
 import { VscodePresence } from "./VscodePresence";
+import { RappelInvite } from "./RappelCoder";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
@@ -219,6 +220,7 @@ export function HomeDashboard() {
 
       <StaffBanner />
       <ClassHomeCard />
+      <RappelInvite />
 
       <VscodePresence />
 

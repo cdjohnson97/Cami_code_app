@@ -126,8 +126,12 @@ export function AppShell() {
   }, []);
 
   useEffect(() => {
-    if (hydrated) recordVisit();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!hydrated) return;
+    recordVisit();
+    // Une appli qui reste ouverte plusieurs jours (logiciel PC, téléphone) : revenir dessus est aussi une visite.
+    const back = () => document.visibilityState === "visible" && recordVisit();
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
   }, [hydrated]);
 
   useEffect(() => {

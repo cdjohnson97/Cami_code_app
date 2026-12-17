@@ -15,7 +15,7 @@ export interface PontNatif {
   /** Le code reçu par kyacode://auth?code=… après la connexion dans le navigateur. */
   surConnexion(rappel: (code: string) => void): () => void;
   /** Remplace tous les rappels programmés (lib/rappels.ts) : notifications locales, même fenêtre fermée. */
-  programmerRappels(rappels: { id: number; dans: number; titre: string; texte: string }[]): Promise<void>;
+  programmerRappels(rappels: { id: number; dans: number; titre: string; texte: string; url: string }[]): Promise<void>;
   version(): string;
   /** Logiciel PC : l'espace classe, prof ou admin (une vue du site, dans la même fenêtre) demande de se déconnecter ou change de thème. */
   surEspace?(rappel: (m: { type: "deconnexion" } | { type: "theme"; theme: "light" | "dark" }) => void): () => void;

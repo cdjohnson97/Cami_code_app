@@ -10,6 +10,15 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.24.0",
+    date: "2026-12-17",
+    title: "Kya te rappelle de coder",
+    items: [
+      { emoji: "⏰", text: "Si tu ne viens pas de la journée, Kya t’envoie une notification et te dit à quel exercice tu t’étais arrêté·e." },
+      { emoji: "⚙️", text: "Choisis l’heure, ou coupe les rappels, dans Réglages → Notifications." },
+    ],
+  },
+  {
     version: "1.23.2",
     date: "2026-12-17",
     title: "Ta classe dans le logiciel PC",

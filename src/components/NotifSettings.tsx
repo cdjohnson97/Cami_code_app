@@ -15,7 +15,7 @@ const WHY = {
   non: "Ce navigateur ne sait pas recevoir de notifications. Essaie avec Chrome, Edge ou Firefox.",
 };
 
-function Switch({ on, label, hint, disabled, onChange }: { on: boolean; label: string; hint?: string; disabled?: boolean; onChange: (on: boolean) => void }) {
+export function Switch({ on, label, hint, disabled, onChange }: { on: boolean; label: string; hint?: string; disabled?: boolean; onChange: (on: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)} className="flex min-h-12 w-full items-center gap-3 py-1.5 text-left disabled:opacity-60">
       <span className="min-w-0 flex-1">
