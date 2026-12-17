@@ -1,7 +1,7 @@
 import { userIdFromRequest } from "@/lib/app/requestUser";
 import { collections } from "@/lib/cloud/mongo";
 import { pushId, sendPush, vapidKeys } from "@/lib/cloud/push";
-import { cleanPushPrefs, cleanSubscription, STUDENT_KINDS, TEACHER_KINDS } from "@/lib/push/kinds";
+import { cleanPushPrefs, cleanSubscription, cleanTz, STUDENT_KINDS, TEACHER_KINDS } from "@/lib/push/kinds";
 import { rateLimit } from "@/lib/rateLimit";
 
 // Notifications sur l'appareil. GET : clé publique, sortes proposées et choix. POST { subscription } : cet appareil les
@@ -21,10 +21,12 @@ export async function POST(request: Request) {
   const me = await userIdFromRequest(request);
   if (!me) return error(401, "Non connecté");
   if (!rateLimit(`push:${me.toHexString()}`, 20, 60 * 60_000)) return error(429, "Trop d’essais : réessaie plus tard.");
-  const sub = cleanSubscription(((await request.json().catch(() => null)) as { subscription?: unknown } | null)?.subscription);
+  const body = (await request.json().catch(() => null)) as { subscription?: unknown; tz?: unknown } | null;
+  const sub = cleanSubscription(body?.subscription);
+  const tz = cleanTz(body?.tz);
   if (!sub) return error(400, "Ce navigateur n’est pas pris en charge.");
   // Un appareil = un compte : sur un ordinateur partagé, le dernier compte connecté prend la place.
-  await collections().pushSubs.updateOne({ _id: pushId(sub.endpoint) }, { $set: { ...sub, userId: me, createdAt: new Date() } }, { upsert: true });
+  await collections().pushSubs.updateOne({ _id: pushId(sub.endpoint) }, { $set: { ...sub, userId: me, createdAt: new Date(), ...(tz ? { tz } : {}) } }, { upsert: true });
   await sendPush([me], "prive", { title: "Notifications activées", body: "Tu seras prévenu·e ici des nouveautés de ta classe.", url: "/", tag: "bienvenue" }).catch(() => {});
   return Response.json({ ok: true });
 }

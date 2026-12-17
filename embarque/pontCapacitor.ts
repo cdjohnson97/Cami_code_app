@@ -35,6 +35,12 @@ export function installerPontCapacitor(): void {
   void App.addListener("appUrlOpen", ({ url }) => recevoir(url));
   void App.getLaunchUrl().then((r) => recevoir(r?.url));
 
+  // Toucher un rappel ouvre le chapitre où l'élève s'était arrêté·e.
+  void LocalNotifications.addListener("localNotificationActionPerformed", ({ notification }) => {
+    const url = (notification.extra as { url?: string } | undefined)?.url;
+    if (url) window.history.pushState(null, "", url);
+  });
+
   // Bouton retour d'Android : page précédente du parcours, sinon on quitte.
   void App.addListener("backButton", ({ canGoBack }) => {
     if (canGoBack && window.location.pathname !== "/") window.history.back();
@@ -68,10 +74,10 @@ export function installerPontCapacitor(): void {
       try {
         let permis = (await LocalNotifications.checkPermissions()).display;
         if (permis === "prompt" || permis === "prompt-with-rationale") permis = (await LocalNotifications.requestPermissions()).display;
-        await LocalNotifications.cancel({ notifications: [{ id: 1 }, { id: 2 }] });
+        await LocalNotifications.cancel({ notifications: [1, 2, 3, 4, 5].map((id) => ({ id })) });
         if (permis !== "granted" || rappels.length === 0) return;
         await LocalNotifications.schedule({
-          notifications: rappels.slice(0, 5).map((r) => ({ id: r.id, title: r.titre, body: r.texte, schedule: { at: new Date(Date.now() + r.dans) } })),
+          notifications: rappels.slice(0, 5).map((r) => ({ id: r.id, title: r.titre, body: r.texte, extra: { url: r.url }, schedule: { at: new Date(Date.now() + r.dans) } })),
         });
       } catch {
         // Pas de notifications (refusées, appareil sans service) : le parcours continue sans rappels.

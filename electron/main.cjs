@@ -303,7 +303,7 @@ function donnerRappels() {
   ecrireReglages({ rappels: rappels.filter((r) => r.quand > maintenant) });
   // PC éteint trop longtemps : un vieux rappel n'a plus de sens. Un seul à la fois.
   const r = dus.filter((x) => maintenant - x.quand < 12 * 3_600_000).at(-1);
-  if (r) notifier(r.titre, r.texte, null);
+  if (r) notifier(r.titre, r.texte, r.url ? new URL(r.url, `${ORIGINE}/`).href : null);
 }
 
 let releve = false;
@@ -404,7 +404,7 @@ ipcMain.handle("kyacode:externe", (_e, url) => {
 ipcMain.handle("kyacode:rappels", (_e, rappels) => {
   if (!Array.isArray(rappels)) return;
   const maintenant = Date.now();
-  ecrireReglages({ rappels: rappels.slice(0, 5).filter((r) => Number(r.dans) > 0).map((r) => ({ quand: maintenant + Number(r.dans), titre: String(r.titre).slice(0, 80), texte: String(r.texte).slice(0, 200) })) });
+  ecrireReglages({ rappels: rappels.slice(0, 5).filter((r) => Number(r.dans) > 0).map((r) => ({ quand: maintenant + Number(r.dans), titre: String(r.titre).slice(0, 80), texte: String(r.texte).slice(0, 240), url: typeof r.url === "string" && r.url.startsWith("/") ? r.url.slice(0, 200) : null })) });
 });
 const COULEUR = /^#[0-9a-f]{6}$/i;
 ipcMain.on("kyacode:barre", (_e, couleurs) => {
