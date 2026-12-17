@@ -3,7 +3,7 @@
 
 import { CURRICULUM, PHASE_ORDER } from "@/lib/curriculum";
 import { findMission } from "@/lib/git/course";
-import { isChapterUnlocked, langKeyFor, MISSION_PARTS } from "@/lib/progress";
+import { isChapterUnlocked, langKeyFor, MISSION_PARTS as SITE_PARTS } from "@/lib/progress";
 import { findSqlMission, judgeSql, MARKET } from "@/lib/sql/course";
 import { runSql } from "@/lib/sql/engine";
 import type { Chapter, CheckResult, EngineResult, Exercise, Phase } from "@/lib/types";
@@ -24,6 +24,9 @@ export type LocalProgress = {
 export const emptyLocal = (): LocalProgress => ({
   completed: {}, completedAt: {}, passAttempts: {}, code: {}, pasteTimes: [], usedPaste: {}, usedSolution: {},
 });
+
+/** Git et SQL. Les sites web se font sur le site, où l'aperçu se met à jour pendant la frappe. */
+const MISSION_PARTS = SITE_PARTS.filter((p) => p.id !== "html");
 
 export type FoundExercise = { phase: Phase; chapter: Chapter; exercise: Exercise; lang: Lang };
 

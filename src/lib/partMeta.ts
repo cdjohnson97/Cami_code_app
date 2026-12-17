@@ -39,4 +39,10 @@ export const PART_META: Record<string, { icon: string; tagline: string; color: s
     color: "var(--part-sql)",
     soft: "var(--part-sql-soft)",
   },
+  html: {
+    icon: "🌐",
+    tagline: "Une intelligence artificielle écrit une page en une minute. À toi de la lire, de la vérifier, de la réparer, puis de faire la tienne.",
+    color: "var(--part-html)",
+    soft: "var(--part-html-soft)",
+  },
 };

@@ -17,6 +17,10 @@ const lineEndOf = (v: string, pos: number) => {
 /** A line that opens a block: the next line goes one level deeper. */
 export function opensBlock(line: string, lang: string): boolean {
   if (lang === "sql") return line.trimEnd().endsWith("(");
+  if (lang === "html") {
+    const open = /<([a-z][\w-]*)(\s[^<>]*)?>$/i.exec(line.trimEnd());
+    return line.trimEnd().endsWith("{") || (!!open && !/^(img|br|hr|input|meta|link)$/i.test(open[1]));
+  }
   const t = line.replace(/#.*$/, "").trim();
   if (!t) return false;
   if (lang === "pseudo") {
@@ -27,7 +31,7 @@ export function opensBlock(line: string, lang: string): boolean {
 
 /** A Python line after which the block is over (return, break…): the next line goes one level up. */
 function endsBlock(line: string, lang: string): boolean {
-  if (lang === "sql") return false;
+  if (lang === "sql" || lang === "html") return false;
   if (lang === "pseudo") return /^\s*RETOURNER\b/.test(line);
   return /^\s*(return\b|break$|continue$|pass$|raise\b)/.test(line.replace(/#.*$/, "").trimEnd());
 }
@@ -37,6 +41,11 @@ export function smartEnter(v: string, start: number, end: number, lang: string):
   const ls = lineStartOf(v, start);
   const line = v.slice(ls, start);
   let indent = line.match(/^[ \t]*/)![0];
+  // HTML : entre <ul> et </ul> (ou { et }), la fermeture passe à la ligne d'après.
+  if (lang === "html" && opensBlock(line, lang) && /^(<\/|\})/.test(v.slice(end))) {
+    const at = start + 1 + indent.length + INDENT.length;
+    return { value: `${v.slice(0, start)}\n${indent}${INDENT}\n${indent}${v.slice(end)}`, start: at, end: at };
+  }
   if (opensBlock(line, lang)) indent += INDENT;
   else if (endsBlock(line, lang) && indent.length >= INDENT.length) indent = indent.slice(INDENT.length);
   const insert = "\n" + indent;

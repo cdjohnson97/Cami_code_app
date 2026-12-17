@@ -1549,6 +1549,24 @@ détail admin). **Git compte dans la progression générale, le certificat et le
 - Seule la requête est gardée (`code["sql-…"]`) ; la base repart de zéro à chaque lancement. Collages comptés comme dans le cours (`registerPaste`).
 - `CodeEditor` accepte `lang="sql"` (couleurs, suggestions, `--`). Pas d'erreur en direct en SQL : une requête à moitié tapée est toujours fausse.
 
+## Parcours Sites web : HTML et CSS (2026-12-17, 1.25.0)
+
+`/html` et `/html/<chapitre>` (`components/html/HtmlPage.tsx`) : **Partie 7**, 6 chapitres, 27 missions autour de la boutique de Maman Albertine. Angle
+choisi avec l'utilisateur (il craignait que les intelligences artificielles rendent le web inutile à apprendre) : une page livrée par une intelligence
+artificielle, que l'élève lit, vérifie, répare, puis la sienne. Les pages fautives sont écrites d'avance : aucun appel à un modèle. Mêmes règles d'accès et
+de comptage que Git et SQL (171 exercices en tout). Pas de JavaScript : le serveur ne peut pas exécuter sans risque celui d'un élève.
+- `lib/html/page.ts` : lecteur de HTML et de CSS **pur** (même résultat dans le navigateur et sur le serveur), volontairement plus strict qu'un
+  navigateur : une balise oubliée est une erreur expliquée, avec sa ligne. `Page.css(élément, propriété, largeur)` applique cascade, héritage et `@media`
+  de largeur ; `contrast` mesure la lisibilité. `:hover`, `@keyframes`… sont ignorés, pas refusés.
+- `lib/html/course.ts` : chaque mission a un `check(page)` qui dit ce qui manque, ou null. Il regarde la page obtenue, jamais le texte tapé.
+  `tests/unit/html.test.ts` : chaque départ échoue, chaque solution passe, les raccourcis sont refusés.
+- Aperçu (`Preview.tsx`, `lib/html/preview.ts`) : `<iframe sandbox="" srcdoc>` avec une CSP sans réseau ; les images (`mangue.png`…) sont des dessins SVG
+  de `IMAGES`. `<base href="about:srcdoc">` est nécessaire, sinon un lien `#x` ouvre KyaCode dans l'aperçu.
+- Éditeur : `lang="html"` (`lib/html/tokens.ts` pour les couleurs, `lib/html/complete.ts` pour les suggestions). Pas d'erreur en direct.
+- **Pas dans l'extension VS Code** (`MISSION_PARTS` filtré dans `core.ts`) : il faudrait y refaire l'aperçu.
+- Piège de test : une capture Playwright « page entière » montre l'iframe en blanc ; capturer l'écran, ou lire le cadre.
+- Suite prévue par l'utilisateur, une partie à la fois : données et graphiques, jeux en Python, entreprises, puis protection en ligne.
+
 ## Commandes utiles
 
 ```bash

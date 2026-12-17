@@ -3,8 +3,8 @@
 // client tree — see app/(parcours)/ — the URL just says which view it shows.
 import { findChapterEntry, flatChapters, MISSION_PARTS, missionPartOf } from "./progress";
 
-export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python" | "guide" | "git" | "sql";
-/** `partChapter` : /git/<chapitre> ou /sql/<chapitre>, un chapitre précis d'une partie à missions. */
+export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python" | "guide" | "git" | "sql" | "html";
+/** `partChapter` : /git/<chapitre>, /sql/<chapitre> ou /html/<chapitre>, un chapitre précis d'une partie à missions. */
 export type Route = { view: View; partChapter?: string } | { view: "chapter"; chapterId: string };
 
 export const HOME: Route = { view: "home" };
@@ -27,6 +27,7 @@ const SLUGS: Record<Exclude<View, "home">, string> = {
   guide: "guide",
   git: "git",
   sql: "sql",
+  html: "html",
 };
 const VIEW_BY_SLUG = Object.fromEntries(Object.entries(SLUGS).map(([view, slug]) => [slug, view])) as Record<string, View>;
 
@@ -46,6 +47,7 @@ const VIEW_TITLES: Record<Exclude<View, "home">, string> = {
   guide: "Guide : l'éditeur et VS Code",
   git: "Git : garder toutes ses versions",
   sql: "SQL : interroger une base de données",
+  html: "Sites web : lire, réparer et créer une page",
 };
 
 /** Pages plein écran (une histoire avec Kya, sans menu ni barre latérale). */
@@ -59,7 +61,7 @@ export function routeForTarget(target: string): Route {
   if (target === "home") return HOME;
   if (target in SLUGS) return { view: target as View };
   const part = missionPartOf(target);
-  if (part) return { view: part.id as "git" | "sql", partChapter: target };
+  if (part) return { view: part.id as "git" | "sql" | "html", partChapter: target };
   return { view: "chapter", chapterId: target };
 }
 

@@ -10,8 +10,9 @@ describe("extension VS Code : missions Git et SQL", () => {
   it("montre Git et SQL à part du cours, fermés sans compte, puis chapitre après chapitre", () => {
     expect(treeOf(emptyLocal()).map((p) => p.id)).not.toContain("git");
     expect(missionTree(emptyLocal(), false).flatMap((p) => p.chapters).some((c) => c.unlocked)).toBe(false);
-    const [git, sql] = missionTree(emptyLocal(), true);
-    expect([git.id, sql.id]).toEqual(["git", "sql"]);
+    const tree = missionTree(emptyLocal(), true);
+    const [git] = tree;
+    expect(tree.map((p) => p.id)).toEqual(["git", "sql"]); // les sites web restent sur le site
     expect(git.chapters.map((c) => c.unlocked)).toEqual([true, false, false, false, false, false]);
     const after = missionTree(pass(GIT_CHAPTERS[0].missions.map((m) => m.id)), true)[0];
     expect(after.chapters[1].unlocked).toBe(true);

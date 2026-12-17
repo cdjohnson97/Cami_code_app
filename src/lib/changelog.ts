@@ -10,6 +10,17 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.25.0",
+    date: "2026-12-17",
+    title: "Nouveau parcours : Sites web",
+    major: true,
+    items: [
+      { emoji: "🌐", text: "Partie 7 : 27 missions pour lire, réparer et créer de vraies pages, avec un aperçu qui change pendant que tu écris." },
+      { emoji: "🔍", text: "Une intelligence artificielle a livré des pages avec des erreurs : mauvais total, liens faux, mot de passe oublié… À toi de les trouver." },
+      { emoji: "📱", text: "Regarde ta page comme sur un téléphone ou sur un ordinateur, d’un seul geste." },
+    ],
+  },
+  {
     version: "1.24.0",
     date: "2026-12-17",
     title: "Kya te rappelle de coder",

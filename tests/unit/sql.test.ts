@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { HTML_MISSIONS } from "@/lib/html/course";
 import { judgeSql, MARKET, MARKET_SQL, SQL_CHAPTERS, SQL_MISSIONS, VARIANT_SQL } from "@/lib/sql/course";
 import { runSql, type Value } from "@/lib/sql/engine";
 import { verifyNewCompletions } from "@/lib/cloud/verifyCompletions";
@@ -70,7 +71,7 @@ describe("les missions SQL", () => {
 describe("SQL dans le parcours", () => {
   const all = Object.fromEntries(SQL_MISSIONS.map((m) => [m.id, true]));
   it("compte avec le reste, demande un compte, s'ouvre chapitre par chapitre", () => {
-    expect(totalExerciseCount()).toBe(144);
+    expect(totalExerciseCount()).toBe(144 + HTML_MISSIONS.length);
     expect(chapterNeedsAccount("sql-1")).toBe(true);
     expect(isChapterUnlocked("sql-1", {})).toBe(true);
     expect(isChapterUnlocked("sql-2", {})).toBe(false);

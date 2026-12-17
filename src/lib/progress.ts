@@ -3,12 +3,13 @@
 // relevant state as an argument. Small and easy to verify by inspection.
 import { GIT_CHAPTERS } from "./git/course";
 import { SQL_CHAPTERS } from "./sql/course";
+import { HTML_CHAPTERS } from "./html/course";
 import { CURRICULUM, PHASE_ORDER } from "./curriculum";
 import type { Badge, BadgeCheckContext, Chapter, Gender, Phase } from "./types";
 
 export type FlatEntry = { phase: Phase; chapter: Chapter; indexInPhase: number };
 
-/** Les chapitres du cours (les 4 premières parties), sans Git ni SQL : voir `allChapters`. */
+/** Les chapitres du cours (les 4 premières parties), sans Git, SQL ni HTML : voir `allChapters`. */
 export function flatChapters(): FlatEntry[] {
   const list: FlatEntry[] = [];
   PHASE_ORDER.forEach((pid: string) => {
@@ -22,7 +23,7 @@ export function flatChapters(): FlatEntry[] {
 const toHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/`([^`]+)`/g, "<code>$1</code>");
 
 type MissionChapter = { id: string; title: string; intro: string[]; missions: { id: string; title: string; text: string[]; hints: string[]; solution: string | string[]; starter?: string }[] };
-/** Une partie à missions (Git, SQL), sous la même forme que les autres (menu, accueil, statistiques, suivi). Ses missions se font sur /<id>. */
+/** Une partie à missions (Git, SQL, HTML), sous la même forme que les autres (menu, accueil, statistiques, suivi). Ses missions se font sur /<id>. */
 const missionPart = (id: string, label: string, shortLabel: string, langTag: string, chapters: MissionChapter[]): Phase => ({
   id,
   label,
@@ -37,16 +38,16 @@ const missionPart = (id: string, label: string, shortLabel: string, langTag: str
     exercises: c.missions.map((m) => ({ id: m.id, title: m.title, instr: m.text.map(toHtml).join(" "), starter: m.starter ?? "", hints: m.hints, solution: [m.solution].flat().join("\n"), checker: () => ({ pass: false, message: "" }) })),
   })),
 });
-export const MISSION_PARTS: Phase[] = [missionPart("git", "Partie 5", "Git", "terminal", GIT_CHAPTERS), missionPart("sql", "Partie 6", "SQL", "sql", SQL_CHAPTERS)];
+export const MISSION_PARTS: Phase[] = [missionPart("git", "Partie 5", "Git", "terminal", GIT_CHAPTERS), missionPart("sql", "Partie 6", "SQL", "sql", SQL_CHAPTERS), missionPart("html", "Partie 7", "Sites web", "html", HTML_CHAPTERS)];
 
-/** Toutes les parties du parcours, Git et SQL compris : ce sont elles qui comptent dans la progression et le certificat. */
+/** Toutes les parties du parcours, Git, SQL et HTML compris : ce sont elles qui comptent dans la progression et le certificat. */
 export const ALL_PARTS: Phase[] = [...PHASE_ORDER.map((pid: string) => CURRICULUM[pid]), ...MISSION_PARTS];
 
 export function allChapters(): FlatEntry[] {
   return ALL_PARTS.flatMap((phase) => phase.chapters.map((chapter, indexInPhase) => ({ phase, chapter, indexInPhase })));
 }
 
-/** La partie à missions (Git, SQL) qui contient ce chapitre. */
+/** La partie à missions (Git, SQL, HTML) qui contient ce chapitre. */
 export const missionPartOf = (chapterId: string) => MISSION_PARTS.find((p) => p.chapters.some((c) => c.id === chapterId));
 
 export function findChapterEntry(id: string): FlatEntry | undefined {
@@ -94,7 +95,7 @@ export function isLastChapterOfPhase(phase: Phase, chapter: Chapter): boolean {
 }
 
 export function isChapterUnlocked(chapterId: string, completed: Record<string, boolean>): boolean {
-  // Git et SQL s'ouvrent dès qu'on a un compte, puis un chapitre après l'autre.
+  // Git, SQL et HTML s'ouvrent dès qu'on a un compte, puis un chapitre après l'autre.
   const part = missionPartOf(chapterId);
   if (part) {
     const i = part.chapters.findIndex((c) => c.id === chapterId);
@@ -165,6 +166,8 @@ export const BADGES: Badge[] = [
     check: (ctx) => partDone("git", ctx.completed) },
   { id: "sql-maitrise", icon: "🗄️", title: "SQL maîtrisé", desc: "Réussir toutes les missions du parcours SQL.",
     check: (ctx) => partDone("sql", ctx.completed) },
+  { id: "html-maitrise", icon: "🌐", title: "Bâtisseur de sites", titles: { f: "Bâtisseuse de sites", m: "Bâtisseur de sites" }, desc: "Réussir toutes les missions du parcours Sites web.",
+    check: (ctx) => partDone("html", ctx.completed) },
   { id: "streak-3", icon: "🔥", title: "3 jours de suite", desc: "Revenir 3 jours d'affilée.",
     check: (ctx) => ctx.streak >= 3 },
   { id: "streak-7", icon: "⚡", title: "Une semaine de suite", desc: "Revenir 7 jours d'affilée.",

@@ -24,6 +24,8 @@ export function PartIllustration({
       return <GitIllustration size={size} />;
     case "sql":
       return <SqlIllustration size={size} />;
+    case "html":
+      return <HtmlIllustration size={size} />;
     default:
       return null;
   }
@@ -54,6 +56,21 @@ function SqlIllustration({ size }: { size: number }) {
       {[58, 76, 98].map((y) => (
         <path key={y} d={`M 43 ${y} H 64 M 76 ${y} H 90 M 102 ${y} H 117`} stroke={y === 76 ? "var(--paper)" : "var(--line-strong)"} strokeWidth="5" strokeLinecap="round" />
       ))}
+    </svg>
+  );
+}
+
+/** 7. Sites web : une page, et la loupe qui la vérifie */
+function HtmlIllustration({ size }: { size: number }) {
+  return (
+    <svg viewBox="0 0 160 140" width={size} height={(size * 140) / 160} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <ellipse cx="80" cy="70" rx="68" ry="56" fill="var(--part-html-soft)" opacity="0.7" />
+      <rect x="28" y="28" width="92" height="80" rx="9" fill="var(--paper)" stroke="var(--part-html)" strokeWidth="5" />
+      <path d="M 28 46 H 120 V 37 Q 120 28 111 28 H 37 Q 28 28 28 37 Z" fill="var(--part-html)" />
+      <path d="M 42 60 H 78 M 42 74 H 92 M 42 88 H 70" stroke="var(--line-strong)" strokeWidth="5" strokeLinecap="round" />
+      <path d="M 121 101 L 134 115" stroke="var(--part-html)" strokeWidth="9" strokeLinecap="round" />
+      <circle cx="107" cy="86" r="20" fill="var(--paper)" stroke="var(--part-html)" strokeWidth="6" />
+      <path d="M 98 86 L 105 93 L 117 79" fill="none" stroke="var(--part-html)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
