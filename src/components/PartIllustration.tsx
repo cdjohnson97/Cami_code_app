@@ -28,6 +28,8 @@ export function PartIllustration({
       return <HtmlIllustration size={size} />;
     case "data":
       return <DataIllustration size={size} />;
+    case "jeux":
+      return <GameIllustration size={size} />;
     default:
       return null;
   }
@@ -73,6 +75,19 @@ function HtmlIllustration({ size }: { size: number }) {
       <path d="M 121 101 L 134 115" stroke="var(--part-html)" strokeWidth="9" strokeLinecap="round" />
       <circle cx="107" cy="86" r="20" fill="var(--paper)" stroke="var(--part-html)" strokeWidth="6" />
       <path d="M 98 86 L 105 93 L 117 79" fill="none" stroke="var(--part-html)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** 9. Jeux : une manette */
+function GameIllustration({ size }: { size: number }) {
+  return (
+    <svg viewBox="0 0 160 140" width={size} height={(size * 140) / 160} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <ellipse cx="80" cy="70" rx="68" ry="56" fill="var(--part-jeux-soft)" opacity="0.7" />
+      <path d="M 52 44 H 108 Q 130 44 135 72 Q 140 103 124 103 Q 114 103 104 88 H 56 Q 46 103 36 103 Q 20 103 25 72 Q 30 44 52 44 Z" fill="var(--part-jeux)" />
+      <path d="M 54 57 V 77 M 44 67 H 64" stroke="var(--paper)" strokeWidth="7" strokeLinecap="round" />
+      <circle cx="100" cy="72" r="5.5" fill="var(--paper)" />
+      <circle cx="113" cy="60" r="5.5" fill="var(--paper)" />
     </svg>
   );
 }
