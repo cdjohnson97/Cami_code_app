@@ -1,8 +1,8 @@
 {
   "name": "kyacode",
   "displayName": "KyaCode",
-  "description": "Le parcours KyaCode dans VS Code : exercices de pseudocode et de Python, corrigés automatiquement, avec Kya. Pour les profs : les élèves en direct, les exercices à donner et les devoirs.",
-  "version": "0.8.0",
+  "description": "Le parcours KyaCode dans VS Code : exercices de pseudocode et de Python, requêtes SQL et missions Git dans un terminal, corrigés automatiquement, avec Kya. Pour les profs : les élèves en direct, les exercices à donner et les devoirs.",
+  "version": "0.9.0",
   "publisher": "kyacode",
   "license": "UNLICENSED",
   "private": true,

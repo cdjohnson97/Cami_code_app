@@ -64,3 +64,22 @@ ul { padding-left: 18px; }
 /* Photo de profil (ou initiale) : l'élève en haut du panneau, le ou la prof sur un commentaire. */
 .me { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .face { width: 28px; height: 28px; flex: none; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); font-size: 13px; }
+
+/* Missions Git et SQL : les vues du site (classes Tailwind assemblées dans dist/site.css), aux couleurs de VS Code. */
+body { --ink: var(--vscode-foreground); --ink-soft: var(--vscode-descriptionForeground); --paper: var(--vscode-editorWidget-background); --radius: 10px; }
+.site { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 12px; }
+:where(.site) button { background: transparent; color: inherit; padding: 0; }
+.site button:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 2px; }
+.site .btn-primary, .site .btn-ghost { padding: 5px 12px; border-radius: 6px; color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+.site .btn-ghost { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
+.site .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.site .chips button { padding: 4px 9px; border: 1px solid var(--line-strong); border-radius: 6px; font-family: var(--vscode-editor-font-family); font-size: 12.5px; }
+.site .chips button:hover { background: var(--accent-soft); }
+.site .box { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.site .box h3 { margin: 0 0 4px; font-size: 15px; }
+.lesson { border-top: 1px solid var(--line); padding-top: 10px; }
+.lesson summary { cursor: pointer; font-weight: 600; }
+.lesson .real { padding: 10px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--warn-ink); }
+.lesson dl { margin: 12px 0 0; }
+.lesson dl > div { margin-bottom: 8px; }
+.lesson dd { margin: 2px 0 0; color: var(--ink-soft); }

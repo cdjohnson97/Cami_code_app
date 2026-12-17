@@ -750,6 +750,12 @@ reprend **le cours, le moteur et les correcteurs du site** sans les recopier : e
   `exercices/` : ni progression, ni limite de collages, rien d'envoyé) ; Exécuter marche aussi sur le code d'un élève et sur un brouillon
   (`codeOf`, contextes `kyacode.canRun` / `canCheck`). `src/welcome.ts` : page sans script, une version prof et une élève, ouverte à chaque
   connexion et une fois pour un compte déjà connecté ; bouton « ? » pour la revoir. Change-la si un raccourci ou une vue change.
+- **Git et SQL (0.9.0, 2026-12-17)** : `missionTree` (`core.ts`) les ajoute en bas du parcours (compte obligatoire, chapitres l'un après l'autre).
+  SQL : `findExercise` donne une mission sous la forme d'un exercice (fichier `.sql`, collages comptés) ; Exécuter = Vérifier, comme sur le site.
+  Git : `src/git.ts` = un terminal (`Pseudoterminal`, ligne de commande dans `lineEditor.ts`, pur) et un `FileSystemProvider` `kyacode-git:` pour les
+  fichiers ; enregistrer un fichier est une ligne `:ecrire`. Le panneau (`webview/Missions.tsx`) reprend les vues du site (`GitViews`, `SqlViews`,
+  `GitGraph`, `parts/ui`) : n'y importe rien qui dépende de Next. Leurs classes Tailwind sont assemblées par `build.mjs` dans `dist/site.css` : un
+  nouveau fichier de vue s'ajoute aux `@source` de `webview/site.css`. Tests : `vscodeMissions.test.ts` et `test/suite.ts` (toutes les missions Git).
 - **Présence** (`lib/app/presence.ts`, testé ; `POST/GET /api/app/presence`) : l'extension envoie un signe de vie (jeton
   d'appareil) à l'ouverture d'un exercice puis au plus toutes les 2 min tant que VS Code a le focus et qu'on y travaille
   (`users.vscode = { seenAt, exerciseId }`). Le site (`VscodePresence`, accueil, Réglages, guide) relit toutes les
@@ -1487,7 +1493,7 @@ Quatre causes empêchaient la connexion d'aboutir dans le logiciel PC ; à ne pa
 (demandé par l'utilisateur ; même mur que les chapitres après le premier, levé hors connexion), premier chapitre ouvert dès qu'on a un compte, les
 suivants l'un après l'autre. `MISSION_PARTS` / `ALL_PARTS` (`lib/progress.ts`) : utilise `ALL_PARTS` pour montrer les parties (menu, accueil, statistiques,
 détail admin). **Git compte dans la progression générale, le certificat et les tenues** (choix de l'utilisateur ; SQL aussi, 144 en tout) : `allChapters()`.
-`flatChapters()` = le cours sans Git ni SQL (carte, devoirs, correcteurs, blocages). L'extension VS Code garde son propre compte, sans Git.
+`flatChapters()` = le cours sans Git ni SQL (carte, devoirs, correcteurs, blocages). Dans l'extension VS Code, `treeOf` = le cours, `missionTree` = Git et SQL.
 - `lib/git/sim.ts` : faux Git **pur et déterministe** (identifiants compris) : fichiers, préparation, commits, branches, fusion à trois
   avec conflits, reset/revert, et un faux GitHub (`remote`, pull request). `run(état, ligne)` → nouvel état + texte. Git réel simplifié :
   pas de sous-dossiers, `push --force` interdit, messages en français. `lib/git/graph.ts` place les commits dans le dessin (`GitGraph`).
