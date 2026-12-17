@@ -1,7 +1,7 @@
 import { findMission } from "@/lib/git/course";
 import { findSqlMission } from "@/lib/sql/course";
 import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
+import { currentUserId } from "@/lib/app/requestUser";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { liveCard, type Live } from "@/lib/classLive";
@@ -23,7 +23,7 @@ const error = (status: number, message: string) => Response.json({ error: messag
 
 export async function GET() {
   if (!cloudEnabled) return error(404, "Comptes désactivés");
-  const me = (await auth())?.user?.id;
+  const me = await currentUserId();
   if (!me || !ObjectId.isValid(me)) return error(401, "Non connecté");
   const meId = new ObjectId(me);
   const { users, classes, progress, preferences, devoirs, liveNotes, classMessages } = collections();

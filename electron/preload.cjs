@@ -17,6 +17,11 @@ contextBridge.exposeInMainWorld("kyacodeNatif", {
     return () => ipcRenderer.removeListener("kyacode:connexion", f);
   },
   programmerRappels: (rappels) => ipcRenderer.invoke("kyacode:rappels", rappels),
+  surEspace: (rappel) => {
+    const f = (_e, m) => rappel(m);
+    ipcRenderer.on("kyacode:espace", f);
+    return () => ipcRenderer.removeListener("kyacode:espace", f);
+  },
   version: () => arg("kyacode-version"),
   couleursBarre: (fond, texte) => ipcRenderer.send("kyacode:barre", { fond: String(fond), texte: String(texte) }),
 });

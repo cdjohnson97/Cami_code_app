@@ -1,7 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/api";
-import { estAppli } from "@/lib/plateforme";
+import { dansLogiciel, estAppli } from "@/lib/plateforme";
 import { updatesSupported } from "@/lib/pwa";
 import type { PushKind } from "./kinds";
 
@@ -9,10 +9,11 @@ import type { PushKind } from "./kinds";
 // seulement en production. Sur iPhone, Safari ne les permet que depuis l'appli ajoutée à l'écran d'accueil.
 
 export type PushSettings = { publicKey: string; kinds: PushKind[]; prefs: Partial<Record<PushKind, boolean>> };
-export type PushSupport = "ok" | "appli" | "iphone" | "dev" | "non";
+export type PushSupport = "ok" | "logiciel" | "appli" | "iphone" | "dev" | "non";
 
 export function pushSupport(): PushSupport {
-  if (estAppli()) return "appli"; // logiciel PC et appli Android : pas encore branchés
+  if (dansLogiciel()) return "logiciel"; // le logiciel demande lui-même ses notifications au serveur (electron/main.cjs)
+  if (estAppli()) return "appli"; // appli Android : pas encore branchée
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return /iPhone|iPad/.test(navigator.userAgent) ? "iphone" : "non";
   return updatesSupported() ? "ok" : "dev";
 }

@@ -1,5 +1,5 @@
 import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
+import { currentUserId } from "@/lib/app/requestUser";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 
@@ -14,7 +14,7 @@ export async function checkAdminAccess(): Promise<AdminAccess> {
     return { ok: false, message: "Le backend (MongoDB + connexion Google) n'est pas configuré pour ce projet — voir la section « Backend (optionnel) » du README pour l'activer." };
   }
 
-  const userId = (await auth())?.user?.id;
+  const userId = await currentUserId();
   if (!userId || !ObjectId.isValid(userId)) {
     return { ok: false, message: "Connecte-toi d'abord depuis l'application (Réglages → Compte), puis reviens sur cette page." };
   }

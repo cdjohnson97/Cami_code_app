@@ -1,5 +1,6 @@
-import { auth } from "@/auth";
+import { ObjectId } from "mongodb";
 import Link from "next/link";
+import { currentUserId } from "@/lib/app/requestUser";
 import { collections } from "@/lib/cloud/mongo";
 import { totalExerciseCount, completedCount } from "@/lib/progress";
 import { exerciseStats, hardestExercises } from "@/lib/adminStats";
@@ -74,7 +75,9 @@ export default async function AdminPage() {
   const avgPct = learners.length ? Math.round(learners.reduce((n, r) => n + r.pct, 0) / learners.length) : 0;
   const completedCourse = learners.filter((r) => r.pct === 100).length;
   const stuckTotal = hardest.reduce((n, s) => n + s.stuck, 0);
-  const firstName = ((await auth())?.user?.name ?? "").split(" ")[0];
+  const myId = await currentUserId();
+  const me = myId ? await collections().users.findOne({ _id: new ObjectId(myId) }, { projection: { name: 1 } }).catch(() => null) : null;
+  const firstName = (me?.name ?? "").split(" ")[0];
   const hour = Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hourCycle: "h23", timeZone: "Africa/Brazzaville" }).format(new Date()));
   const hello = hour >= 5 && hour < 18 ? "Bonjour" : "Bonsoir";
 
