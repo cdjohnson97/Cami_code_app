@@ -11,8 +11,8 @@ const LIVE_MAX_STEPS = 20_000;
 
 /** `prelude`: hidden code run first (the workshop's class Kya); lines are given in `code`. */
 export function diagnose(code: string, lang: string, prelude = ""): Diagnostic | null {
-  // En SQL, une requête à moitié tapée est toujours fausse : l'erreur s'affiche au lancement.
-  if (!code.trim() || lang === "sql") return null;
+  // En SQL et en HTML, un texte à moitié tapé est toujours faux : l'erreur s'affiche au lancement.
+  if (!code.trim() || lang === "sql" || lang === "html") return null;
   const run = lang === "python" ? runPython : runPseudo;
   const offset = prelude ? prelude.split("\n").length : 0;
   const res = run(prelude ? prelude + "\n" + code : code, { maxSteps: LIVE_MAX_STEPS });

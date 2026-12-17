@@ -56,6 +56,11 @@ const SYMBOLS: Record<string, SymbolKey[]> = {
     { insert: "%", name: "pour cent" }, { insert: ".", name: "point" }, { insert: ";", name: "point-virgule" }, { insert: "_", name: "tiret bas" },
     { insert: "+", name: "plus" }, { insert: "-", name: "moins" },
   ],
+  html: [
+    INDENT_KEY,
+    { insert: "<", name: "inférieur" }, { insert: ">", name: "supérieur" }, { insert: "/", name: "barre" }, { insert: "=", name: "égal" }, { insert: '"', name: "guillemets" },
+    { insert: "#", name: "dièse" }, { insert: ".", name: "point" }, { insert: "-", name: "tiret" }, { insert: "{", name: "accolades" }, { insert: ":", name: "deux-points" }, { insert: ";", name: "point-virgule" },
+  ],
   pseudo: [
     INDENT_KEY,
     { insert: "(", name: "parenthèses" }, { insert: '"', name: "guillemets" },
@@ -306,7 +311,7 @@ export function CodeEditor({
                 return edit ? applyEdit(v, edit, "delete") : false;
               }),
             },
-            { key: "Mod-/", run: withMainSelection((v, doc, from, to) => applyEdit(v, toggleComment(doc, from, to, lang === "sql" ? "--" : "#"))) },
+            { key: "Mod-/", run: withMainSelection((v, doc, from, to) => lang !== "html" && applyEdit(v, toggleComment(doc, from, to, lang === "sql" ? "--" : "#"))) },
             ...foldKeymap,
             ...searchKeymap,
             ...historyKeymap,
@@ -329,7 +334,7 @@ export function CodeEditor({
             },
           }),
           EditorView.contentAttributes.of({
-            "aria-label": lang === "pseudo" ? "Éditeur de pseudocode" : lang === "sql" ? "Éditeur SQL" : "Éditeur Python",
+            "aria-label": lang === "pseudo" ? "Éditeur de pseudocode" : lang === "sql" ? "Éditeur SQL" : lang === "html" ? "Éditeur HTML" : "Éditeur Python",
             autocapitalize: "off",
             autocorrect: "off",
             spellcheck: "false",
