@@ -1,18 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { GIT_CHAPTERS } from "@/lib/git/course";
 import { SQL_MISSIONS } from "@/lib/sql/course";
-import { emptyLocal, exerciseFileName, findExercise, finishedChapter, isGitMission, mergeWithAccount, missionTree, nextExercise, recordPass, treeOf, verdictFor, type LocalProgress } from "../../vscode-extension/src/core";
+import { HTML_CHAPTERS } from "@/lib/html/course";
+import { DATA_MISSIONS } from "@/lib/data/course";
+import { GAME_CHAPTERS } from "@/lib/jeux/course";
+import { diagnose } from "@/lib/diagnostics";
+import { emptyLocal, exerciseFileName, findExercise, idOfFile, finishedChapter, isGitMission, mergeWithAccount, missionTree, nextExercise, recordPass, treeOf, verdictFor, type LocalProgress } from "../../vscode-extension/src/core";
 import { LineEditor, type Typed } from "../../vscode-extension/src/lineEditor";
 
 const pass = (ids: string[]): LocalProgress => ids.reduce((l, id) => recordPass(l, id, null, 1), emptyLocal());
 
-describe("extension VS Code : missions Git et SQL", () => {
+describe("extension VS Code : missions", () => {
   it("montre Git et SQL à part du cours, fermés sans compte, puis chapitre après chapitre", () => {
     expect(treeOf(emptyLocal()).map((p) => p.id)).not.toContain("git");
     expect(missionTree(emptyLocal(), false).flatMap((p) => p.chapters).some((c) => c.unlocked)).toBe(false);
     const tree = missionTree(emptyLocal(), true);
     const [git] = tree;
-    expect(tree.map((p) => p.id)).toEqual(["git", "sql"]); // les sites web restent sur le site
+    expect(tree.map((p) => p.id)).toEqual(["git", "sql", "html", "data", "jeux"]);
     expect(git.chapters.map((c) => c.unlocked)).toEqual([true, false, false, false, false, false]);
     const after = missionTree(pass(GIT_CHAPTERS[0].missions.map((m) => m.id)), true)[0];
     expect(after.chapters[1].unlocked).toBe(true);
@@ -28,6 +32,21 @@ describe("extension VS Code : missions Git et SQL", () => {
     }
     const bad = verdictFor(findExercise(SQL_MISSIONS[0].id)!, "SELECT nom\nFROM produit;");
     expect(bad.result.error).toMatchObject({ line: 2 });
+  });
+
+  it("une page web, un graphique et un jeu sont corrigés depuis leur fichier", () => {
+    const all = [...HTML_CHAPTERS.flatMap((c) => c.missions.map((m) => ({ m, ext: "html" }))), ...DATA_MISSIONS.map((m) => ({ m, ext: "py" })), ...GAME_CHAPTERS.flatMap((c) => c.missions).map((m) => ({ m, ext: "py" }))];
+    for (const { m, ext } of all) {
+      const f = findExercise(m.id)!;
+      const file = exerciseFileName(f);
+      expect(file).toBe(`${f.chapter.id}/${m.id}.${ext}`);
+      expect(idOfFile(file.split("/")[1])).toBe(m.id);
+      expect(verdictFor(f, m.solution.replace(/\n/g, "\r\n")).pass, m.id).toBe(true);
+      expect(verdictFor(f, m.starter ?? "").pass, m.id).toBe(false);
+      // Pas de fausse erreur soulignée dans une bonne réponse : les données et `jeu` sont connus.
+      expect(diagnose(m.solution, f.lang, f.prelude), m.id).toBe(null);
+    }
+    expect(idOfFile("custom-65a1b2.py")).toBe("custom:65a1b2");
   });
 
   it("enchaîne les missions, les chapitres, puis Git vers SQL", () => {

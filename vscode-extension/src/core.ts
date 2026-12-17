@@ -2,13 +2,18 @@
 // compte. Le cours, le moteur et les correcteurs sont ceux du site, importés tels quels (`@/lib/…`).
 
 import { CURRICULUM, PHASE_ORDER } from "@/lib/curriculum";
+import { findDataMission, judgeData } from "@/lib/data/course";
+import { dataPrelude } from "@/lib/data/run";
 import { findMission } from "@/lib/git/course";
-import { isChapterUnlocked, langKeyFor, MISSION_PARTS as SITE_PARTS } from "@/lib/progress";
+import { findHtmlMission, judgeHtml } from "@/lib/html/course";
+import { findGameMission, judgeGame } from "@/lib/jeux/course";
+import { GAME_PRELUDE } from "@/lib/jeux/engine";
+import { isChapterUnlocked, langKeyFor, MISSION_PARTS } from "@/lib/progress";
 import { findSqlMission, judgeSql, MARKET } from "@/lib/sql/course";
 import { runSql } from "@/lib/sql/engine";
 import type { Chapter, CheckResult, EngineResult, Exercise, Phase } from "@/lib/types";
 
-export type Lang = "pseudo" | "python" | "sql";
+export type Lang = "pseudo" | "python" | "sql" | "html";
 
 /** Ce que l'extension garde sur l'ordinateur (et envoie au compte quand on est connecté·e). */
 export type LocalProgress = {
@@ -25,30 +30,48 @@ export const emptyLocal = (): LocalProgress => ({
   completed: {}, completedAt: {}, passAttempts: {}, code: {}, pasteTimes: [], usedPaste: {}, usedSolution: {},
 });
 
-/** Git et SQL. Les autres parties à missions (aperçu de page, graphiques, jeux) se font sur le site. */
-const MISSION_PARTS = SITE_PARTS.filter((p) => p.id === "git" || p.id === "sql");
-
-export type FoundExercise = { phase: Phase; chapter: Chapter; exercise: Exercise; lang: Lang };
+export type FoundExercise = { phase: Phase; chapter: Chapter; exercise: Exercise; lang: Lang; /** code caché avant celui de l'élève (données, jeu) : pour les erreurs en direct */ prelude?: string; /** Git, SQL, Sites web, Données, Jeux : « lancer » et « vérifier » ne font qu'un */ mission?: boolean; /** écrit par un·e prof : corrigé par le serveur (homework.ts) */ custom?: boolean };
 
 const phases = (): Phase[] => (PHASE_ORDER as string[]).map((id) => CURRICULUM[id]).filter(Boolean);
 
-/** Une mission SQL, sous la même forme qu'un exercice du cours : même fichier, mêmes boutons, mêmes collages comptés. */
-function sqlExercise(id: string): FoundExercise | null {
-  const m = findSqlMission(id);
-  const e = m && missionEntry(id);
-  if (!e) return null;
-  const run = (code: string): EngineResult => {
-    const { notes, error } = runSql(MARKET, code);
-    return { success: !error, output: notes, globals: {}, error: error ? { message: [error.message, error.hint].filter(Boolean).join(" "), line: error.line || null } : null };
-  };
-  const checker = (_: EngineResult, code: string): CheckResult => {
-    const v = judgeSql(m, code);
-    return { pass: v.ok, message: v.message };
-  };
-  return { phase: { ...e.phase, run }, chapter: e.chapter, exercise: { ...e.exercise, checker }, lang: "sql" };
+type Found = { message: string; line: number | null };
+/** Comment lancer et corriger une mission qui s'écrit dans un fichier ; null pour Git. */
+function missionKind(id: string): { lang: Lang; prelude?: string; judge: (code: string) => { ok: boolean; message: string; output?: string[]; error: Found | null } } | null {
+  const sql = findSqlMission(id);
+  if (sql)
+    return { lang: "sql", judge: (code) => {
+      const { notes, error } = runSql(MARKET, code);
+      const v = judgeSql(sql, code);
+      return { ok: v.ok, message: v.message, output: notes, error: error ? { message: [error.message, error.hint].filter(Boolean).join(" "), line: error.line || null } : null };
+    } };
+  const html = findHtmlMission(id);
+  if (html) return { lang: "html", judge: (code) => { const v = judgeHtml(html, code); return { ...v, error: v.problem ? { message: v.problem.message, line: v.problem.line || null } : null }; } };
+  const data = findDataMission(id);
+  if (data) return { lang: "python", prelude: dataPrelude(data.data), judge: (code) => { const v = judgeData(data, code); return { ...v, output: v.run.output, error: v.run.error }; } };
+  const game = findGameMission(id);
+  if (game) return { lang: "python", prelude: GAME_PRELUDE, judge: (code) => { const v = judgeGame(game, code); return { ...v, error: v.error && { message: v.error.message, line: v.error.line } }; } };
+  return null;
 }
 
-/** La partie, le chapitre et l'énoncé d'une mission Git ou SQL. */
+/** Une mission, sous la même forme qu'un exercice du cours : même fichier, mêmes boutons, mêmes collages comptés. */
+function missionExercise(id: string): FoundExercise | null {
+  const kind = missionKind(id);
+  const e = kind && missionEntry(id);
+  if (!e) return null;
+  // Les fins de ligne Windows sont retirées : les correcteurs sont ceux du site.
+  const judge = (code: string) => kind.judge(code.replace(/\r\n/g, "\n"));
+  const run = (code: string): EngineResult => {
+    const v = judge(code);
+    return { success: !v.error, output: v.output ?? [], globals: {}, error: v.error };
+  };
+  const checker = (_: EngineResult, code: string): CheckResult => {
+    const v = judge(code);
+    return { pass: v.ok, message: v.message };
+  };
+  return { phase: { ...e.phase, run }, chapter: e.chapter, exercise: { ...e.exercise, checker }, lang: kind.lang, prelude: kind.prelude, mission: true };
+}
+
+/** La partie, le chapitre et l'énoncé d'une mission. */
 export function missionEntry(id: string): { phase: Phase; chapter: Chapter; exercise: Exercise } | null {
   for (const phase of MISSION_PARTS)
     for (const chapter of phase.chapters) {
@@ -59,7 +82,7 @@ export function missionEntry(id: string): { phase: Phase; chapter: Chapter; exer
 }
 export const isGitMission = (id: string) => !!findMission(id);
 
-/** Un exercice qui s'écrit dans un fichier : ceux du cours et les missions SQL (Git se fait dans un terminal, voir git.ts). */
+/** Un exercice qui s'écrit dans un fichier : ceux du cours et les missions (Git se fait dans un terminal, voir git.ts). */
 export function findExercise(id: string): FoundExercise | null {
   for (const phase of phases()) {
     for (const chapter of phase.chapters) {
@@ -67,13 +90,16 @@ export function findExercise(id: string): FoundExercise | null {
       if (exercise) return { phase, chapter, exercise, lang: langKeyFor(phase.id) };
     }
   }
-  return sqlExercise(id);
+  return missionExercise(id);
 }
 
-const EXT: Record<Lang, string> = { pseudo: "algo", python: "py", sql: "sql" };
-/** Chemin du fichier de l'exercice, relatif au dossier KyaCode : `<chapitre>/<exercice>.algo|.py|.sql`. */
+const EXT: Record<Lang, string> = { pseudo: "algo", python: "py", sql: "sql", html: "html" };
+/** Les fichiers d'exercice : « <id>.<extension> ». Un exercice de prof, `custom:<id>`, s'écrit `custom-<id>`. */
+export const FILE_GLOB = "**/*.{algo,py,sql,html}";
+export const idOfFile = (name: string) => name.replace(/\.(algo|py|sql|html)$/, "").replace(/^custom-/, "custom:");
+/** Chemin du fichier de l'exercice, relatif au dossier KyaCode : `<chapitre>/<exercice>.algo|.py|.sql|.html`. */
 export const exerciseFileName = (f: FoundExercise) =>
-  `${f.chapter.id}/${f.exercise.id}.${EXT[f.lang]}`;
+  `${f.chapter.id}/${f.exercise.id.replace(":", "-")}.${EXT[f.lang]}`;
 
 export type TreePhase = {
   id: string;
@@ -82,10 +108,10 @@ export type TreePhase = {
   chapters: { id: string; title: string; unlocked: boolean; done: number; exercises: { id: string; title: string; done: boolean; started: boolean }[] }[];
 };
 
-/** Le cours (les 4 premières parties). Git et SQL sont à part : voir `missionTree`. */
+/** Le cours (les 4 premières parties). Les parties à missions sont à part : voir `missionTree`. */
 export const treeOf = (local: LocalProgress): TreePhase[] => phases().map((p) => treePhase(p, local));
 
-/** Git et SQL. Comme sur le site, il faut un compte, et les chapitres s'ouvrent l'un après l'autre. */
+/** Git, SQL, Sites web, Données, Jeux. Comme sur le site, il faut un compte, et les chapitres s'ouvrent l'un après l'autre. */
 export const missionTree = (local: LocalProgress, signedIn: boolean): TreePhase[] =>
   MISSION_PARTS.map((p) => treePhase(p, local)).map((p) => (signedIn ? p : { ...p, chapters: p.chapters.map((c) => ({ ...c, unlocked: false })) }));
 
@@ -116,7 +142,7 @@ export function verdictFor(f: FoundExercise, code: string): CheckResult & { resu
   return { ...f.exercise.checker(result, code), result };
 }
 
-/** `failedBefore` : null pour une mission Git ou SQL, dont les essais ne sont pas comptés. */
+/** `failedBefore` : null pour une mission, dont les essais ne sont pas comptés. */
 export function recordPass(local: LocalProgress, id: string, failedBefore: number | null, now: number): LocalProgress {
   if (local.completed[id]) return local;
   return {

@@ -15,7 +15,7 @@ import type { MascotMood } from "@/lib/types";
 import { setSoundEnabled, sfx } from "@/lib/sfx";
 import { Text } from "@/components/parts/ui";
 import { useAppStore } from "@/store/useAppStore";
-import { GitMission, missionOf, SolutionOf, SqlMission } from "./Missions";
+import { DataMission, GitMission, HtmlMission, JeuMission, missionOf, SolutionOf, SqlMission } from "./Missions";
 import type { FromPanel, PanelExercise, Person, ToPanel } from "../src/protocol";
 
 declare function acquireVsCodeApi(): { postMessage(m: FromPanel): void };
@@ -47,10 +47,17 @@ const KYA_SAYS: Record<string, string> = {
   fail: "Pas encore ! Lis le message, corrige, et réessaie : c’est comme ça qu’on apprend.",
   git: "Tape tes commandes dans le terminal « KyaCode Git », en bas. Ici, tu vois tes versions bouger.",
   sql: "Écris ta requête à gauche, puis lance-la avec Ctrl+Entrée. Le tableau arrive ici.",
+  html: "Écris ta page à gauche : elle se dessine ici pendant que tu tapes. Ctrl+Entrée pour la vérifier.",
+  data: "Écris ton code à gauche, puis lance-le avec Ctrl+Entrée. Les graphiques arrivent ici.",
+  jeux: "Écris ton jeu à gauche, puis lance-le avec Ctrl+Entrée. On y joue ici !",
   gitTyping: "J’ai vu ta commande. Regarde l’historique !",
   gitError: "Git n’a pas compris. Lis le message en rouge dans le terminal.",
   sqlFail: "Ta requête marche. Compare le tableau avec ce que demande la mission.",
   sqlError: "Ta requête ne peut pas être lue. Le message te dit où regarder.",
+  htmlFail: "Ta page s’affiche, mais il manque quelque chose. Lis le message.",
+  htmlError: "Il y a une erreur dans ta page. Regarde la ligne indiquée.",
+  dataFail: "Ton code marche. Compare ce qu’il donne avec la mission.",
+  jeuxFail: "Ton jeu tourne ! Joue, puis regarde ce qui manque.",
   hint: "Voici un indice. Essaie d’abord avec ça !",
   sleep: "Zzz… Touche une ligne de code pour me réveiller.",
   pass: "Bravo, c’est validé ! 🌟",
@@ -73,7 +80,10 @@ function App() {
   const [hints, setHints] = useState(0);
   const [notes, setNotes] = useState<TeacherNote[]>([]);
   const [lines, setLines] = useState<string[]>([]);
-  const [sql, setSql] = useState<string | null>(null);
+  const [code, setCode] = useState<string | null>(null);
+  const [live, setLive] = useState("");
+  const [launch, setLaunch] = useState(0);
+  const part = useRef<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [pass, setPass] = useState<Pass | null>(null);
   const [confetti, setConfetti] = useState(0);
@@ -107,30 +117,36 @@ function App() {
         setResult(null);
         setPass(null);
         setLines(m.lines ?? []);
-        setSql(null);
+        setCode(null);
+        setLive(m.code ?? "");
+        part.current = m.exercise.part;
         setSoundEnabled(m.sound);
         if (m.kyaLook) useAppStore.setState({ kyaLook: m.kyaLook as KyaLook });
         if (m.mishkaLook) setMishkaLook(m.mishkaLook as MishkaLook);
-        wake("wave", m.exercise.done ? KYA_SAYS.done : (KYA_SAYS[m.exercise.lang] ?? KYA_SAYS.start));
+        wake("wave", m.exercise.done ? KYA_SAYS.done : (KYA_SAYS[m.exercise.part ?? ""] ?? KYA_SAYS.start));
       } else if (m.type === "git") {
         setLines(m.lines);
         wake(m.error ? "curious" : "coding", m.error ? KYA_SAYS.gitError : KYA_SAYS.gitTyping);
         if (m.error) sfx.oops();
         else sfx.pop();
+      } else if (m.type === "live") {
+        setLive(m.code);
       } else if (m.type === "typing") {
         wake("coding", KYA_SAYS.typing);
       } else if (m.type === "result") {
         setResult(m);
-        setSql(m.sql ?? null);
+        setCode(m.code ?? null);
+        setLaunch((n) => n + 1);
         if (m.kind === "run") wake("happy", KYA_SAYS.run);
         else {
-          wake("curious", m.kind === "error" ? (m.sql === undefined ? KYA_SAYS.error : KYA_SAYS.sqlError) : m.sql === undefined ? KYA_SAYS.fail : KYA_SAYS.sqlFail);
+          wake("curious", KYA_SAYS[`${part.current}${m.kind === "error" ? "Error" : "Fail"}`] ?? KYA_SAYS[m.kind]);
           sfx.oops();
         }
       } else if (m.type === "pass") {
         setResult(null);
         setPass(m);
-        if (m.sql !== undefined) setSql(m.sql);
+        if (m.code !== undefined) setCode(m.code);
+        setLaunch((n) => n + 1);
         setConfetti((n) => n + 1);
         sfx.success();
         wake(m.chapterDone ? "clap" : "victory", KYA_SAYS.pass);
@@ -198,13 +214,13 @@ function App() {
         ))}
       </AnimatePresence>
 
-      <p className="chap">{ex.chapter} · {{ pseudo: "pseudocode", python: "Python", sql: "SQL", git: "Git" }[ex.lang]}{ex.done ? " · ✓ réussi" : ""}</p>
+      <p className="chap">{ex.chapter} · {{ pseudo: "pseudocode", python: "Python", sql: "SQL", html: "HTML et CSS", git: "Git" }[ex.lang]}{ex.done ? " · ✓ réussi" : ""}</p>
       <h1>{ex.title}</h1>
       {mission ? mission.text.map((t) => <p key={t}><Text>{t}</Text></p>) : <div dangerouslySetInnerHTML={{ __html: ex.instr }} />}
 
       <div className="bar">
-        {ex.lang === "sql" ? (
-          <button onClick={() => send({ type: "check" })}>▶ Lancer la requête</button>
+        {ex.part && ex.part !== "git" ? (
+          <button onClick={() => send({ type: "check" })}>{{ sql: "▶ Lancer la requête", html: "✓ Vérifier ma page", data: "▶ Lancer mon code", jeux: "▶ Lancer mon jeu" }[ex.part]}</button>
         ) : ex.lang !== "git" && (
           <>
             <button onClick={() => send({ type: "run" })}>▶ Exécuter</button>
@@ -230,7 +246,11 @@ function App() {
       {hints > ex.hints.length && <SolutionOf id={ex.id} />}
 
       {ex.lang === "git" && <GitMission key={ex.id} id={ex.id} lines={lines} send={send} />}
-      {ex.lang === "sql" && <SqlMission key={ex.id} id={ex.id} code={sql} />}
+      {ex.part === "sql" && <SqlMission key={ex.id} id={ex.id} code={code} />}
+      {ex.part === "html" && <HtmlMission key={ex.id} id={ex.id} code={live} />}
+      {ex.part === "data" && <DataMission key={ex.id} id={ex.id} code={code} />}
+      {/* Le jeu attend que la fenêtre de réussite soit fermée : sinon la partie se joue derrière. */}
+      {ex.part === "jeux" && <JeuMission key={ex.id} id={ex.id} code={pass ? null : code} launch={launch} />}
 
       <p className="note">
         {signedIn ? "Ta progression est synchronisée avec ton compte KyaCode." : <>Sans compte, ta progression reste sur cet ordinateur. <a onClick={() => send({ type: "signIn" })}>Se connecter</a></>}

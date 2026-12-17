@@ -65,7 +65,7 @@ ul { padding-left: 18px; }
 .me { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .face { width: 28px; height: 28px; flex: none; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); font-size: 13px; }
 
-/* Missions Git et SQL : les vues du site (classes Tailwind assemblées dans dist/site.css), aux couleurs de VS Code. */
+/* Missions : les vues du site (classes Tailwind assemblées dans dist/site.css), aux couleurs de VS Code. */
 body { --ink: var(--vscode-foreground); --ink-soft: var(--vscode-descriptionForeground); --paper: var(--vscode-editorWidget-background); --radius: 10px; }
 .site { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 12px; }
 :where(.site) button { background: transparent; color: inherit; padding: 0; }

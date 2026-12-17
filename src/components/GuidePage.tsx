@@ -227,6 +227,8 @@ export function GuidePage() {
               <ul className="m-0 grid gap-1.5 pl-5 text-[14.5px] leading-relaxed">
                 <li><b>SQL</b> : tu écris ta requête dans l’éditeur, et le tableau arrive dans le panneau de Kya.</li>
                 <li><b>Git</b> : tu tapes dans le terminal <b>« KyaCode Git »</b> et tu vois tes versions bouger. Rien à installer.</li>
+                <li><b>Sites web, Données et Jeux</b> : ta page, tes graphiques et ton jeu s’affichent dans le panneau de Kya.</li>
+                <li><b>Mes devoirs</b> : les devoirs, les examens et le défi de ta classe, avec les exercices écrits par ton prof.</li>
                 <li>Les <b>collages</b> comptent comme sur le site (5 par 24 h, partagés entre le site et VS Code).</li>
                 <li>Un <b>bloc de code arrivé d’un coup</b> (une suggestion d’assistant d’intelligence artificielle acceptée avec Tab) compte aussi comme un collage. Les blocs proposés par KyaCode ne comptent pas.</li>
                 <li>Chaque réussite est <b>revérifiée par le serveur</b> avec le correcteur du cours.</li>
