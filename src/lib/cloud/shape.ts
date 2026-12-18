@@ -43,6 +43,7 @@ export const PREFERENCE_KEYS = [
   "lastName",
   "country",
   "profileDone",
+  "espace",
 ] as const satisfies readonly (keyof AppState)[];
 
 export type ProgressData = Pick<AppState, (typeof PROGRESS_KEYS)[number]>;
@@ -168,6 +169,7 @@ const PREFERENCES_SCHEMA: Record<keyof PreferencesData, Check> = {
   lastName: nullable(isString(40)),
   country: nullable(isString(60)),
   profileDone: isBool,
+  espace: nullable(oneOf("eleve", "pro")),
 };
 
 type Validated<T> = { ok: true; value: Partial<T> } | { ok: false; field: string };

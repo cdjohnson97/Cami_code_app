@@ -1,6 +1,7 @@
 "use client";
 
 import { chapterOfExercise, withLastPlace } from "@/lib/resume";
+import { espaceAfterPro } from "@/lib/landing";
 import { withPaste } from "@/lib/pasteQuota";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
@@ -45,6 +46,9 @@ type Store = AppState & {
   clearUsedPaste: (exerciseId: string) => void;
   retryExercise: (exerciseId: string, starterCode: string) => void;
   completeExercise: (exerciseId: string, chapterId: string) => void;
+  /** Un exercice de KyaCode Pro : ni badge, ni chapitre terminé du parcours. */
+  completePro: (exerciseId: string) => void;
+  setEspace: (espace: "eleve" | "pro") => void;
   clearLastEarnedBadges: () => void;
   clearTravelAnimation: () => void;
   markStorySeen: (chapterId: string) => void;
@@ -99,6 +103,7 @@ const initialAppState: AppState = {
   lastName: null,
   country: null,
   profileDone: false,
+  espace: null,
 };
 
 const attemptsThisSession: Record<string, number> = {};
@@ -246,6 +251,9 @@ export const useAppStore = create<Store>()(
           set({ lastChapterCelebration: { chapterId, token: Date.now() } });
         }
       },
+      completePro: (exerciseId) =>
+        set((s) => (s.completed[exerciseId] ? {} : { espace: espaceAfterPro(s), completed: { ...s.completed, [exerciseId]: true }, completedAt: { ...s.completedAt, [exerciseId]: Date.now() } })),
+      setEspace: (espace) => set({ espace }),
       clearLastEarnedBadges: () => set({ lastEarnedBadges: [] }),
 
       markStorySeen: (chapterId) => set((s) => ({ storySeen: { ...s.storySeen, [chapterId]: true } })),

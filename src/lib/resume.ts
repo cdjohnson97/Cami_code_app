@@ -1,6 +1,7 @@
 // L'accueil de l'élève qui revient (HomeDashboard) : où reprendre, depuis quand, sa semaine, la
 // prochaine tenue de Kya. Fonctions pures, testées (tests/unit/resume.test.ts).
 import { flatChapters, missionPartOf, findChapterEntry, firstUnfinishedChapterId } from "./progress";
+import { isProId } from "./pro/course";
 import { OUTFITS } from "./kyaLook";
 import { achievements, isUnlocked, unlockHint, unlockProgress } from "./kyaUnlocks";
 import type { Chapter, Exercise, Phase } from "./types";
@@ -95,7 +96,7 @@ export function weekActivity(completedAt: Record<string, number>, now: number): 
     day.setDate(start.getDate() - (6 - k));
     const from = day.getTime();
     const to = from + 86_400_000;
-    const count = Object.values(completedAt).filter((t) => t >= from && t < to).length;
+    const count = Object.entries(completedAt).filter(([id, t]) => t >= from && t < to && !isProId(id)).length;
     return { label: day.toLocaleDateString("fr-FR", { weekday: "short" }), count, today: k === 6 };
   });
 }

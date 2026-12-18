@@ -562,6 +562,8 @@ QR, bouton Retirer avec annulation). Les deux changements côté serveur (refus 
 
 ## L'histoire de Kya comme point de départ (2026-12-10)
 
+**Remplacé le 2026-12-17** : `/` mène à l'accueil commun `/bienvenue` (voir « KyaCode Pro »). Le reste de cette section décrit l'ancienne arrivée.
+
 Un visiteur **tout neuf** (rien sur l'appareil : prénom jamais demandé, aucun exercice, histoire
 jamais ouverte — `isNewcomer`, `lib/landing.ts`) qui ouvre `/` arrive directement sur `/kya` :
 `AppShell` remplace l'URL dans le `.finally()` du rehydrate (pas d'entrée d'historique en plus), et
@@ -1600,6 +1602,36 @@ missions (220 exercices).
 - `components/jeux/GameScreen.tsx` : dessin dans un `<canvas>`, emojis de `IMAGES`, tête de Kya à la couleur de l'atelier. Les boutons tactiles sont toujours
   là sous 768 px : `hover` et `maxTouchPoints` ne sont pas fiables sur tous les téléphones.
 - Fin d'une partie à missions : la phrase de la fenêtre est dans `LEARNT` (`NotificationCenter.tsx`) ; ajoute-la pour une nouvelle partie.
+
+## KyaCode Pro (2026-12-17, 1.28.0)
+
+`/pro` et `/pro/<module>` (`components/pro/ProPage.tsx`) : former des **professionnels** à l'intelligence artificielle, sans code. Demandé par
+l'utilisateur à la place d'une Partie 10 « en entreprise » pour les élèves. Espace à part, plein écran (`STORY_VIEWS`), **sans aucun lien dans
+l'interface des élèves** (demande de l'utilisateur ; seulement « Changer d'espace » dans Réglages) : on y **vouvoie**, Kya est
+discrète. Les modules s'ouvrent **l'un après l'autre** (`lockedBy`, testé : les huit communs, puis les métiers, puis le projet) ; barre du haut et liste des
+modules fixes (volet sur téléphone). Le premier module se fait sans compte, les autres en demandent un (`signedOut`, `loginGate.ts`).
+- **Page vitrine** `/bienvenue` (`FrontDoor.tsx` + `components/landing/`), l'accueil commun, refaite le 2026-12-17 au niveau de gethoy.app (référence de
+  l'utilisateur) : `Hero` (Kya et sa bande obéissent à une ligne de code, `runAtelier`), `Film` (un plan-séquence conduit par le défilement : une caméra
+  va de l'élève à la classe, au professeur, au bureau d'un pro ; quatre scènes fixes en mouvement réduit), `Tour` (les neuf parties, vrais moteurs, code
+  modifiable ; démos dans `lib/landing/demos.ts`, testées). Aussi : `Why`, `ClassLife` (collage refusé, devoir en direct,
+  exercice de prof ; scènes jouées une fois par `usePlay`), `VsCode` (vraies captures `public/vitrine/vscode-*.webp`, refaites par `node captures.mjs` dans
+  `vscode-extension/`, VS Code isolé et faux élèves), `Futures` (école, stage). Ajoutés à la demande de
+  l'utilisateur : `Solo` (élève sans école ni classe, certificat), `Data` (30 ventes qui deviennent une décision, `lib/landing/sales.ts`), `Tracks` (data,
+  ingénierie en intelligence artificielle, ingénierie logicielle : **une présentation** des parties existantes, l'app n'a pas de choix de voie), `Apps`
+  (captures `app-*.webp` du vrai site), `Work` (semaine de 35 h, courbe d'heures libérées **calculée** par `lib/landing/delegation.ts`, jamais de statistique
+  inventée) et, en pied de page, le carrousel tour Nabemba / Corniche. Personnages 3D par `MishkaLive` (`kit.tsx`), montés seulement à l'écran. La démo « attention »
+  (`lib/landing/attention.ts`) est un exemple : **le cours n'a pas de leçon sur les transformers**. Stages confirmés par l'utilisateur : entreprises en France,
+  **en ligne, en télétravail** (pas sur place au début). Cadeaux du trimestre (`Rewards`, annonce de l'utilisateur du 2026-12-18) : les trois élèves aux badges les plus nombreux de chaque école gagnent ordinateur, tablette, téléphone, t-shirt, pull ou objet connecté. Le certificat élève s'imprime (`.print-sheet`, `globals.css`). `useScroll` + `sticky` : aucun ancêtre ne doit avoir `overflow: hidden`. Élève ou professionnel : Choix gardé dans la préférence
+  synchronisée `espace` ; `startPath` (`lib/landing/index.ts`, testé) décide où mène `/`. Un élève d'avant ce choix n'est jamais interrogé ; un lien direct
+  est toujours respecté. Remplace l'ancienne redirection des nouveaux venus vers `/kya` : l'histoire s'ouvre après la porte « élève ».
+- `lib/pro/course.ts` (six bases + projet), `agents.ts` (construire un agent, automatiser), `jobs.ts` (quatre métiers), `kit.ts` (types). Trois sortes d'exercices : `pick` (cocher des cartes ou des
+  lignes d'un document), `sort` (ranger), `write` (texte libre, jugé par une liste de points tolérants : `has` / `without` sur le texte sans accents).
+  Les réponses « de l'intelligence artificielle » sont rédigées d'avance (`reply`) : aucun appel à un modèle, donc gratuit et hors-ligne.
+- Réponses et réussites sont gardées dans `code["pro-…"]` et `completed["pro-…"]` (donc synchronisées et revérifiées par le serveur), mais **ne comptent
+  pas** dans le parcours : pas de badge (`completePro`), pas de certificat élève, ni « Ta semaine », ni le fil du prof (`isProId`). Utilise `isProId`
+  partout où tu parcours `completed` ou `completedAt` sans passer par les chapitres.
+- Attestation (`/pro/certificat`) : les huit modules communs (`CORE`), un métier au choix et le projet (`remaining`). Imprimée par `window.print()` ; nom dans `code["pro-nom"]`.
+- Pas dans l'extension VS Code, exprès (il n'y a pas de code). Testé : `tests/unit/pro.test.ts` (chaque départ échoue, chaque solution passe).
 
 ## Commandes utiles
 

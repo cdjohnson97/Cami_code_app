@@ -33,8 +33,8 @@ export async function signOutSafely({ force = false, staffRole }: { force?: bool
   try {
     if (name) sessionStorage.setItem("cami_bye_name", name);
     // Prof ou admin : une page « Au revoir » à eux (pas de conseil de révision ni de « continuer sans compte »).
-    const role = staffRole ?? useAuthStore.getState().role;
-    if (role === "teacher" || role === "admin") sessionStorage.setItem("cami_bye_role", role);
+    const role = staffRole ?? (useAppStore.getState().espace === "pro" ? "pro" : useAuthStore.getState().role);
+    if (role === "teacher" || role === "admin" || role === "pro") sessionStorage.setItem("cami_bye_role", role);
     else sessionStorage.removeItem("cami_bye_role");
   } catch {}
   // Un voile couvre tout de suite la page : sinon, pendant la déconnexion (aller-retour serveur), l'appli

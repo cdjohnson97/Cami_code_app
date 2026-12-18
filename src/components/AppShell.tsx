@@ -8,7 +8,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { cloudEnabled } from "@/lib/cloud/config";
-import { isNewcomer, STORY_PATH } from "@/lib/landing";
+import { DOOR_PATH, startPath } from "@/lib/landing";
 import { HOME, routeFromPath, titleFor, STORY_VIEWS, type View } from "@/lib/routes";
 import { Sidebar } from "./Sidebar";
 import { HomePage } from "./HomePage";
@@ -22,6 +22,8 @@ import { BadgesPage } from "./BadgesPage";
 import { AtelierPage } from "./AtelierPage";
 import { DataPage } from "./data/DataPage";
 import { GamesPage } from "./jeux/GamesPage";
+import { FrontDoor } from "./FrontDoor";
+import { ProPage } from "./pro/ProPage";
 import { HtmlPage } from "./html/HtmlPage";
 import { SqlPage } from "./sql/SqlPage";
 import { GitPage } from "./git/GitPage";
@@ -66,7 +68,7 @@ export function AppShell() {
   // Compte connecté (ou session pas encore connue) : le prénom vient du compte ou du profil pas à pas,
   // pas de la fenêtre de bienvenue.
   const signedInOrChecking = useAuthStore((a) => cloudEnabled && (a.authLoading || !!a.user));
-  const landedOnStory = useRef(false);
+  const landed = useRef(false);
   const endSplash = useCallback(() => setSplash(false), []);
 
 
@@ -87,12 +89,13 @@ export function AppShell() {
     // its page straight away (no flash of the home page). It must NOT happen earlier: any store
     // update before rehydrate() makes the persist middleware write the default state over the
     // saved one in localStorage — i.e. opening a chapter link would wipe the learner's progress.
-    // A brand-new visitor on the home page starts with « L'histoire de Kya » (lib/landing.ts):
-    // the URL is replaced, so Back does not bounce them to a home page they never saw.
+    // `/` leads to one's own space, or to the common front door when unknown (lib/landing.ts): the
+    // URL is replaced, so Back does not bounce to a page they never saw.
     Promise.resolve(useAppStore.persist.rehydrate()).finally(() => {
-      if (window.location.pathname === "/" && isNewcomer(useAppStore.getState())) {
-        window.history.replaceState(null, "", STORY_PATH);
-        landedOnStory.current = true;
+      if (window.location.pathname === "/") {
+        landed.current = true;
+        const to = startPath(useAppStore.getState());
+        if (to !== "/") window.history.replaceState(null, "", to);
       }
       syncRoute(routeFromPath(window.location.pathname) ?? HOME);
       setHydrated();
@@ -100,17 +103,20 @@ export function AppShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The session is only known after hydration (CloudSync mounts then). An existing account on a new
-  // device is not a newcomer: if they were sent to the story, give them their home page back.
-  const user = useAuthStore((s) => s.user);
+  // The account is only read after hydration (CloudSync mounts then). On a new device it may know the
+  // space better than we did: once, if they haven't moved since, take them there.
+  const synced = useAuthStore((s) => s.syncStatus === "synced");
   useEffect(() => {
-    if (!user || !landedOnStory.current) return;
-    landedOnStory.current = false;
-    if (window.location.pathname === STORY_PATH) {
-      window.history.replaceState(null, "", "/");
-      syncRoute(HOME);
-    }
-  }, [user, syncRoute]);
+    if (!synced || !landed.current) return;
+    landed.current = false;
+    const here = window.location.pathname;
+    if (here !== "/" && here !== DOOR_PATH) return;
+    const role = useAuthStore.getState().role;
+    const to = role === "teacher" || role === "admin" ? "/" : startPath(useAppStore.getState());
+    if (to === here) return;
+    window.history.replaceState(null, "", to);
+    syncRoute(routeFromPath(to) ?? HOME);
+  }, [synced, syncRoute]);
 
   // Afterwards the URL stays the source of truth: back/forward land here. For in-app clicks
   // goTo() already updated the store before pushing, so this is a no-op. Unknown paths never get
@@ -191,6 +197,10 @@ export function AppShell() {
             <StoryPlayer scenes={PSEUDO_SCENES} exitTo="a-complexite" onOpen={() => markVoyageSeen("a-complexite")} />
           ) : route.view === "complexite-python" ? (
             <StoryPlayer scenes={PYTHON_SCENES} exitTo="p-complexite" onOpen={() => markVoyageSeen("p-complexite")} />
+          ) : route.view === "bienvenue" ? (
+            <FrontDoor />
+          ) : route.view === "pro" ? (
+            <ProPage page={route.partChapter} />
           ) : (
             <KyaStoryPage />
           ))

@@ -21,7 +21,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "KyaCode — apprendre à coder et découvrir l'IA",
   description:
-    "KyaCode — un parcours pas à pas pour apprendre la logique de la programmation, du pseudocode jusqu'à Python avancé et l'intelligence artificielle.",
+    "Apprendre à coder depuis zéro, suivre sa classe en direct, ou se former à l'intelligence artificielle au travail : KyaCode forme les élèves, aide leurs professeurs et accompagne les professionnels.",
   applicationName: "KyaCode",
   // iOS "Sur l'écran d'accueil": open full screen, named KyaCode (icon: app/apple-icon.png).
   appleWebApp: { capable: true, title: "KyaCode", statusBarStyle: "default" },
