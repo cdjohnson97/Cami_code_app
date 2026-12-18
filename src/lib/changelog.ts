@@ -10,6 +10,17 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.28.0",
+    date: "2026-12-17",
+    title: "Une porte pour les élèves, une porte pour les pros",
+    major: true,
+    items: [
+      { emoji: "🚪", text: "Une nouvelle page d’accueil, où Kya obéit à ton code : tu y essaies les neuf parties et tu découvres KyaCode dans VS Code. Chacun y choisit son espace, et y revient directement ensuite." },
+      { emoji: "💼", text: "KyaCode Pro apprend aux adultes à travailler avec l’intelligence artificielle, des agents et des automatisations. Parles-en autour de toi !" },
+      { emoji: "🎓", text: "Ton certificat s’imprime enfin, ou se garde en PDF, quand tu as terminé les neuf parties." },
+    ],
+  },
+  {
     version: "1.27.1",
     date: "2026-12-17",
     title: "VS Code rattrape le site",

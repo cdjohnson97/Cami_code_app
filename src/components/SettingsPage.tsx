@@ -295,6 +295,9 @@ export function SettingsPage() {
               react("wave");
             }}
           />
+          <p className="m-0 mt-5 text-[13.5px]" style={{ color: "var(--ink-soft)" }}>
+            Tu es dans l&apos;espace élève. <AppLink to="bienvenue" className="font-semibold" style={{ color: "var(--accent)" }}>Changer d&apos;espace</AppLink>
+          </p>
         </div>
       </Section>
 

@@ -28,7 +28,8 @@ export function useNeedsProfile(): boolean {
   const user = useAuthStore((s) => s.user);
   const synced = useAuthStore((s) => s.syncStatus === "synced");
   const done = useAppStore((s) => s.profileDone);
-  return cloudEnabled && !!user && synced && !done;
+  const pro = useAppStore((s) => s.espace === "pro"); // ses questions (classe, look de Kya) sont pour les élèves
+  return cloudEnabled && !!user && synced && !done && !pro;
 }
 
 export function ProfileOnboarding() {

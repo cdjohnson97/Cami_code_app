@@ -39,9 +39,9 @@ export async function ouvrirConnexion(retour?: string): Promise<void> {
  * Page de connexion complète (email ou Google). Dans une appli, elle passe elle aussi par /app-connexion : ouvrir
  * `/login` tout court connectait l'élève sur le site, dans le navigateur, sans jamais revenir à l'appli.
  */
-export async function ouvrirPageConnexion(): Promise<void> {
+export async function ouvrirPageConnexion(retour?: string): Promise<void> {
   if (pontNatif()) return ouvrirConnexion();
-  window.location.assign("/login");
+  window.location.assign(retour ? `/login?callbackUrl=${encodeURIComponent(retour)}` : "/login");
 }
 
 // Un code ne sert qu'une fois, mais l'appli peut nous le redonner après le rechargement qui suit la connexion

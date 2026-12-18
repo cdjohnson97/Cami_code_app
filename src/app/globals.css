@@ -211,6 +211,11 @@ a { color: var(--accent); }
 
 @media print {
   .no-print { display: none !important; }
+  /* une feuille à imprimer : tout ce qui ne la contient pas disparaît */
+  body:has(.print-sheet) :not(:has(.print-sheet), .print-sheet, .print-sheet *) { display: none !important; }
+  /* sur papier, toujours les couleurs claires */
+  .print-sheet { --ink: #10233A; --ink-soft: #46586C; --ink-faint: #5C6C7E; --paper: #FFFFFF; --accent: #014F86; --line: #D5DFEA; color: var(--ink); box-shadow: none !important; }
+  .print-sheet :is(h2, h3) { color: var(--ink); }
 }
 
 .btn-primary, .btn-ghost {
@@ -395,3 +400,15 @@ body:has([role="dialog"]) [data-professeur-mobile] {
   .cami-sheet[open] { animation: cami-sheet-in 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
 }
 @keyframes cami-sheet-in { from { transform: translateY(40px); opacity: 0; } }
+
+/* KyaCode Pro : le volet des modules sur téléphone */
+.pro-drawer::backdrop { background: rgba(8, 18, 32, 0.5); }
+@media (prefers-reduced-motion: no-preference) {
+  .pro-drawer[open] { animation: pro-drawer 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes pro-drawer { from { transform: translateX(-100%); } }
+}
+
+/* page d'accueil : les liens du menu glissent jusqu'à leur section */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(#titre-accueil) { scroll-behavior: smooth; }
+}

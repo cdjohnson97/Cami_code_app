@@ -6,7 +6,7 @@
 // `typing` is the idle clip with both arms re-aimed every frame (left arm carries the laptop,
 // right hand types on it). With `prof`, the same component shows the Professeur (same skeleton): his
 // own clips are `point` and `fax` (he works at the little fax machine drawn below). The head turns towards `lookAt` (Kya) or the mouse, ±35°.
-import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
@@ -337,11 +337,22 @@ export function preloadMishka(look: MishkaLook) {
 
 export default function Mishka3D(props: Props) {
   const { look, prof, size, onError } = props;
+  // hors de l'écran, plus aucune image calculée : la page défile sans à-coups
+  const box = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: "120px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const url = prof ? PROF_FILE : MISHKA_FILES[resolveOutfit(look, MISHKA_AVAILABLE)] ?? MISHKA_FILES.sweat!;
   return (
-    <div style={{ width: Math.round(size * 0.7), height: size }}>
+    <div ref={box} style={{ width: Math.round(size * 0.7), height: size }}>
       <Boundary onError={onError}>
         <Canvas
+          frameloop={visible ? "always" : "never"}
           dpr={[1, 1.75]}
           resize={{ offsetSize: true }}
           camera={{ position: [0, 1, 6], fov: 20 }}
