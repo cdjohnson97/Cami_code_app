@@ -24,17 +24,18 @@ export default function AuRevoirPage() {
   const reduced = !!useReducedMotion();
   const [name, setName] = useState<string | null>(null);
   const [tip, setTip] = useState(TIPS[0]);
-  const [staff, setStaff] = useState<"teacher" | "admin" | null>(null);
+  const [staff, setStaff] = useState<"teacher" | "admin" | "pro" | null>(null);
   useEffect(() => {
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- lu une fois, dans le navigateur seulement
       setName(sessionStorage.getItem("cami_bye_name"));
       const r = sessionStorage.getItem("cami_bye_role");
-      setStaff(r === "teacher" || r === "admin" ? r : null);
+      setStaff(r === "teacher" || r === "admin" || r === "pro" ? r : null);
     } catch {}
     setTip(TIPS[Math.floor(Math.random() * TIPS.length)]);
   }, []);
 
+  if (staff === "pro") return <ProBye />;
   if (staff) return <StaffBye name={name} admin={staff === "admin"} reduced={reduced} />;
   return (
     <main className="min-h-dvh px-4 py-8 md:px-8" style={{ background: "var(--bg)", color: "var(--ink)" }}>
@@ -120,3 +121,16 @@ function StaffBye({ name, admin, reduced }: { name: string | null; admin: boolea
   );
 }
 
+/** Départ de KyaCode Pro : on vouvoie, et on revient dans cet espace. */
+function ProBye() {
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col justify-center px-5 py-10" style={{ color: "var(--ink)" }}>
+      <h1 className="m-0 text-[clamp(30px,5vw,44px)] leading-tight">À bientôt !</h1>
+      <p className="m-0 mt-3 text-[17px] leading-relaxed" style={{ color: "var(--ink-soft)" }}>Vous êtes déconnecté de KyaCode Pro. Votre progression est enregistrée dans votre compte.</p>
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Link href="/login?callbackUrl=/pro" className="btn-primary no-underline">Me reconnecter</Link>
+        <Link href="/" className="btn-ghost no-underline">Retour à l’accueil</Link>
+      </div>
+    </main>
+  );
+}

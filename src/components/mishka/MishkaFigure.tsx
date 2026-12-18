@@ -5,6 +5,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { useResolvedTheme } from "@/lib/theme";
 import { MISHKA_READY, MISHKA_STILL, PROF_STILL } from "@/lib/mishkaAssets";
 import { detectWebgl } from "../Mascot";
+import type { MishkaLook } from "@/lib/mishka";
 import type { MishkaMood } from "./Mishka3D";
 
 const Mishka3D = lazy(() => import("./Mishka3D"));
@@ -15,8 +16,9 @@ const noSubscribe = () => () => {};
  * tenue, ou son image fixe en mouvement réduit, sans WebGL ou si la 3D échoue.
  * Avec `prof`, c'est le Professeur (commentaires reçus par l'élève, accueil enseignant).
  */
-export function MishkaFigure({ mood, size, reduced, prof = false, facing, onReady }: { mood: MishkaMood; size: number; reduced: boolean; prof?: boolean; facing?: -1 | 1; /** Le personnage est à l'écran (3D chargée, ou image fixe). */ onReady?: () => void }) {
-  const look = useAppStore((s) => s.mishkaLook);
+export function MishkaFigure({ mood, size, reduced, prof = false, facing, onReady, look: forced }: { mood: MishkaMood; size: number; reduced: boolean; prof?: boolean; facing?: -1 | 1; /** Une tenue imposée (sinon celle de l'atelier). */ look?: MishkaLook; /** Le personnage est à l'écran (3D chargée, ou image fixe). */ onReady?: () => void }) {
+  const chosen = useAppStore((s) => s.mishkaLook);
+  const look = forced ?? chosen;
   const theme = useAppStore((s) => s.theme);
   const dark = useResolvedTheme(theme) === "dark";
   const webgl = useSyncExternalStore(noSubscribe, detectWebgl, () => false);

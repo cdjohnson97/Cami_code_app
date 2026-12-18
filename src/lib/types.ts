@@ -143,4 +143,6 @@ export type AppState = {
   lastName: string | null;
   country: string | null;
   profileDone: boolean;
+  /** L'espace choisi à l'accueil commun (/bienvenue) : le parcours ou KyaCode Pro. null = pas encore. Synchronisé. */
+  espace: "eleve" | "pro" | null;
 };

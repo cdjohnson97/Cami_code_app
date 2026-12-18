@@ -1,5 +1,6 @@
 import { findMission } from "@/lib/git/course";
 import { findDataMission } from "@/lib/data/course";
+import { isProId } from "@/lib/pro/course";
 import { findGameMission } from "@/lib/jeux/course";
 import { findHtmlMission } from "@/lib/html/course";
 import { findSqlMission } from "@/lib/sql/course";
@@ -72,7 +73,7 @@ export async function GET() {
   const recent: Dashboard["recent"] = [];
   for (const p of prog) {
     for (const [exId, at] of Object.entries((p.completedAt ?? {}) as Record<string, number>)) {
-      if (typeof at !== "number" || now - at > 14 * DAY) continue;
+      if (typeof at !== "number" || now - at > 14 * DAY || isProId(exId)) continue; // (KyaCode Pro ne regarde pas la classe)
       recent.push({ at, studentId: p._id.toHexString(), exerciseId: exId, title: findExerciseEntry(exId)?.exerciseTitle ?? findMission(exId)?.title ?? findSqlMission(exId)?.title ?? findHtmlMission(exId)?.title ?? findDataMission(exId)?.title ?? findGameMission(exId)?.title ?? exId, help: helpOf(p as Parameters<typeof helpOf>[0], exId) });
     }
   }

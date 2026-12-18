@@ -22,6 +22,8 @@ export function useLoginGate() {
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
   const applies = cloudEnabled && online && !user;
   return {
+    /** KyaCode Pro (adresses à part) : personne n'est connecté, et on pourrait l'être. null = pas encore su. */
+    signedOut: applies ? (authLoading ? null : true) : false,
     /** Session still being checked: don't flash the content nor the sign-in wall yet. */
     checking: (chapterId: string) => applies && authLoading && chapterNeedsAccount(chapterId),
     /** This chapter needs an account the learner hasn't signed in with. */
