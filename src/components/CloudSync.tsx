@@ -35,6 +35,7 @@ export function CloudSync() {
   const setUser = useAuthStore((s) => s.setUser);
   const setIsAdmin = useAuthStore((s) => s.setIsAdmin);
   const setAuthLoading = useAuthStore((s) => s.setAuthLoading);
+  const setUnreachable = useAuthStore((s) => s.setUnreachable);
   const setSyncStatus = useAuthStore((s) => s.setSyncStatus);
   const user = useAuthStore((s) => s.user);
 
@@ -49,24 +50,41 @@ export function CloudSync() {
   });
   const schedulePush = useRef<(() => void) | null>(null);
 
-  // 1. Read the session once. Signing in/out goes through a full-page redirect, so there's no
-  //    live session change to listen for.
+  // 1. Read the session. Signing in/out goes through a full-page redirect, so there's no live session
+  //    change to listen for. No answer (offline, sleeping server): the app stays open (see loginGate)
+  //    and we ask again when the network is back, when the app is shown again, and every 30 s. A failed
+  //    pull (step 2) is retried the same way: `setUser` with a new object runs it again.
   useEffect(() => {
     if (!cloudEnabled) {
       setAuthLoading(false);
       return;
     }
     let cancelled = false;
-    sessionActuelle()
-      .then((u) => {
-        if (!cancelled) setUser(u);
-      })
-      .catch(() => {
-        if (!cancelled) setUser(null);
-      })
-      .finally(() => {
-        if (!cancelled) setAuthLoading(false);
-      });
+    let asking = false;
+    const ask = () => {
+      if (asking) return;
+      asking = true;
+      sessionActuelle()
+        .then((u) => {
+          if (!cancelled) setUser(u);
+        })
+        .catch(() => {
+          if (!cancelled) setUnreachable(true);
+        })
+        .finally(() => {
+          asking = false;
+          if (!cancelled) setAuthLoading(false);
+        });
+    };
+    ask();
+    const again = () => {
+      const { user: u, unreachable, syncStatus } = useAuthStore.getState();
+      const pullFailed = !!u && syncStatus === "error" && readyForUser.current !== u.id;
+      if (document.visibilityState === "visible" && navigator.onLine && (unreachable || pullFailed)) ask();
+    };
+    window.addEventListener("online", again);
+    document.addEventListener("visibilitychange", again);
+    const retry = window.setInterval(again, 30_000);
     // Appli (PC, Android) : la connexion se fait dans le navigateur, qui rappelle l'appli avec un code
     // (kyacode://auth?code=…). Une fois le jeton rangé, on relit tout, comme après une connexion sur le site.
     const stop = pontNatif()?.surConnexion((code) => {
@@ -82,10 +100,13 @@ export function CloudSync() {
     });
     return () => {
       cancelled = true;
+      window.removeEventListener("online", again);
+      document.removeEventListener("visibilitychange", again);
+      window.clearInterval(retry);
       stop?.();
       stopEspace?.();
     };
-  }, [setUser, setAuthLoading]);
+  }, [setUser, setAuthLoading, setUnreachable]);
 
   // 2. Pull once per sign-in.
   useEffect(() => {

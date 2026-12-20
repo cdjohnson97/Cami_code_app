@@ -5,7 +5,17 @@ import { useAuthStore } from "@/store/useAuthStore";
 
 // "Sign in to go past the first chapter." Only when accounts exist (backend configured) and the
 // device is online: offline there is no way to sign in, and a learner who installed the app
-// must still be able to work on the train.
+// must still be able to work on the train. `navigator.onLine` is not enough (a Wi-Fi without internet, no
+// more data, a sleeping server all say "online"): a server that doesn't answer (`unreachable`) counts as offline.
+
+export type GateInput = { enabled: boolean; online: boolean; signedIn: boolean; loading: boolean; unreachable: boolean; known: boolean };
+
+/** "open": show the content; "checking": wait a moment (a few seconds at most); "wall": ask to sign in. */
+export function gateState(g: GateInput): "open" | "checking" | "wall" {
+  if (!g.enabled || !g.online || g.signedIn || g.unreachable) return "open";
+  if (!g.loading) return "wall";
+  return g.known ? "open" : "checking";
+}
 
 function subscribeOnline(onChange: () => void) {
   window.addEventListener("online", onChange);
@@ -17,16 +27,18 @@ function subscribeOnline(onChange: () => void) {
 }
 
 export function useLoginGate() {
-  const user = useAuthStore((s) => s.user);
-  const authLoading = useAuthStore((s) => s.authLoading);
+  const signedIn = useAuthStore((s) => !!s.user);
+  const loading = useAuthStore((s) => s.authLoading);
+  const unreachable = useAuthStore((s) => s.unreachable);
+  const known = useAuthStore((s) => s.knownAccount);
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
-  const applies = cloudEnabled && online && !user;
+  const state = gateState({ enabled: cloudEnabled, online, signedIn, loading, unreachable, known });
   return {
     /** KyaCode Pro (adresses à part) : personne n'est connecté, et on pourrait l'être. null = pas encore su. */
-    signedOut: applies ? (authLoading ? null : true) : false,
+    signedOut: state === "checking" ? null : state === "wall",
     /** Session still being checked: don't flash the content nor the sign-in wall yet. */
-    checking: (chapterId: string) => applies && authLoading && chapterNeedsAccount(chapterId),
+    checking: (chapterId: string) => state === "checking" && chapterNeedsAccount(chapterId),
     /** This chapter needs an account the learner hasn't signed in with. */
-    mustSignIn: (chapterId: string) => applies && !authLoading && chapterNeedsAccount(chapterId),
+    mustSignIn: (chapterId: string) => state === "wall" && chapterNeedsAccount(chapterId),
   };
 }
