@@ -9,19 +9,29 @@ import type { AuthUser } from "@/store/useAuthStore";
 
 export const RETOUR_APPLI = "kyacode://auth";
 
-/** Qui est connecté·e : la session du site, ou le compte du jeton d'appareil (null hors-ligne ou sans jeton). */
-export async function sessionActuelle(): Promise<AuthUser | null> {
+/** Au-delà, le serveur est considéré comme injoignable : rien dans l'app ne doit l'attendre plus longtemps. */
+export const SESSION_TIMEOUT_MS = 6000;
+
+/**
+ * Qui est connecté·e : la session du site, ou le compte du jeton d'appareil. `null` = personne, dit par le serveur (ou
+ * pas de jeton). Pas de réponse (réseau coupé ou trop lent, serveur en panne) = une erreur, jamais `null` : sinon un·e
+ * élève hors ligne passait pour déconnecté·e. `getSession` d'Auth.js fait cette confusion et n'a pas de limite de temps.
+ */
+export async function sessionActuelle(timeoutMs = SESSION_TIMEOUT_MS): Promise<AuthUser | null> {
   const pont = pontNatif();
-  if (!pont) {
-    const { getSession } = await import("next-auth/react");
-    const u = (await getSession())?.user;
-    return u?.id ? { id: u.id, email: u.email ?? null, name: u.name ?? null, image: u.image ?? null } : null;
+  if (pont && !(await pont.lireJeton())) return null;
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), timeoutMs);
+  try {
+    const r = await apiFetch(pont ? "/api/me" : "/api/auth/session", { cache: "no-store", signal: abort.signal });
+    if (pont && r.status === 401) return null; // jeton refusé, oublié par apiFetch
+    if (!r.ok) throw new Error(`session → ${r.status}`);
+    const body = (await r.json()) as { user?: Partial<AuthUser> } & Partial<AuthUser> | null;
+    const u = pont ? body : body?.user;
+    return u?.id ? { id: u.id, email: u.email ?? null, name: u.name ?? null, image: pont ? null : (u.image ?? null) } : null;
+  } finally {
+    clearTimeout(timer);
   }
-  if (!(await pont.lireJeton())) return null;
-  const r = await apiFetch("/api/me", { cache: "no-store" });
-  if (!r.ok) return null;
-  const me = (await r.json()) as { id?: string; name?: string | null; email?: string | null };
-  return me.id ? { id: me.id, email: me.email ?? null, name: me.name ?? null, image: null } : null;
 }
 
 /** Ouvre la connexion. Sur le web, `retour` est la page où revenir (la page actuelle par défaut). */
