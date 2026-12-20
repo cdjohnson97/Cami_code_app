@@ -10,6 +10,15 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.28.1",
+    date: "2026-12-21",
+    title: "Les leçons reviennent sans internet",
+    items: [
+      { emoji: "📴", text: "Sans réseau, ou avec un réseau très faible, tes chapitres et tes exercices s’ouvrent de nouveau au lieu de charger sans fin." },
+      { emoji: "🔄", text: "Dès que la connexion revient, ta progression est envoyée sur ton compte toute seule." },
+    ],
+  },
+  {
     version: "1.28.0",
     date: "2026-12-17",
     title: "Une porte pour les élèves, une porte pour les pros",

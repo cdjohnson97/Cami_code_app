@@ -1633,6 +1633,15 @@ modules fixes (volet sur téléphone). Le premier module se fait sans compte, le
 - Attestation (`/pro/certificat`) : les huit modules communs (`CORE`), un métier au choix et le projet (`remaining`). Imprimée par `window.print()` ; nom dans `code["pro-nom"]`.
 - Pas dans l'extension VS Code, exprès (il n'y a pas de code). Testé : `tests/unit/pro.test.ts` (chaque départ échoue, chaque solution passe).
 
+## Hors ligne et vérification du compte (2026-12-21, 1.28.1)
+
+Signalé sur un téléphone : sans réseau, les chapitres chargeaient sans fin. `navigator.onLine` ne suffit pas (wifi sans internet, forfait épuisé, serveur
+endormi ; dans l'appli Android il était toujours vrai, faute de la permission `ACCESS_NETWORK_STATE`). Règle : **rien n'attend le serveur sans limite**.
+- `sessionActuelle` (`authClient.ts`) : 6 s au plus ; pas de réponse = une **erreur**, `null` = le serveur a dit « personne ». N'y remets pas `getSession`.
+- `gateState` (`loginGate.ts`, testé) : mur de connexion seulement si le serveur a répondu « personne ». Serveur injoignable → ouvert. Appareil qui a déjà
+  un compte (`knownAccount`, clé locale `cami_known_account`) → ouvert tout de suite. `setUser(null)` jamais pour une panne de réseau (`setUnreachable`).
+- `CloudSync` redemande le compte au retour du réseau, au retour dans l'app et toutes les 30 s ; un pull raté est refait aussi.
+
 ## Commandes utiles
 
 ```bash
