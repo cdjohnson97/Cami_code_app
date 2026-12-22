@@ -10,6 +10,15 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.28.2",
+    date: "2026-12-22",
+    title: "La discussion de classe en direct",
+    items: [
+      { emoji: "💬", text: "Les messages de ta classe et de ton ou ta prof arrivent tout de suite, sans attendre." },
+      { emoji: "✍️", text: "Tu vois aussitôt qui est en train d’écrire, et si ton message privé a été lu." },
+    ],
+  },
+  {
     version: "1.28.1",
     date: "2026-12-21",
     title: "Les leçons reviennent sans internet",

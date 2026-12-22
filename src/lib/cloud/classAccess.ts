@@ -47,4 +47,16 @@ export function chatRoom(v: ClassViewer, eleve: string | null): Room | number {
   return self || teacher ? { studentId, key: privateKey(classId, eleve) } : 403;
 }
 
+/** La clé d'une discussion d'après l'adresse demandée, sans rien vérifier (voir `listening`). */
+export const roomKeyOf = (classId: string, eleve: string | null) => (eleve === null ? chatKey(classId) : privateKey(classId, eleve));
+
+/** Entrer dans la discussion demandée (`?eleve=` = messages privés), ou la réponse de refus. */
+export async function enterRoom(request: Request, classId: string): Promise<Response | { v: ClassViewer; room: Room }> {
+  const refuse = (status: number) => Response.json({ error: CLASS_ERRORS[status] }, { status });
+  const v = await classViewer(classId);
+  if (typeof v === "number") return refuse(v);
+  const room = chatRoom(v, new URL(request.url).searchParams.get("eleve"));
+  return typeof room === "number" ? refuse(room) : { v, room };
+}
+
 export const CLASS_ERRORS: Record<number, string> = { 400: "Classe invalide", 401: "Non connecté", 403: "Accès refusé", 404: "Classe introuvable" };

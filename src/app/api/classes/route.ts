@@ -4,6 +4,7 @@ import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { isPlainObject } from "@/lib/cloud/shape";
 import { checkAdminAccess } from "@/app/admin/access";
+import { disconnect } from "@/lib/realtime";
 
 // Codes d'invitation : 6 majuscules/chiffres, uniques.
 function makeCode(): string {
@@ -157,6 +158,7 @@ export async function POST(request: Request) {
       { _id: new ObjectId(userIdToRemove), classId: new ObjectId(classId) },
       { $unset: { classId: "" } }
     );
+    disconnect(userIdToRemove, classId);
 
     return Response.json({ ok: true });
   }
@@ -181,6 +183,7 @@ export async function POST(request: Request) {
       { _id: new ObjectId(userIdToRemove), classId: cls._id },
       { $unset: { classId: "" } }
     );
+    disconnect(userIdToRemove, classId);
     return Response.json({ ok: true });
   }
 

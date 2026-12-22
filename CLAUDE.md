@@ -1340,7 +1340,7 @@ tests, `runCustom`), le vrai moteur du cours, 200 000 étapes au plus.
   un cadre qui défile) / Badges (« ✓ Reçu » ou « À gagner »). `?onglet=` ouvre un onglet.
 - **Discussion de classe** (`class_messages`, `api/classes/[id]/messages`, `components/class/ClassChat.tsx`) : élèves
   membres, prof propriétaire, admin (`lib/cloud/classAccess.ts`, rôle relu en base). Réponse à un message précis
-  (`replyTo`), suppression par l'auteur·rice ou le ou la prof, 20 messages/min, 1000 caractères. Relue toutes les 5 s.
+  (`replyTo`), suppression par l'auteur·rice ou le ou la prof, 20 messages/min, 1000 caractères. En direct (voir plus bas).
 - **Menus sur téléphone (2026-12-16)** : `/enseignant/discussions` (menu « Discussions », `?classe=`) montre la discussion de chaque
   classe ; l'onglet de la classe reste. Le menu des espaces staff est une grille (icône au-dessus du nom), et les onglets (`Tabs`)
   passent à la ligne sous 1024 px : une bande qui défile, sans barre visible, cachait « Discussion » et « Paramètres ».
@@ -1511,7 +1511,7 @@ Quatre causes empêchaient la connexion d'aboutir dans le logiciel PC ; à ne pa
   (soi, sa classe, admin). Sans photo, le serveur renvoie une image transparente : `Avatar` garde l'initiale dessous. Donne `id` à `Avatar`.
 - **Messages privés** prof ↔ élève : même route que la discussion avec `?eleve=<id>` (`class_messages.studentId`). **Toute lecture de la
   discussion de classe doit filtrer `studentId: null`.** Un admin qui n'est pas le ou la prof n'y a pas accès. « En train d'écrire » : `{ typing: true }`,
-  collection `typing`, effacé après 7 s.
+  effacé après 7 s.
 - **« Vu »** (messages privés seulement) : `receipts` (`lib/classNews.ts`, testé) compare mes messages à `peer.seenAt`, la dernière lecture de
   l'autre (`users.seen[room.key]`). **Discussion de classe côté prof** : petite fenêtre (`compact` de `ClassChat`, 760 px de large au plus),
   demandée par l'utilisateur ; les messages privés et l'élève gardent la grande.
@@ -1641,6 +1641,18 @@ endormi ; dans l'appli Android il était toujours vrai, faute de la permission `
 - `gateState` (`loginGate.ts`, testé) : mur de connexion seulement si le serveur a répondu « personne ». Serveur injoignable → ouvert. Appareil qui a déjà
   un compte (`knownAccount`, clé locale `cami_known_account`) → ouvert tout de suite. `setUser(null)` jamais pour une panne de réseau (`setUnreachable`).
 - `CloudSync` redemande le compte au retour du réseau, au retour dans l'app et toutes les 30 s ; un pull raté est refait aussi.
+
+## Discussion de classe en direct (2026-12-22, 1.28.2)
+
+Avant, chaque fenêtre relisait MongoDB toutes les 4 s. Maintenant une connexion reste ouverte (Server-Sent Events) : sans nouveau message, aucune requête.
+- `GET /api/classes/[id]/messages/flux` (`?eleve=` en privé) → `openStream` (`lib/chatStream.ts`). Accès vérifié à l'ouverture ; fermée au bout de 10 à 12 min, le
+  navigateur revient et l'accès est revérifié. `removeMember` appelle `disconnect` : un·e élève retiré·e est coupé·e tout de suite.
+- `lib/realtime.ts` : qui a quelle discussion ouverte, **en mémoire d'un seul serveur**. Avec plusieurs serveurs, brancher un relais (Redis…) dans `publish`,
+  et nulle part ailleurs. « Écrit » n'est plus jamais écrit en base (la collection `typing` ne sert plus).
+- `lib/chatLive.ts` (pur, testé) : les événements et leur effet. `useChatStream` : ouvert seulement page visible, liste relue à chaque (re)connexion ; si le
+  direct ne passe pas, relecture toutes les 10 s. « Vu » part du navigateur qui a vraiment reçu le message.
+- L'en-tête `no-transform` est nécessaire : sans lui, la compression retient les messages.
+- Tests : `classChat.test.ts` (vraies routes, fausse base `fakeClass.ts`). Vérifié aussi avec deux navigateurs, pas contre une vraie base ni sur Render.
 
 ## Commandes utiles
 

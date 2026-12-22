@@ -1,4 +1,4 @@
-import { isProId } from "@/lib/pro/course";
+import { completedCount, totalExerciseCount } from "@/lib/progress";
 import { ObjectId } from "mongodb";
 import { currentUserId } from "@/lib/app/requestUser";
 import { cloudEnabled } from "@/lib/cloud/config";
@@ -54,8 +54,9 @@ export async function GET(
   for (const u of studentDocs) {
     const id = u._id.toHexString();
     const prog = progressById.get(id);
-    const completed = prog?.completed ? Object.entries(prog.completed).filter(([id, done]) => done && !isProId(id)).length : 0;
-    const pct = prog?.completed ? Math.round((completed / Object.keys(prog.completed).length) * 100) : 0;
+    // Sur tout le parcours, comme dans les statistiques de la classe (avant : sur les seuls exercices déjà commencés).
+    const completed = completedCount(prog?.completed ?? {});
+    const pct = Math.round((completed / totalExerciseCount()) * 100);
     lines.push(
       `"${u.name ?? ""}","${u.email ?? ""}","${prefsById.get(id) ?? ""}",${completed},${pct},${prog?.streak ?? 0},"${prog?.lastVisitDay ?? ""}"`
     );
