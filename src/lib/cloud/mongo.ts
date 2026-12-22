@@ -190,9 +190,6 @@ export type CustomSubmissionDoc = {
   updatedAt: Date;
 };
 
-/** « … est en train d'écrire » ; `_id` = `<discussion>|<utilisateur>`. Périmé après quelques secondes. */
-export type TypingDoc = { _id: string; room: string; userId: ObjectId; name: string; at: Date };
-
 /** Photo de profil (petite, recadrée dans le navigateur) ; `_id` = l'utilisateur. */
 export type AvatarDoc = { _id: ObjectId; mime: string; data: Binary; updatedAt: Date };
 
@@ -222,7 +219,6 @@ export function collections() {
     customSubmissions: db.collection<CustomSubmissionDoc>("custom_submissions"),
     classMessages: db.collection<ClassMessageDoc>("class_messages"),
     classChallenges: db.collection<ClassChallengeDoc>("class_challenges"),
-    typing: db.collection<TypingDoc>("typing"),
     avatars: db.collection<AvatarDoc>("avatars"),
     pushSubs: db.collection<PushSubDoc>("push_subscriptions"),
     appNotifs: db.collection<AppNotifDoc>("app_notifs"),

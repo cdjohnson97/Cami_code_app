@@ -4,15 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Avatar, Button, ease } from "@/components/staff/kit";
 import { Icon } from "@/components/staff/icons";
-import { MESSAGE_MAX, receipts, typingLabel } from "@/lib/classNews";
+import { applyEvent, applyTyping, type ChatEvent, type ChatMsg as Msg, type Writer } from "@/lib/chatLive";
+import { MESSAGE_MAX, receipts, TYPING_MS, typingLabel } from "@/lib/classNews";
 import { alertError, confirmAction } from "@/lib/swal";
+import { useChatStream } from "./useChatStream";
 
 // La discussion d'une classe (2026-12-15) : les élèves et le ou la prof écrivent, et peuvent répondre à un
-// message précis. Relue toutes les 4 s quand la page est visible ; on y voit qui est en train d'écrire. Avec `eleve`, ce sont
+// message précis. Tout arrive en direct (`messages/flux`, voir `useChatStream`), y compris qui est en train d'écrire. Avec `eleve`, ce sont
 // les messages privés entre cet·te élève et le ou la prof (même écran, même route). Le ou la prof peut supprimer un message.
 
-type Msg = { id: string; authorId: string; authorName: string; role: "student" | "teacher" | "admin"; text: string; createdAt: number; replyTo: { id: string; authorName: string; text: string } | null };
-const POLL_MS = 4000;
 const TYPING_EVERY = 3000; // « en train d'écrire » : un signal toutes les 3 s au plus
 const timeFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -45,7 +45,7 @@ function Typing({ people }: { people: Person[] }) {
 export function ClassChat({ classId, eleve, compact = false, onSeen }: { classId: string; eleve?: string; /** pages du ou de la prof : une petite fenêtre, pas tout l’écran */ compact?: boolean; onSeen?: () => void }) {
   const query = eleve ? `?eleve=${eleve}` : "";
   const url = `/api/classes/${classId}/messages${query}`;
-  const [typing, setTyping] = useState<Person[]>([]);
+  const [typing, setTyping] = useState<Writer[]>([]);
   const [peer, setPeer] = useState<(Person & { seenAt?: number }) | null>(null);
   const lastTyping = useRef(0);
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
@@ -62,26 +62,49 @@ export function ClassChat({ classId, eleve, compact = false, onSeen }: { classId
     seenRef.current = onSeen;
   }, [onSeen]);
 
+  // Ce qui arrive pendant une lecture de la liste : la réponse ne le contient peut-être pas encore.
+  const reading = useRef(new Set<ChatEvent[]>());
+  const meRef = useRef("");
+  const seenTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const load = useCallback(async () => {
+    const meanwhile: ChatEvent[] = [];
+    reading.current.add(meanwhile);
     const r = await fetch(url, { cache: "no-store" }).catch(() => null);
-    setFailed(!r?.ok);
-    if (!r?.ok) return;
-    const d = (await r.json()) as { me: string; staff: boolean; messages: Msg[]; typing?: Person[]; peer?: (Person & { seenAt?: number }) | null };
-    setTyping(d.typing ?? []);
-    setPeer(d.peer ?? null);
+    const d = r?.ok ? ((await r.json().catch(() => null)) as { me: string; staff: boolean; messages: Msg[]; peer?: (Person & { seenAt?: number }) | null } | null) : null;
+    reading.current.delete(meanwhile);
+    setFailed(!d);
+    if (!d) return;
+    meRef.current = d.me;
+    setPeer((p) => (d.peer ? { ...d.peer, seenAt: Math.max(d.peer.seenAt ?? 0, p?.seenAt ?? 0) } : null));
     setMe(d.me);
     setStaff(d.staff);
-    setMsgs(d.messages);
+    setMsgs(meanwhile.reduce(applyEvent, d.messages));
     seenRef.current?.();
   }, [url]);
 
-  useEffect(() => {
-    void load(); // eslint-disable-line react-hooks/set-state-in-effect -- premier chargement
-    const t = setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, POLL_MS);
-    return () => clearInterval(t);
-  }, [load]);
+  /** Dit au serveur que je viens de lire, une seule fois pour plusieurs messages rapprochés. */
+  const flushSeen = useCallback(() => {
+    if (!seenTimer.current) return;
+    clearTimeout(seenTimer.current);
+    seenTimer.current = null;
+    void fetch(url, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seen: true }) }).catch(() => {});
+    seenRef.current?.();
+  }, [url]);
+
+  const receive = useCallback(
+    (ev: ChatEvent) => {
+      for (const list of reading.current) list.push(ev);
+      setMsgs((l) => l && applyEvent(l, ev));
+      setTyping((l) => applyTyping(l, ev, meRef.current, Date.now()));
+      if (ev.type === "ecrit") setTimeout(() => setTyping((l) => applyTyping(l, null, meRef.current, Date.now())), TYPING_MS + 50);
+      if (ev.type === "vu") setPeer((p) => (p?.id === ev.id ? { ...p, seenAt: Math.max(p.seenAt ?? 0, ev.at) } : p));
+      if (ev.type === "message" && ev.message.authorId !== meRef.current) seenTimer.current ??= setTimeout(flushSeen, eleve ? 400 : 4000);
+    },
+    [eleve, flushSeen],
+  );
+
+  useChatStream(`/api/classes/${classId}/messages/flux${query}`, { load, receive, leave: flushSeen });
 
   // Reste en bas quand un message arrive, sauf si on remonte lire l'historique.
   useEffect(() => {
@@ -100,22 +123,22 @@ export function ClassChat({ classId, eleve, compact = false, onSeen }: { classId
     const t = text.trim();
     if (!t || sending) return;
     setSending(true);
-    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t, replyTo: reply?.id ?? null }) });
-    const d = (await r.json().catch(() => ({}))) as { error?: string };
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t, replyTo: reply?.id ?? null }) }).catch(() => null);
+    const d = (await r?.json().catch(() => null)) as { error?: string; message?: Msg } | null;
     setSending(false);
-    if (!r.ok) return void alertError(d.error ?? "Message non envoyé.");
+    if (!r?.ok) return void alertError(d?.error ?? "Message non envoyé. Vérifie ta connexion.");
     setText("");
     lastTyping.current = 0;
     setReply(null);
     atBottom.current = true;
-    void load();
+    if (d?.message) receive({ type: "message", message: d.message });
   }
 
   async function remove(m: Msg) {
     if (!(await confirmAction({ title: "Supprimer ce message ?", text: m.text.slice(0, 120), confirm: "Supprimer", danger: true }))) return;
     const r = await fetch(`${url}${query ? "&" : "?"}message=${m.id}`, { method: "DELETE" });
     if (!r.ok) return void alertError("Suppression impossible.");
-    void load();
+    receive({ type: "supprime", id: m.id });
   }
 
   function jump(id: string) {
