@@ -6,12 +6,13 @@ import { useAppStore } from "@/store/useAppStore";
 import { findExerciseEntry } from "@/lib/staffExercises";
 import { dismissNote, markLine, useTeacherNotes } from "@/lib/teacherNotes";
 import type { TeacherNote } from "@/lib/liveNotes";
+import { NoteReplyForm } from "./class/NoteReply";
 import { MishkaFigure } from "./mishka/MishkaFigure";
 import type { MishkaMood } from "./mishka/Mishka3D";
 
 // Le Professeur apporte à l'élève le commentaire de son enseignant·e sur une ligne de son code (classe
 // en direct) : il entre en marchant, salue, puis parle. « Voir la ligne » ouvre l'exercice et surligne la
-// ligne (il la montre du doigt) ; « Compris ! » prévient le prof.
+// ligne (il la montre du doigt) ; « Compris ! » prévient le prof, « Répondre » lui écrit.
 
 const WALK_MS = 1500;
 
@@ -26,6 +27,7 @@ function Professeur({ note, count }: { note: TeacherNote; count: number }) {
   const reduced = !!useReducedMotion();
   const [mood, setMood] = useState<MishkaMood>(reduced ? "idle" : "walk");
   const [ready, setReady] = useState(false); // il n'entre qu'une fois la 3D chargée ; la bulle n'attend pas
+  const [replyTo, setReplyTo] = useState<string | null>(null); // le mot auquel on est en train de répondre
   const entry = findExerciseEntry(note.exerciseId);
 
   // Chaque geste laisse la place au suivant : il arrive, salue, parle, puis attend.
@@ -42,12 +44,18 @@ function Professeur({ note, count }: { note: TeacherNote; count: number }) {
     setMood("point");
     if (!(route.view === "chapter" && route.chapterId === entry.chapterId)) goTo(entry.chapterId);
     // Laisse le chapitre s'afficher avant de surligner (l'éditeur fait défiler jusqu'à la ligne).
-    window.setTimeout(() => markLine(note.exerciseId, note.line), 350);
+    if (note.line) window.setTimeout(() => markLine(note.exerciseId, note.line), 350);
   }
 
   function understood() {
     setMood("talk"); // un autre mot suit peut-être
     dismissNote(note.id);
+  }
+
+  function replied() {
+    setReplyTo(null);
+    setMood("talk");
+    dismissNote(note.id, false);
   }
 
   return (
@@ -71,19 +79,25 @@ function Professeur({ note, count }: { note: TeacherNote; count: number }) {
           💬 {note.teacher} t’a laissé un mot{count > 1 ? ` (1 sur ${count})` : ""}
         </p>
         <p className="m-0 mt-1 text-[13px]" style={{ color: "var(--ink-soft)" }}>
-          {entry ? `« ${entry.exerciseTitle} », ligne ${note.line}` : `Ligne ${note.line}`}
+          {entry ? `« ${entry.exerciseTitle} »${note.line ? `, ligne ${note.line}` : ""}` : note.line ? `Ligne ${note.line}` : ""}
         </p>
         <p className="m-0 mt-1.5 text-[15px] leading-snug" style={{ color: "var(--ink)" }}>{note.text}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {entry && (
             <button onClick={show} className="rounded-full border px-3 py-1.5 text-[13.5px] font-semibold" style={{ borderColor: "var(--line-strong)", color: "var(--ink)" }}>
-              👀 Voir la ligne
+              {note.line ? "👀 Voir la ligne" : "👀 Voir l’exercice"}
             </button>
           )}
           <button onClick={understood} className="rounded-full px-3 py-1.5 text-[13.5px] font-semibold" style={{ background: "var(--accent)", color: "var(--accent-ink)" }}>
             Compris !
           </button>
+          {replyTo !== note.id && (
+            <button onClick={() => setReplyTo(note.id)} className="rounded-full border px-3 py-1.5 text-[13.5px] font-semibold" style={{ borderColor: "var(--line-strong)", color: "var(--ink)" }}>
+              Répondre
+            </button>
+          )}
         </div>
+        {replyTo === note.id && <NoteReplyForm noteId={note.id} onSent={replied} onCancel={() => setReplyTo(null)} />}
       </motion.div>
       <motion.div
         initial={reduced ? false : { x: 220 }}

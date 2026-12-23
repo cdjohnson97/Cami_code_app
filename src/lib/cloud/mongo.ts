@@ -1,3 +1,4 @@
+import type { ChatEvent } from "@/lib/chatLive";
 import { MongoClient, type Binary, type ObjectId } from "mongodb";
 import type { PreferencesData, ProgressData } from "./shape";
 
@@ -149,6 +150,9 @@ export type ClassChallengeDoc = {
 /** Code à usage unique (2 min) qui ramène un jeton d'appareil vers VS Code. `_id` = le code. */
 export type AppCodeDoc = { _id: string; userId: ObjectId; expiresAt: Date };
 
+/** Un événement de discussion en route vers les autres serveurs (lib/cloud/relay.ts), effacé après une minute. */
+export type ChatEventDoc = { _id: ObjectId; from: string; at: Date; room?: string; event?: ChatEvent; except?: string | null; leave?: { userId: string; classId: string } };
+
 /** Un commentaire de l'enseignant·e sur une ligne du code d'un élève (lib/liveNotes.ts). */
 export type LiveNoteDoc = {
   _id: ObjectId;
@@ -161,6 +165,8 @@ export type LiveNoteDoc = {
   text: string;
   createdAt: Date;
   readAt: Date | null;
+  /** La réponse de l'élève (une seule), absente tant qu'il ou elle n'a pas répondu. */
+  reply?: { text: string; at: Date };
 };
 
 /** Exercice écrit par un·e prof (lib/customExercise.ts). Référencé dans un devoir par `custom:<_id>`. */
@@ -217,6 +223,7 @@ export function collections() {
     liveNotes: db.collection<LiveNoteDoc>("live_notes"),
     customExercises: db.collection<CustomExerciseDoc>("custom_exercises"),
     customSubmissions: db.collection<CustomSubmissionDoc>("custom_submissions"),
+    chatEvents: db.collection<ChatEventDoc>("chat_events"),
     classMessages: db.collection<ClassMessageDoc>("class_messages"),
     classChallenges: db.collection<ClassChallengeDoc>("class_challenges"),
     avatars: db.collection<AvatarDoc>("avatars"),

@@ -1,4 +1,5 @@
 import { collections } from "@/lib/cloud/mongo";
+import { replyView } from "@/lib/liveNotes";
 import { cleanCustomExercise } from "@/lib/customExercise";
 import { access, publicView } from "@/lib/cloud/customs";
 
@@ -20,7 +21,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const notes = await liveNotes.find({ studentId: a.me, exerciseId: a.id }).sort({ createdAt: 1 }).limit(60).toArray();
   if (notes.some((n) => !n.readAt)) await liveNotes.updateMany({ studentId: a.me, exerciseId: a.id, readAt: null }, { $set: { readAt: new Date() } });
   return Response.json(
-    { comments: notes.map((n) => ({ id: n._id.toHexString(), line: n.line, text: n.text, at: n.createdAt.getTime(), teacherId: n.teacherId.toHexString(), isNew: !n.readAt })), owner: false, exercise: publicView(a.doc), work: sub ? { code: sub.code, passed: sub.passed, attempts: sub.attempts } : null },
+    { comments: notes.map((n) => ({ id: n._id.toHexString(), line: n.line, text: n.text, at: n.createdAt.getTime(), teacherId: n.teacherId.toHexString(), isNew: !n.readAt, reply: replyView(n.reply) })), owner: false, exercise: publicView(a.doc), work: sub ? { code: sub.code, passed: sub.passed, attempts: sub.attempts } : null },
     { headers: { "cache-control": "no-store" } },
   );
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ObjectId } from "mongodb";
+import { ObjectId } from "mongodb";
 import type { ChatEvent } from "@/lib/chatLive";
 import { classe, collections, db, grace, intrus, junior, prof } from "./fakeClass";
 
@@ -15,6 +15,7 @@ void collections;
 const chat = await import("@/app/api/classes/[id]/messages/route");
 const flux = await import("@/app/api/classes/[id]/messages/flux/route");
 const classesRoute = await import("@/app/api/classes/route");
+const relay = await import("@/lib/cloud/relay");
 const { MAX_PER_USER } = await import("@/lib/realtime");
 
 const id = classe.toHexString();
@@ -51,7 +52,7 @@ const kinds = (s: { got: ChatEvent[] }) => s.got.map((e) => e.type);
 beforeEach(async () => {
   opened.splice(0).forEach((f) => f());
   await tick();
-  Object.assign(db, { messages: [], seen: {}, members: [junior, grace] });
+  Object.assign(db, { events: [], down: false, messages: [], seen: {}, members: [junior, grace] });
 });
 
 describe("la discussion en direct", () => {
@@ -79,12 +80,12 @@ describe("la discussion en direct", () => {
     expect(kinds(p)).toEqual(["pret", "message"]);
   });
 
-  it("« écrit » ne touche pas à la base, et ne revient pas à son auteur·rice", async () => {
+  it("« écrit » ne relit pas l'accès en base (seulement le relais), et ne revient pas à son auteur·rice", async () => {
     const [j, g] = [await listen(junior), await listen(grace)];
     db.calls = 0;
     await post(junior, { typing: true });
     await tick();
-    expect(db.calls).toBe(0);
+    expect(db.calls).toBeLessThanOrEqual(2); // déposer l'événement et, de temps en temps, faire le ménage
     expect(kinds(g)).toEqual(["pret", "ecrit"]);
     expect(kinds(j)).toEqual(["pret"]);
     expect((await post(intrus, { typing: true })).status).toBe(403);
@@ -133,5 +134,65 @@ describe("la discussion en direct", () => {
     open[0].stop();
     await tick();
     expect((await listen(junior)).status).toBe(200);
+  });
+});
+
+describe("deux serveurs sur la même base (site local et site en ligne)", () => {
+  const other = (what: object) => db.events.push({ _id: new ObjectId(), from: "autre-serveur", at: new Date(), ...what });
+  const room = `chat:${id}`;
+
+  it("ce qui se passe sur l'autre serveur arrive ici, une seule fois, sauf à son auteur·rice", async () => {
+    const [g, j] = [await listen(grace), await listen(junior)];
+    other({ room, event: { type: "ecrit", id: junior.toHexString(), name: "Junior" }, except: junior.toHexString() });
+    other({ room, event: { type: "message", message: { id: "m", text: "Depuis l'autre site" } }, except: null });
+    await relay.readOthers();
+    await relay.readOthers();
+    await tick();
+    expect(kinds(g)).toEqual(["pret", "ecrit", "message"]);
+    expect(kinds(j)).toEqual(["pret", "message"]);
+  });
+
+  it("ce qui se passe ici est déposé pour l'autre serveur, et ne revient pas en double", async () => {
+    const g = await listen(grace);
+    await post(junior, { text: "Bonjour" });
+    await post(junior, { typing: true });
+    await relay.readOthers();
+    await tick();
+    expect(db.events.map((e) => (e.event as ChatEvent).type)).toEqual(["message", "ecrit"]);
+    expect(db.events[0]).toMatchObject({ room, except: null });
+    expect(kinds(g)).toEqual(["pret", "message", "ecrit"]);
+  });
+
+  it("un·e élève retiré·e sur l'autre serveur est coupé·e ici aussi", async () => {
+    const g = await listen(grace);
+    other({ leave: { userId: grace.toHexString(), classId: id } });
+    await relay.readOthers();
+    await tick();
+    expect(g.closed).toBe(true);
+  });
+
+  it("la lecture tourne toute seule, et un relais en panne fait relire les listes au lieu de les figer", async () => {
+    await new Promise((r) => setTimeout(r, 2500)); // l'écoute des tests précédents s'arrête d'elle-même
+    vi.useFakeTimers();
+    try {
+      const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+      as(grace);
+      const got: string[] = [];
+      const r = await flux.GET(req(""), ctx);
+      const reader = r.body!.pipeThrough(new TextDecoderStream()).getReader();
+      void (async () => { for (;;) { const x = await reader.read(); if (x.done) return; for (const l of x.value.split("\n")) if (l.startsWith("data: ")) got.push((JSON.parse(l.slice(6)) as ChatEvent).type); } })();
+      other({ room, event: { type: "supprime", id: "m" }, except: null });
+      await wait(1500);
+      expect(got).toEqual(["pret", "supprime"]);
+      db.down = true;
+      const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+      await wait(23_000);
+      expect(got.filter((k) => k === "pret").length).toBe(3);
+      expect(quiet).toHaveBeenCalledTimes(1);
+      quiet.mockRestore();
+      await reader.cancel();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

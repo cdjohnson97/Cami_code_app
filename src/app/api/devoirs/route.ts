@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { currentUserId } from "@/lib/app/requestUser";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
+import { replyView } from "@/lib/liveNotes";
 import { validateDevoir } from "@/lib/cloud/shape";
 import { cleanExerciseIds, devoirExercises, devoirRow } from "@/lib/devoirs";
 import { customObjectId, isCustomId } from "@/lib/devoirs";
@@ -70,7 +71,7 @@ export async function GET(request: Request) {
           const e = exerciseLabel(id, titles);
           // Où l'ouvrir : le chapitre du cours, ou la page de l'exercice du prof.
           const href = e.custom ? `/eleve/exercice/${encodeURIComponent(id)}` : e.chapterId ? `/chapitre/${e.chapterId}` : null;
-          return { id, title: e.title, chapterId: e.chapterId, chapterTitle: e.chapterTitle, custom: e.custom, href, ...(row ? { status: row.cells[i].status, late: row.cells[i].late, comments: notes.filter((n) => n.exerciseId === id).slice(0, 5).map((n) => ({ id: n._id.toHexString(), line: n.line, text: n.text })) } : {}) };
+          return { id, title: e.title, chapterId: e.chapterId, chapterTitle: e.chapterTitle, custom: e.custom, href, ...(row ? { status: row.cells[i].status, late: row.cells[i].late, comments: notes.filter((n) => n.exerciseId === id).slice(0, 5).map((n) => ({ id: n._id.toHexString(), line: n.line, text: n.text, reply: replyView(n.reply) })) } : {}) };
         }),
         title: d.title,
         dueDate: d.dueDate?.toISOString() ?? null,

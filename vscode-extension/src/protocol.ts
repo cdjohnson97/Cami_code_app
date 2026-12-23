@@ -27,7 +27,9 @@ export type ToPanel =
   | { type: "typing" }
   /** Commentaire de l'enseignant·e sur une ligne (classe en direct) ; `done` le retire. */
   | { type: "note"; note: { id: string; teacher: string; photo: string | null; text: string; line: number; exercise: string } }
-  | { type: "noteDone"; id: string };
+  | { type: "noteDone"; id: string }
+  /** La réponse n'est pas partie : le panneau garde le texte et dit pourquoi. */
+  | { type: "noteError"; id: string; error: string };
 
 export type FromPanel =
   | { type: "ready" | "run" | "check" | "reset" | "signIn" | "solution" }
@@ -35,4 +37,5 @@ export type FromPanel =
   | { type: "gitFile"; name: string }
   | { type: "gitPr"; action: "ouvrir" | "fusionner"; branch: string }
   | { type: "next"; id: string }
-  | { type: "noteShow" | "noteSeen"; id: string };
+  | { type: "noteShow" | "noteSeen"; id: string }
+  | { type: "noteReply"; id: string; text: string };

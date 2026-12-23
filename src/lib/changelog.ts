@@ -10,6 +10,16 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.29.0",
+    date: "2026-12-23",
+    title: "Réponds aux commentaires de ton prof",
+    items: [
+      { emoji: "↩️", text: "Ton prof a commenté une ligne de ton code ? Le bouton « Répondre » lui envoie ta réponse ou ta question." },
+      { emoji: "🔔", text: "Un commentaire ouvert depuis la cloche s’affiche maintenant dans le chapitre, à côté de ton code." },
+      { emoji: "💬", text: "La discussion de classe s’actualise de nouveau toute seule, même quand vous n’utilisez pas KyaCode au même endroit." },
+    ],
+  },
+  {
     version: "1.28.2",
     date: "2026-12-22",
     title: "La discussion de classe en direct",

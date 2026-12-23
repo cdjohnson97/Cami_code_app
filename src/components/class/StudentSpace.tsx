@@ -1,5 +1,6 @@
 "use client";
 
+import type { NoteReply } from "@/lib/liveNotes";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
@@ -18,7 +19,7 @@ export type DevoirExercise = {
   custom?: boolean;
   status?: "passed" | "started" | "todo";
   late?: boolean;
-  comments?: { id: string; line: number; text: string }[];
+  comments?: { id: string; line: number; text: string; reply?: NoteReply | null }[];
 };
 export type Devoir = { id: string; exercises?: DevoirExercise[]; title: string; dueDate: string | null; startAt?: string | null; endAt?: string | null; createdAt: string; passed?: number; total?: number; state?: "done" | "in_progress" | "todo" };
 export type ClassBadge = { id: string; name: string; description: string; icon: string; mine?: boolean };

@@ -9,6 +9,18 @@ export type NoteInput = { exerciseId: string; line: number; text: string };
 /** Ce que reçoit l'élève. */
 export type TeacherNote = NoteInput & { id: string; teacher: string; createdAt: number };
 
+/** La réponse de l'élève à un commentaire : une seule par commentaire ; pour continuer, le ou la prof écrit un nouveau mot. */
+export type NoteReply = { text: string; at: number };
+
+export function cleanReply(body: unknown): string | null {
+  const raw = body && typeof body === "object" ? (body as Record<string, unknown>).text : null;
+  const text = typeof raw === "string" ? raw.trim() : "";
+  return text && text.length <= NOTE_MAX ? text : null;
+}
+
+/** La réponse telle qu'on l'envoie au navigateur. */
+export const replyView = (r: { text: string; at: Date } | undefined): NoteReply | null => (r ? { text: r.text, at: r.at.getTime() } : null);
+
 export function cleanNote(body: unknown): NoteInput | null {
   if (!body || typeof body !== "object") return null;
   const b = body as Record<string, unknown>;

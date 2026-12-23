@@ -9,7 +9,7 @@ export const classe = new ObjectId();
 export const NAMES: Record<string, string> = { [prof.toHexString()]: "Mme Bénie", [junior.toHexString()]: "Junior", [grace.toHexString()]: "Grâce", [intrus.toHexString()]: "Intrus" };
 
 type Doc = Record<string, unknown> & { _id: ObjectId };
-export const db = { messages: [] as Doc[], seen: {} as Record<string, Record<string, Date>>, calls: 0, members: [junior, grace] };
+export const db = { messages: [] as Doc[], seen: {} as Record<string, Record<string, Date>>, calls: 0, /** `chat_events` : ce que les serveurs se disent */ events: [] as Doc[], down: false, members: [junior, grace] };
 
 const same = (a: unknown, b: unknown) => (b instanceof ObjectId ? b.equals(a as ObjectId) : (a ?? null) === (b ?? null));
 const match = (d: Doc, f: Record<string, unknown>) =>
@@ -19,6 +19,14 @@ const match = (d: Doc, f: Record<string, unknown>) =>
   });
 
 const tables = {
+  chatEvents: {
+    updateOne: async (f: { _id: ObjectId }, u: { $set: object }) => void db.events.push({ ...f, ...u.$set, at: new Date() }),
+    deleteMany: async () => {},
+    find: (f: { from: { $ne: string } }) => {
+      const cursor = { sort: () => cursor, limit: () => cursor, toArray: async () => { if (db.down) throw new Error("panne"); return db.events.filter((e) => e.from !== f.from.$ne); } };
+      return cursor;
+    },
+  },
   classes: {
     findOne: async (f: { _id: ObjectId }) => (f._id.equals(classe) ? { _id: classe, name: "Seconde B", teacherId: prof, members: db.members.map((userId) => ({ userId, role: "student" })) } : null),
     updateOne: async (_: unknown, u: { $pull: { members: { userId: ObjectId } } }) => void (db.members = db.members.filter((m) => !m.equals(u.$pull.members.userId))),
