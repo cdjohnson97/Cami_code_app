@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { getCompletions, type Completion } from "@/lib/completions";
 import { findMission as findGitMission } from "@/lib/git/course";
 import { diagnose } from "@/lib/diagnostics";
+import { NOTE_MAX } from "@/lib/liveNotes";
 import { PASTE_LIMIT, pasteStatus, withPaste } from "@/lib/pasteQuota";
 import {
   emptyLocal, exerciseFileName, FILE_GLOB, findExercise as findCourse, finishedChapter, idOfFile, insertedPart, isBlockInsert, isGitMission, mergeWithAccount, missionEntry, missionTree, squash, nextExercise, recordPass, runCode,
@@ -353,6 +354,7 @@ function showPanel(id: string) {
       }
       else if (m.type === "noteShow") void showNoteLine(m.id);
       else if (m.type === "noteSeen") noteSeen(m.id);
+      else if (m.type === "noteReply") void replyNote(m.id, m.text).then((error) => error && post({ type: "noteError", id: m.id, error }));
     });
     panel.webview.html = panelHtml(panel.webview);
     return;
@@ -576,9 +578,10 @@ async function receiveNote(n: Note) {
     panel.reveal(vscode.ViewColumn.Beside, true);
   } else {
     void vscode.window
-      .showInformationMessage(`💬 ${n.teacher} (« ${found.exercise.title} », ligne ${n.line}) : ${n.text}`, "Voir la ligne", "Compris !")
+      .showInformationMessage(`💬 ${n.teacher} (« ${found.exercise.title} », ligne ${n.line}) : ${n.text}`, "Voir la ligne", "Répondre", "Compris !")
       .then((choice) => {
         if (choice === "Voir la ligne") void showNoteLine(n.id);
+        else if (choice === "Répondre") void askReply(n);
         else if (choice === "Compris !") noteSeen(n.id);
       });
   }
@@ -625,12 +628,35 @@ async function showNoteLine(id: string) {
 }
 
 /** « Compris ! » : le surlignage disparaît et l'enseignant·e voit « lu ». */
-function noteSeen(id: string) {
+function noteSeen(id: string, tell = true) {
   notes.delete(id);
   seenNotes.add(id);
   decorateNotes();
   post({ type: "noteDone", id });
-  void api(`/api/notes/${id}/lu`, { method: "POST" }).catch(() => undefined);
+  if (tell) void api(`/api/notes/${id}/lu`, { method: "POST" }).catch(() => undefined);
+}
+
+/** Envoie la réponse de l'élève (qui vaut « lu »). Renvoie null si elle est partie, sinon ce qui ne va pas. */
+async function replyNote(id: string, text: string): Promise<string | null> {
+  try {
+    const r = await api(`/api/notes/${id}/reponse`, { method: "POST", body: JSON.stringify({ text }) });
+    if (!r.ok) return ((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? "Ta réponse n’est pas partie. Réessaie.";
+  } catch {
+    return "Pas de connexion : ta réponse n’est pas partie. Réessaie.";
+  }
+  noteSeen(id, false);
+  return null;
+}
+
+/** Panneau de Kya fermé : la réponse s'écrit dans la barre du haut, et revient telle quelle si l'envoi échoue. */
+async function askReply(n: Note, value = "", problem?: string) {
+  const text = await vscode.window.showInputBox({
+    title: `Répondre à ${n.teacher}`, prompt: problem ?? n.text, value, ignoreFocusOut: true,
+    validateInput: (t) => (t.trim().length > NOTE_MAX ? `${NOTE_MAX} caractères au plus` : null),
+  });
+  if (!text?.trim()) return;
+  const error = await replyNote(n.id, text.trim());
+  if (error) await askReply(n, text, error);
 }
 
 // ---------- compte et synchronisation ----------

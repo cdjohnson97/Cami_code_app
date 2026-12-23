@@ -46,16 +46,17 @@ export async function GET() {
     }
   }
   const ids = [...classOf.keys()].map((k) => new ObjectId(k));
-  const [u, prog, pref, devs, reads] = await Promise.all([
+  const [u, prog, pref, devs, reads, answered] = await Promise.all([
     users.find({ _id: { $in: ids } }, { projection: { name: 1, live: 1 } }).toArray(),
     progress.find({ _id: { $in: ids } }, { projection: { completed: 1, completedAt: 1, code: 1, passAttempts: 1, usedSolution: 1, usedPaste: 1 } }).toArray(),
     preferences.find({ _id: { $in: ids } }, { projection: { name: 1 } }).toArray(),
     devoirs.find({ classId: { $in: cls.map((c) => c._id) } }).sort({ dueDate: 1, createdAt: -1 }).limit(40).toArray(),
     liveNotes.find({ teacherId: meId, readAt: { $gte: new Date(now - 14 * DAY) } }).sort({ readAt: -1 }).limit(100).toArray(),
+    liveNotes.find({ teacherId: meId, "reply.at": { $gte: new Date(now - 14 * DAY) } }).sort({ "reply.at": -1 }).limit(50).toArray(),
   ]);
   const progById = new Map(prog.map((p) => [p._id.toHexString(), p]));
   const devIds = devs.flatMap((d) => devoirExercises(d));
-  const [customDone, customNames] = await Promise.all([customStates(devIds, ids), customTitles(devIds)]);
+  const [customDone, customNames] = await Promise.all([customStates(devIds, ids), customTitles([...devIds, ...answered.map((n) => n.exerciseId)])]);
   const passedEx = (studentId: string, x: string) =>
     isCustomId(x) ? !!customDone.get(studentId)?.[x]?.passed : !!(progById.get(studentId)?.completed as Record<string, boolean> | undefined)?.[x];
   const nameById = new Map(pref.map((p) => [p._id.toHexString(), p.name]));
@@ -144,6 +145,9 @@ export async function GET() {
     students,
     recent: recent.slice(0, 500),
     reads: reads.map((n) => ({ at: n.readAt!.getTime(), studentId: n.studentId.toHexString(), text: n.text })),
+    replies: answered
+      .filter((n) => classOf.get(n.studentId.toHexString())?.includes(n.classId.toHexString()))
+      .map((n) => ({ id: n._id.toHexString(), classId: n.classId.toHexString(), studentId: n.studentId.toHexString(), exerciseId: n.exerciseId, title: exerciseLabel(n.exerciseId, customNames).title, line: n.line, text: n.reply!.text, at: n.reply!.at.getTime() })),
     hardest,
     devoirs: devs.map((d) => {
       const k = d.classId.toHexString();

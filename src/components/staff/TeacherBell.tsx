@@ -18,13 +18,14 @@ const LOOK: Record<TeacherNotif["kind"], { icon: string; bg: string }> = {
   finished: { icon: "✅", bg: "var(--success-soft)" },
   chat: { icon: "💬", bg: "var(--accent-soft)" },
   prive: { icon: "✉️", bg: "var(--accent-soft)" },
+  reponse: { icon: "↩️", bg: "var(--accent-soft)" },
   late: { icon: "⏰", bg: "var(--error-soft)" },
 };
 
 export default function TeacherBell() {
   const router = useRouter();
   const data = useTeacherBoard((s) => s.data);
-  const [student, setStudent] = useState<{ id: string; classId: string } | null>(null);
+  const [student, setStudent] = useState<{ id: string; classId: string; exerciseId?: string } | null>(null);
 
   useEffect(() => {
     const tick = () => {
@@ -53,7 +54,7 @@ export default function TeacherBell() {
     if (n.kind === "chat") open(`/enseignant/discussions?classe=${n.classId}`);
     else if (n.kind === "prive") open(`/enseignant/discussions?classe=${n.classId}&eleve=${n.studentId}`);
     else if (n.kind === "finished" || n.kind === "late") open(`/enseignant/classes/${n.classId}?onglet=devoirs`);
-    else if (n.studentId) setStudent({ id: n.studentId, classId: n.classId });
+    else if (n.studentId) setStudent({ id: n.studentId, classId: n.classId, exerciseId: n.exerciseId });
   }
 
   return (
@@ -69,7 +70,7 @@ export default function TeacherBell() {
       {student &&
         createPortal(
           <Suspense fallback={null}>
-            <StudentLivePanel classId={student.classId} studentId={student.id} onClose={() => setStudent(null)} />
+            <StudentLivePanel classId={student.classId} studentId={student.id} exerciseId={student.exerciseId} onClose={() => setStudent(null)} />
           </Suspense>,
           document.body,
         )}

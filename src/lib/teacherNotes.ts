@@ -27,17 +27,22 @@ export function receiveNotes(incoming: TeacherNote[]) {
   if (fresh.length) set({ notes: [...state.notes, ...fresh] });
 }
 
+/** Un mot rouvert depuis la cloche, même ancien : il passe en premier. */
+export function openNote(note: TeacherNote) {
+  if (!done.has(note.id)) set({ notes: [note, ...state.notes.filter((n) => n.id !== note.id)] });
+}
+
 export function markLine(exerciseId: string, line: number) {
   set({ marked: { exerciseId, line } });
 }
 
-/** « Compris ! » : le commentaire disparaît, la ligne n'est plus surlignée, le prof voit « lu ». */
-export function dismissNote(id: string) {
+/** « Compris ! » : le commentaire disparaît, la ligne n'est plus surlignée, le prof voit « lu ». `tell` false : déjà dit au serveur (une réponse vaut lecture). */
+export function dismissNote(id: string, tell = true) {
   done.add(id);
   const note = state.notes.find((n) => n.id === id);
   const stillMarked = note && state.marked?.exerciseId === note.exerciseId && state.marked.line === note.line;
   set({ notes: state.notes.filter((n) => n.id !== id), marked: stillMarked ? null : state.marked });
-  void apiFetch(`/api/notes/${id}/lu`, { method: "POST" }).catch(() => undefined);
+  if (tell) void apiFetch(`/api/notes/${id}/lu`, { method: "POST" }).catch(() => undefined);
 }
 
 export function useTeacherNotes(): TeacherNote[] {

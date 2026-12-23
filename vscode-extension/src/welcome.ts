@@ -27,7 +27,7 @@ const STUDENT: Step[] = [
   { title: "Fais tes devoirs", text: "« Mes devoirs » montre ce que ta classe attend de toi, avec la date. Les exercices écrits par ton prof s’ouvrent ici aussi, et il voit quand tu as réussi.", action: ["kyacode.mesDevoirs.focus", "Voir mes devoirs"] },
   { title: "Va plus loin", text: "En bas du parcours : Git, SQL, les sites web, les données et les jeux. Il faut un compte. Ta page, tes graphiques et ton jeu s’affichent à droite. Rien à installer, et tes propres dossiers ne sont jamais touchés." },
   { title: "Écris ton code toi-même", text: "Tu as 5 collages par 24 heures, partagés avec le site. Un bloc écrit par un assistant d’intelligence artificielle compte aussi." },
-  { title: "Lis les mots de ton prof", text: "Si ton prof laisse un mot, il arrive dans le panneau de Kya et la ligne devient orange." },
+  { title: "Lis les mots de ton prof", text: "Si ton prof laisse un mot, il arrive dans le panneau de Kya et la ligne devient orange. Le bouton « Répondre » lui envoie ta réponse." },
   { title: "Retrouve tout sur le site", text: "Ta progression est la même ici et sur le site. La discussion et les messages de ta classe sont sur le site.", action: ["kyacode.sync", "Synchroniser maintenant"] },
 ];
 

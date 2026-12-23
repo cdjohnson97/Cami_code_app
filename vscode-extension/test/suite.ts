@@ -155,7 +155,7 @@ export async function run() {
     const t0 = Date.now();
     let code = first.exercise.starter;
     let role = "teacher";
-    const notes: { id: string; line: number; text: string; createdAt: number; readAt: number | null }[] = [];
+    const notes: { id: string; line: number; text: string; createdAt: number; readAt: number | null; reply?: { text: string; at: number } }[] = [];
     const posted: unknown[] = [];
     const given: { classId: string; exerciseIds: string[]; title: string; dueDate: string | null }[] = [];
     const own = { id: "custom:abc", title: "Table de sept", instr: "Affiche la table", lang: "python", starter: "# ici", solution: "print(7)", tests: [{ call: "", expected: "7", hidden: false }] };
@@ -232,6 +232,14 @@ export async function run() {
       await teacher.send({ thread, text: " Bien vu ! " });
       assert.deepEqual(posted, [{ exerciseId: first.exercise.id, line: 2, text: "Bien vu !" }]);
       assert.deepEqual(anonymous, []);
+
+      // L'élève répond : sa réponse arrive sous le mot, dans le même fil (celui où le prof écrit peut-être).
+      const threadsOf = () => (teacher as unknown as { threads: Map<string, { list: vscode.CommentThread[] }> }).threads.get(doc.uri.toString())!.list;
+      const wordThread = threadsOf()[0];
+      notes[0].reply = { text: "Merci, je corrige", at: t0 };
+      await wait(4000);
+      assert.equal(threadsOf()[0], wordThread);
+      assert.deepEqual(wordThread.comments.map((c) => [c.author.name, c.body]), [["Toi", "Bien vu !"], ["Merveille", "Merci, je corrige"]]);
 
       // Exercices à donner : les siens en premier, puis tout le cours, sans verrou.
       const roots = exercises.children();

@@ -4,7 +4,7 @@ import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { isPlainObject } from "@/lib/cloud/shape";
 import { checkAdminAccess } from "@/app/admin/access";
-import { disconnect } from "@/lib/realtime";
+import { disconnect } from "@/lib/cloud/relay";
 
 // Codes d'invitation : 6 majuscules/chiffres, uniques.
 function makeCode(): string {

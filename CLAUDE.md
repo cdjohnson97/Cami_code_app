@@ -281,7 +281,8 @@ prod demande un rebuild. Désactivé, la carte « Compte » est absente, `/api/a
 - `progress` et `preferences` : un document par utilisateur, avec `_id` = `users._id`. Les
   champs de chacun sont listés dans `PROGRESS_KEYS` / `PREFERENCE_KEYS` (`lib/cloud/shape.ts`).
   `sidebarCollapsed` reste volontairement local à l'appareil.
-- Il n'y a pas d'index à créer : toutes les lectures se font par `_id`.
+- Index : liste dans `scripts/index-liste.mjs` (testée) ; `npm run index:voir` / `index:creer` / `index:retirer` (2026-12-22). **Créés par l'utilisateur le 2026-12-23** (18, selon lui) ;
+  c'est lui qui lance la commande. Une nouvelle recherche fréquente autre que par `_id` → ajoute son index à la liste.
 
 **Sécurité** : `/api/me` prend l'id utilisateur uniquement dans la session (jamais dans la
 requête). Il valide chaque champ reçu via le schéma de `shape.ts` (clé inconnue, mauvais type,
@@ -1244,6 +1245,15 @@ défi de la semaine). Design : `docs/superpowers/specs/2026-12-14-classe-en-dire
   Vérifié dans Chromium avec l'API simulée (prof : ouvrir, commenter ; élève : bulle, ligne surlignée, « lu ») ;
   **pas** contre une base, et le panneau VS Code n'a pas été testé à l'œil.
 
+## Répondre aux commentaires du prof (2026-12-23, 1.29.0)
+
+L'élève répond à un commentaire (`live_notes.reply`, une seule réponse par commentaire ; pour continuer, le ou la prof écrit un nouveau mot).
+- `POST /api/notes/[id]/reponse` (session ou jeton) : seulement l'élève à qui le mot est adressé ; vaut « lu » ; prévient le ou la prof (sorte `reponses`).
+- Élève : `NoteReply` / `NoteReplyForm` (`components/class/NoteReply.tsx`) dans la bulle du Professeur, les devoirs et la page d'un exercice de prof. Un
+  mot ouvert depuis la cloche passe par `openNote` : la bulle le montre dans le chapitre, même ancien ou sur tout l'exercice (ligne 0).
+- Prof : réponse sous le mot dans `StudentLivePanel` et dans la cloche (`Dashboard.replies`) ; `?eleve=&exercice=` sur la page d'une classe ouvre le code.
+- VS Code 0.11.0 : répondre depuis le panneau de Kya ou la notification, réponse dans le fil côté prof. À publier **après** le serveur 1.29.0.
+
 ## Tableau de bord enseignant (2026-12-14)
 
 L'accueil `/enseignant` (demande de l'utilisateur : « il n'y a presque rien à part créer une classe ») est un tableau
@@ -1647,8 +1657,10 @@ endormi ; dans l'appli Android il était toujours vrai, faute de la permission `
 Avant, chaque fenêtre relisait MongoDB toutes les 4 s. Maintenant une connexion reste ouverte (Server-Sent Events) : sans nouveau message, aucune requête.
 - `GET /api/classes/[id]/messages/flux` (`?eleve=` en privé) → `openStream` (`lib/chatStream.ts`). Accès vérifié à l'ouverture ; fermée au bout de 10 à 12 min, le
   navigateur revient et l'accès est revérifié. `removeMember` appelle `disconnect` : un·e élève retiré·e est coupé·e tout de suite.
-- `lib/realtime.ts` : qui a quelle discussion ouverte, **en mémoire d'un seul serveur**. Avec plusieurs serveurs, brancher un relais (Redis…) dans `publish`,
-  et nulle part ailleurs. « Écrit » n'est plus jamais écrit en base (la collection `typing` ne sert plus).
+- `lib/realtime.ts` : qui a quelle discussion ouverte, **en mémoire de ce serveur**. Les routes passent par `lib/cloud/relay.ts` (2026-12-23), qui prévient aussi
+  les autres serveurs : événements déposés dans `chat_events` (effacés après une minute), relus chaque seconde tant que quelqu'un a une discussion ouverte ici.
+  Avant, un prof sur `localhost` et un élève sur le site en ligne (même base) ne se voyaient plus : ni messages, ni « écrit ». Relais en panne → listes
+  relues toutes les 10 s. Les deux serveurs doivent être en 1.29.0 ou plus.
 - `lib/chatLive.ts` (pur, testé) : les événements et leur effet. `useChatStream` : ouvert seulement page visible, liste relue à chaque (re)connexion ; si le
   direct ne passe pas, relecture toutes les 10 s. « Vu » part du navigateur qui a vraiment reçu le message.
 - L'en-tête `no-transform` est nécessaire : sans lui, la compression retient les messages.

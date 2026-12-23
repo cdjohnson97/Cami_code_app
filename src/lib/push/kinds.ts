@@ -9,11 +9,12 @@ export const PUSH_KINDS = {
   annonces: "Annonces",
   badges: "Badges reçus",
   rendus: "Un·e élève réussit un de tes exercices",
+  reponses: "Un·e élève répond à ton commentaire",
 } as const;
 export type PushKind = keyof typeof PUSH_KINDS;
 
 export const STUDENT_KINDS: PushKind[] = ["devoirs", "retards", "commentaires", "prive", "messages", "annonces", "badges"];
-export const TEACHER_KINDS: PushKind[] = ["prive", "messages", "retards", "rendus"];
+export const TEACHER_KINDS: PushKind[] = ["prive", "messages", "retards", "rendus", "reponses"];
 
 export type PushMessage = { title: string; body: string; /** chemin interne ouvert au clic */ url: string; /** une notification plus récente de même `tag` remplace l'ancienne */ tag: string };
 

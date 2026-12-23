@@ -94,7 +94,16 @@ export function LiveBoard({ classId }: { classId: string }) {
   const [at, setAt] = useState<{ server: number; local: number } | null>(null);
   const [tick, setTick] = useState(() => Date.now());
   const [failed, setFailed] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  // ?eleve=…&exercice=… (notification « t’a répondu ») ouvre directement le code de cet élève.
+  const [open, setOpen] = useState<{ id: string; exerciseId?: string } | null>(() => {
+    const q = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+    const id = q.get("eleve");
+    return id ? { id, exerciseId: q.get("exercice") ?? undefined } : null;
+  });
+  const close = () => {
+    setOpen(null);
+    if (window.location.search.includes("eleve=")) window.history.replaceState(null, "", window.location.pathname); // sinon il se rouvrirait
+  };
 
   useEffect(() => {
     let stop = false;
@@ -152,7 +161,7 @@ export function LiveBoard({ classId }: { classId: string }) {
       <ul className="m-0 grid grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
         <AnimatePresence initial={false}>
           {cards.map((c) => (
-            <StudentCard key={c.id} c={c} now={now} onOpen={() => setOpen(c.id)} />
+            <StudentCard key={c.id} c={c} now={now} onOpen={() => setOpen({ id: c.id })} />
           ))}
         </AnimatePresence>
       </ul>
@@ -161,7 +170,7 @@ export function LiveBoard({ classId }: { classId: string }) {
         Un·e élève est actif·ve s’il ou elle a agi sur KyaCode (site ou VS Code) dans les 2 dernières minutes.
         Clique sur un·e élève pour voir son code en direct et lui laisser un commentaire.
       </p>
-      <AnimatePresence>{open && <StudentLivePanel key={open} classId={classId} studentId={open} onClose={() => setOpen(null)} />}</AnimatePresence>
+      <AnimatePresence>{open && <StudentLivePanel key={open.id} classId={classId} studentId={open.id} exerciseId={open.exerciseId} onClose={close} />}</AnimatePresence>
     </div>
   );
 }

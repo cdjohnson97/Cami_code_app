@@ -93,7 +93,9 @@ export async function GET() {
     comments: notes.map((n) => {
       const e = exerciseLabel(n.exerciseId, titles);
       const teacher = (tp.find((x) => x._id.equals(n.teacherId))?.name as string | undefined) || tu.find((x) => x._id.equals(n.teacherId))?.name || "Ton prof";
-      return { id: n._id.toHexString(), teacher, exercise: e.title, text: n.text, at: n.createdAt.getTime(), href: e.custom ? `/eleve/exercice/${encodeURIComponent(n.exerciseId)}` : `/chapitre/${e.chapterId}` };
+      // Exercice du cours : le mot s'affiche dans le chapitre, où l'élève peut répondre.
+      const note = e.custom ? undefined : { id: n._id.toHexString(), exerciseId: n.exerciseId, line: n.line, text: n.text, teacher, createdAt: n.createdAt.getTime() };
+      return { note, id: n._id.toHexString(), teacher, exercise: e.title, text: n.text, at: n.createdAt.getTime(), href: e.custom ? `/eleve/exercice/${encodeURIComponent(n.exerciseId)}` : `/chapitre/${e.chapterId}` };
     }),
     chat: { unread, last: last(lastMsg) },
     prive: { unread: privateUnread, last: last(lastPrivate) },
