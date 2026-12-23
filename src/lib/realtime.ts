@@ -1,7 +1,7 @@
 import type { ChatEvent } from "./chatLive";
 
-// Qui a quelle discussion ouverte, en mémoire du serveur (2026-12-22). Une seule porte : `publish`. Avec plusieurs serveurs,
-// chacun ne connaît que ses lecteurs : c'est ici, et seulement ici, qu'il faudra brancher un relais (Redis, change stream).
+// Qui a quelle discussion ouverte, en mémoire de CE serveur (2026-12-22). Les routes n'appellent pas `publish` ni `disconnect`
+// d'ici, mais ceux de `lib/cloud/relay.ts`, qui préviennent aussi les autres serveurs.
 
 export type Listener = { room: string; userId: string; name: string; send: (e: ChatEvent) => void; close: () => void };
 
@@ -27,6 +27,13 @@ export function subscribe(l: Listener): (() => void) | null {
 export function publish(room: string, event: ChatEvent, except?: string) {
   for (const l of [...(rooms.get(room) ?? [])]) if (l.userId !== except) l.send(event);
 }
+
+/** Envoie à toutes les discussions ouvertes sur ce serveur. */
+export function broadcast(event: ChatEvent) {
+  for (const l of all()) l.send(event);
+}
+
+export const anyone = () => rooms.size > 0;
 
 /** Cette personne a cette discussion ouverte : son accès a donc déjà été vérifié, inutile de relire la base. */
 export function listening(room: string, userId: string): Listener | undefined {

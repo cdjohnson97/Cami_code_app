@@ -59,7 +59,8 @@ ul { padding-left: 18px; }
 .teacher-note b { display: block; color: #E8902A; }
 .teacher-note .where { font-size: 12px; opacity: .75; }
 .teacher-note p { margin: 6px 0 8px; font-size: 14px; }
-.teacher-note .row { display: flex; gap: 6px; flex-wrap: wrap; }
+.teacher-note .row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.teacher-note textarea { box-sizing: border-box; width: 100%; margin: 4px 0 8px; padding: 6px 8px; resize: vertical; border-radius: 8px; border: 1px solid var(--vscode-input-border, #8886); background: var(--vscode-input-background); color: var(--vscode-input-foreground); font: inherit; }
 
 /* Photo de profil (ou initiale) : l'élève en haut du panneau, le ou la prof sur un commentaire. */
 .me { display: flex; align-items: center; gap: 8px; font-weight: 600; }

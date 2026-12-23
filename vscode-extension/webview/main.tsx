@@ -13,6 +13,7 @@ import { DEFAULT_MISHKA_LOOK, type MishkaLook } from "@/lib/mishka";
 import type { KyaLook } from "@/lib/kyaLook";
 import type { MascotMood } from "@/lib/types";
 import { setSoundEnabled, sfx } from "@/lib/sfx";
+import { NOTE_MAX } from "@/lib/liveNotes";
 import { Text } from "@/components/parts/ui";
 import { useAppStore } from "@/store/useAppStore";
 import { DataMission, GitMission, HtmlMission, JeuMission, missionOf, SolutionOf, SqlMission } from "./Missions";
@@ -69,6 +70,31 @@ function Face({ name, photo }: Person) {
 
 type TeacherNote = Extract<ToPanel, { type: "note" }>["note"];
 
+/** Répondre au mot du prof ; la carte s'en va quand l'extension confirme l'envoi. */
+function NoteReply({ id, error }: { id: string; error?: { text: string } }) {
+  const [text, setText] = useState<string | null>(null);
+  const [sentAfter, setSentAfter] = useState<unknown>(null); // l'erreur connue au moment de l'envoi : une nouvelle = échec
+  const busy = sentAfter !== null && sentAfter === (error ?? "aucune");
+  if (text === null) return <button className="sec" onClick={() => setText("")}>Répondre</button>;
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (busy || !text.trim()) return;
+        setSentAfter(error ?? "aucune");
+        send({ type: "noteReply", id, text: text.trim() });
+      }}
+    >
+      <textarea aria-label="Ta réponse" autoFocus rows={3} maxLength={NOTE_MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="Explique ce que tu as compris, ou pose ta question" />
+      {error && !busy && <p role="alert">{error.text}</p>}
+      <div className="row">
+        <button type="submit" disabled={busy || !text.trim()}>{busy ? "Envoi…" : "Envoyer"}</button>
+        <button type="button" className="sec" onClick={() => setText(null)}>Annuler</button>
+      </div>
+    </form>
+  );
+}
+
 function App() {
   const reduced = useReducedMotion() ?? false;
   const dark = useSyncExternalStore(subscribeTheme, isDark);
@@ -79,6 +105,7 @@ function App() {
   const [says, setSays] = useState(KYA_SAYS.start);
   const [hints, setHints] = useState(0);
   const [notes, setNotes] = useState<TeacherNote[]>([]);
+  const [noteErrors, setNoteErrors] = useState<Record<string, { text: string }>>({});
   const [lines, setLines] = useState<string[]>([]);
   const [code, setCode] = useState<string | null>(null);
   const [live, setLive] = useState("");
@@ -155,6 +182,8 @@ function App() {
         setNotes((cur) => (cur.some((n) => n.id === m.note.id) ? cur : [...cur, m.note]));
         wake("wave", `${m.note.teacher} t’a laissé un mot sur ton code 👇`);
         sfx.pop();
+      } else if (m.type === "noteError") {
+        setNoteErrors((cur) => ({ ...cur, [m.id]: { text: m.error } }));
       } else if (m.type === "noteDone") {
         setNotes((cur) => cur.filter((n) => n.id !== m.id));
       } else if (m.type === "mishka") {
@@ -210,6 +239,7 @@ function App() {
               <button className="sec" onClick={() => send({ type: "noteShow", id: n.id })}>👀 Voir la ligne</button>
               <button onClick={() => send({ type: "noteSeen", id: n.id })}>Compris !</button>
             </div>
+            <NoteReply id={n.id} error={noteErrors[n.id]} />
           </motion.div>
         ))}
       </AnimatePresence>

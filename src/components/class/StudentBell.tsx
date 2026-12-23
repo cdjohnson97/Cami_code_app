@@ -2,6 +2,7 @@
 
 import { NotifBell } from "@/components/NotifBell";
 import { apiFetch } from "@/lib/api";
+import { openNote } from "@/lib/teacherNotes";
 import type { StudentNotifKind } from "@/lib/classNews";
 import { refreshClassNews, useClassNews } from "./useClassNews";
 
@@ -36,9 +37,12 @@ export function StudentBell({ always = false, className }: { always?: boolean; c
         text: n.text,
         at: n.at,
         href: n.href,
-        // Un mot du prof ouvert = lu : il ou elle le voit à côté du commentaire.
+        // Exercice du cours : la bulle du Professeur montre le mot dans le chapitre (« Compris ! » ou « Répondre » le
+        // marque lu). Exercice de prof : sa page montre les mots, l'ouvrir suffit.
         onPick:
-          n.kind === "commentaire"
+          n.note
+            ? () => openNote(n.note!)
+            : n.kind === "commentaire"
             ? () => void apiFetch(`/api/notes/${n.key.slice("commentaire:".length)}/lu`, { method: "POST" }).then(refreshClassNews).catch(() => {})
             : undefined,
       }))}

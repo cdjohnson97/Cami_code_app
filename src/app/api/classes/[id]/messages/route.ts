@@ -7,14 +7,15 @@ import { collections, type ClassMessageDoc } from "@/lib/cloud/mongo";
 import { notify } from "@/lib/cloud/push";
 import { studentIds } from "@/lib/cloud/suivi";
 import { rateLimit } from "@/lib/rateLimit";
-import { listening, publish } from "@/lib/realtime";
+import { publish } from "@/lib/cloud/relay";
+import { listening } from "@/lib/realtime";
 
 // Discussion de classe (2026-12-15) : élèves membres, prof propriétaire et admin.
 // Avec ?eleve=<id>, les mêmes échanges en privé entre cet·te élève et le ou la prof (voir `chatRoom`).
 // Les nouveautés arrivent en direct par `flux/` ; ici on lit l'historique et on écrit.
 // GET  : les 200 derniers messages ; marque la discussion comme lue.
 // POST { text, replyTo? } : écrire, ou répondre à un message précis.
-// POST { typing: true } : « est en train d'écrire », visible quelques secondes par les autres. Jamais écrit en base.
+// POST { typing: true } : « est en train d'écrire », visible quelques secondes par les autres. Gardé une minute au plus en base (relais entre serveurs).
 // POST { seen: true } : un message vient d'arriver sous mes yeux.
 // DELETE ?message=<id> : l'auteur·rice, ou le ou la prof (modération).
 

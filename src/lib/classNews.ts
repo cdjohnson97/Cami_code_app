@@ -1,3 +1,4 @@
+import type { TeacherNote } from "./liveNotes";
 // Ce qui est nouveau pour un·e élève dans sa classe (devoirs, annonces, badges reçus, messages), et les
 // règles d'un message de la discussion de classe. Pur : partagé par les routes et testé.
 
@@ -62,14 +63,14 @@ export function pickThreads<T extends { name: string; last: unknown }>(list: T[]
 
 export type StudentNotifKind = "retard" | "bientot" | "commentaire" | "prive" | "devoir" | "examen" | "badge" | "annonce" | "chat" | "defi";
 /** `key` : la même notification d'une lecture à l'autre. `href` : la page où elle mène. */
-export type StudentNotif = { key: string; kind: StudentNotifKind; at: number; text: string; href: string };
+export type StudentNotif = { key: string; kind: StudentNotifKind; at: number; text: string; href: string; /** le mot du prof à montrer dans le chapitre */ note?: TeacherNote };
 
 export type StudentNewsInput = {
   now: number;
   devoirs: { id: string; title: string; exam: boolean; createdAt: number; isNew: boolean; done: boolean; upcoming: boolean; deadline: number | null }[];
   annonces: { id: string; title: string; at: number }[];
   badges: { id: string; name: string; at: number }[];
-  comments: { id: string; teacher: string; exercise: string; text: string; at: number; href: string }[];
+  comments: { id: string; teacher: string; exercise: string; text: string; at: number; href: string; note?: TeacherNote }[];
   chat: { unread: number; last: { author: string; text: string; at: number } | null };
   prive: { unread: number; last: { author: string; text: string; at: number } | null };
   defi: { id: string; title: string; startAt: number } | null;
@@ -88,7 +89,7 @@ export function studentNotifs(d: StudentNewsInput): StudentNotif[] {
     else if (!x.done && !x.upcoming && left !== null && left >= 0 && left < 86_400_000) out.push({ key: `bientot:${x.id}`, kind: "bientot", at: d.now, text: `« ${x.title} » est à rendre dans moins d’un jour.`, href });
     else if (x.isNew && !x.done) out.push({ key: `devoir:${x.id}`, kind: x.exam ? "examen" : "devoir", at: x.createdAt, text: `${x.exam ? "Nouvel examen" : "Nouveau devoir"} : « ${x.title} ».`, href });
   }
-  for (const c of d.comments) out.push({ key: `commentaire:${c.id}`, kind: "commentaire", at: c.at, text: `${c.teacher} a commenté « ${c.exercise} » : ${short(c.text, 140)}`, href: c.href });
+  for (const c of d.comments) out.push({ key: `commentaire:${c.id}`, kind: "commentaire", at: c.at, text: `${c.teacher} a commenté « ${c.exercise} » : ${short(c.text, 140)}`, href: c.href, ...(c.note ? { note: c.note } : {}) });
   const unread = (n: number) => `${n} message${n > 1 ? "s" : ""} non lu${n > 1 ? "s" : ""}`;
   if (d.prive.unread && d.prive.last) out.push({ key: `prive:${d.prive.last.at}`, kind: "prive", at: d.prive.last.at, text: `${d.prive.last.author} t’a écrit : « ${short(d.prive.last.text)} »`, href: "/eleve/prof" });
   if (d.chat.unread && d.chat.last) out.push({ key: `chat:${d.chat.last.at}`, kind: "chat", at: d.chat.last.at, text: `${unread(d.chat.unread)} dans la discussion. Dernier, de ${d.chat.last.author} : « ${short(d.chat.last.text)} »`, href: "/eleve/discussion" });

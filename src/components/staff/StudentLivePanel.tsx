@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { highlightCode } from "@/lib/highlight";
-import { NOTE_MAX } from "@/lib/liveNotes";
+import { NOTE_MAX, type NoteReply } from "@/lib/liveNotes";
 import type { LiveCard } from "@/lib/classLive";
 import { alertError, toast } from "@/lib/swal";
 import { Avatar, Button, ease } from "./kit";
@@ -16,7 +16,7 @@ import { Icon } from "./icons";
 
 const REFRESH_MS = 3_000;
 
-type Note = { id: string; line: number; text: string; createdAt: number; readAt: number | null };
+type Note = { id: string; line: number; text: string; createdAt: number; readAt: number | null; reply?: NoteReply | null };
 type Data = {
   card: LiveCard;
   exercise: { id: string; title: string; chapter: string; instr: string; lang: string; starter: string } | null;
@@ -25,6 +25,16 @@ type Data = {
   /** Les mots sur tout l'exercice (ligne 0). */
   general?: Note[];
 };
+
+/** La réponse de l'élève sous un commentaire. Pour continuer, le ou la prof clique de nouveau sur la ligne. */
+function Reply({ name, reply }: { name: string; reply?: NoteReply | null }) {
+  if (!reply) return null;
+  return (
+    <p className="m-0 mt-1.5 whitespace-pre-wrap break-words rounded-md px-2.5 py-1.5" style={{ background: "var(--accent-soft)" }}>
+      <b>{name} :</b> {reply.text}
+    </p>
+  );
+}
 
 export function StudentLivePanel({ classId, studentId, exerciseId, onClose }: { classId: string; studentId: string; exerciseId?: string; onClose: () => void }) {
   const [data, setData] = useState<Data | null>(null);
@@ -169,6 +179,7 @@ export function StudentLivePanel({ classId, studentId, exerciseId, onClose }: { 
                         <div key={x.id} className="mx-3 my-1 ml-10 rounded-lg px-3 py-1.5 font-sans text-[13px]" style={{ background: "var(--paper)", border: "1px solid var(--line)", color: "var(--ink)" }}>
                           <span>💬 {x.text}</span>
                           <span className="ml-2 text-[12px]" style={{ color: x.readAt ? "#23A55A" : "var(--ink-soft)" }}>{x.readAt ? "✓ lu" : "envoyé"}</span>
+                          <Reply name={data.card.name} reply={x.reply} />
                         </div>
                       ))}
                       <AnimatePresence>
@@ -228,6 +239,7 @@ export function StudentLivePanel({ classId, studentId, exerciseId, onClose }: { 
                     {data.general.map((x) => (
                       <li key={x.id} className="rounded-lg border-l-4 px-3 py-2 text-[14px]" style={{ borderColor: "var(--accent)", background: "var(--paper)" }}>
                         {x.text} <span className="text-[12.5px]" style={{ color: x.readAt ? "var(--success)" : "var(--ink-soft)" }}>{x.readAt ? "✓ lu" : "envoyé"}</span>
+                        <Reply name={data.card.name} reply={x.reply} />
                       </li>
                     ))}
                   </ul>

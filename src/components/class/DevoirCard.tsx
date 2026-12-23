@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Card, EmptyState, formatDate } from "@/components/staff/kit";
 import { Icon } from "@/components/staff/icons";
 import { devoirDeadline, devoirWhen } from "@/lib/devoirs";
+import { NoteReply } from "./NoteReply";
 import type { Devoir, DevoirExercise } from "./StudentSpace";
 
 // Un devoir (ou un examen) côté élève : quand le rendre, où en est chaque exercice, et les mots du prof.
@@ -64,6 +65,7 @@ function ExerciseRow({ e, locked }: { e: DevoirExercise; locked: boolean }) {
           {e.comments.map((c) => (
             <li key={c.id} className="rounded-lg border-l-4 px-2.5 py-1.5 text-[13.5px]" style={{ borderColor: "var(--accent)", background: "var(--bg-soft)" }}>
               <b>Ton prof{c.line > 0 ? `, ligne ${c.line}` : ""} :</b> {c.text}
+              <NoteReply noteId={c.id} reply={c.reply} />
             </li>
           ))}
         </ul>

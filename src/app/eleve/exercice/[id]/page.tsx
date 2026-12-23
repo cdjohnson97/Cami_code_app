@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
+import { NoteReply } from "@/components/class/NoteReply";
+import type { NoteReply as Reply } from "@/lib/liveNotes";
 import { CodeEditor } from "@/components/CodeEditor";
 import { Button, Card, Loading, Message, PageHeader, Shell, ease } from "@/components/staff/kit";
 import { runCustom, textToHtml, type TestResult } from "@/lib/customExercise";
@@ -13,7 +15,7 @@ import { toast } from "@/lib/swal";
 
 type PublicTest = { hidden: true } | { hidden: false; call: string; expected: string };
 type Exercise = { id: string; title: string; instr: string; lang: "pseudo" | "python"; starter: string; tests: PublicTest[] };
-type Comment = { id: string; line: number; text: string; isNew: boolean };
+type Comment = { id: string; line: number; text: string; isNew: boolean; reply?: Reply | null };
 type Work = { code: string; passed: boolean; attempts: number } | null;
 const SAVE_MS = 1500;
 
@@ -127,6 +129,7 @@ export default function ExerciceProfPage() {
                 {comments.map((c) => (
                   <li key={c.id} className="rounded-lg border-l-4 px-3 py-2 text-[14.5px]" style={{ borderColor: c.isNew ? "var(--warn)" : "var(--accent)", background: "var(--bg-soft)" }}>
                     {c.line > 0 && <b>Ligne {c.line} : </b>}{c.text}
+                    <NoteReply noteId={c.id} reply={c.reply} />
                   </li>
                 ))}
               </ul>

@@ -3,7 +3,7 @@ import { currentUserId } from "@/lib/app/requestUser";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { classForTeacher } from "@/lib/cloud/live";
-import { cleanNote } from "@/lib/liveNotes";
+import { cleanNote, replyView } from "@/lib/liveNotes";
 import { liveCard } from "@/lib/classLive";
 import { findChapterEntry, langKeyFor } from "@/lib/progress";
 import { findExerciseEntry } from "@/lib/staffExercises";
@@ -45,7 +45,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   // installée chez les profs ne sait afficher que des numéros de ligne.
   const comments = async (exerciseId: string) => {
     const docs = await liveNotes.find({ studentId: a.student, exerciseId }).sort({ createdAt: -1 }).limit(60).toArray();
-    const all = docs.reverse().map((n) => ({ id: n._id.toHexString(), line: n.line, text: n.text, createdAt: n.createdAt.getTime(), readAt: n.readAt ? n.readAt.getTime() : null }));
+    const all = docs.reverse().map((n) => ({ id: n._id.toHexString(), line: n.line, text: n.text, createdAt: n.createdAt.getTime(), readAt: n.readAt ? n.readAt.getTime() : null, reply: replyView(n.reply) }));
     return { notes: all.filter((n) => n.line > 0), general: all.filter((n) => n.line === 0) };
   };
   // Exercice écrit par le ou la prof : énoncé et code depuis custom_submissions.

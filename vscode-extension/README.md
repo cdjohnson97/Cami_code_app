@@ -16,7 +16,8 @@ Le parcours KyaCode dans VS Code : les mêmes exercices, le même moteur et les 
 - **Mes devoirs** : devoirs, examens et défi de la classe, avec les exercices écrits par le ou la prof.
 - Collages limités à 5 par 24 h, comptés avec le site.
 - **Compte enseignant** : la vue **Mes élèves en direct** montre chaque classe (élèves bloqué·e·s en tête). Un clic
-  ouvre le code de l'élève, relu toutes les 3 s ; le « + » dans la marge laisse un mot sur une ligne.
+  ouvre le code de l'élève, relu toutes les 3 s ; le « + » dans la marge laisse un mot sur une ligne, et la réponse
+  de l'élève s'affiche dessous. L'élève répond depuis le panneau de Kya.
 
 Réglage : `kyacode.serveur` (adresse du site, par défaut celui de production).
 

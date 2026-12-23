@@ -12,7 +12,7 @@ const CODE_MS = 3_000;
 
 type Api = (path: string, init?: RequestInit) => Promise<Response>;
 type ClassRow = { id: string; name: string; students: LiveCard[] | null; denied: boolean };
-type Note = { id: string; line: number; text: string; readAt: number | null };
+type Note = { id: string; line: number; text: string; readAt: number | null; reply?: { text: string; at: number } | null };
 type LiveData = { card: LiveCard; exercise: { id: string; title: string; chapter: string; instr: string; lang: string; starter: string } | null; code: string | null; notes: Note[] };
 type Target = { classId: string; studentId: string; exerciseId: string };
 type Node = { kind: "class"; cls: ClassRow } | { kind: "student"; cls: ClassRow; card: LiveCard } | { kind: "text"; label: string };
@@ -239,7 +239,7 @@ export class TeacherSpace implements vscode.Disposable {
     this.data.set(key, d);
     if (before && before.code !== d.code) this.codeChanged.fire(uri);
     this.lensChanged.fire();
-    this.showNotes(uri, d.notes);
+    this.showNotes(uri, d.notes, d.card);
   }
 
   private forget(key: string) {
@@ -275,24 +275,34 @@ export class TeacherSpace implements vscode.Disposable {
 
   // ---------- un mot sur une ligne ----------
 
-  private showNotes(uri: vscode.Uri, notes: Note[]) {
+  private showNotes(uri: vscode.Uri, notes: Note[], student: { id: string; name: string }) {
     const key = uri.toString();
     const state = JSON.stringify(notes);
     const old = this.threads.get(key);
     if (old?.key === state) return; // ne pas recréer les fils : une réponse est peut-être en train d'être tapée
-    old?.list.forEach((t) => t.dispose());
+    // Les fils déjà là sont gardés : si l'élève répond pendant que le ou la prof écrit, son texte ne disparaît pas.
+    const kept = new Map((old?.list ?? []).map((t) => [t.range!.start.line + 1, t]));
     const lines = [...new Set(notes.map((n) => n.line))];
     this.threads.set(key, {
       key: state,
       list: lines.map((line) => {
-        const thread = this.comments.createCommentThread(uri, new vscode.Range(line - 1, 0, line - 1, 0), notes.filter((n) => n.line === line).map((n) => ({
-          body: n.text, mode: vscode.CommentMode.Preview, author: { name: "Toi", iconPath: photoUri(this.me()?.photo) }, label: n.readAt ? "✓ lu" : "envoyé",
-        })));
+        const list: vscode.Comment[] = notes.filter((n) => n.line === line).flatMap((n) => [
+          { body: n.text, mode: vscode.CommentMode.Preview, author: { name: "Toi", iconPath: photoUri(this.me()?.photo) }, label: n.readAt ? "✓ lu" : "envoyé" },
+          ...(n.reply ? [{ body: n.reply.text, mode: vscode.CommentMode.Preview, author: { name: student.name }, label: "a répondu" }] : []),
+        ]);
+        const same = kept.get(line);
+        kept.delete(line);
+        if (same) {
+          same.comments = list;
+          return same;
+        }
+        const thread = this.comments.createCommentThread(uri, new vscode.Range(line - 1, 0, line - 1, 0), list);
         thread.label = `Ligne ${line}`;
         thread.collapsibleState = vscode.CommentThreadCollapsibleState.Expanded;
         return thread;
       }),
     });
+    kept.forEach((t) => t.dispose());
   }
 
   /** Envoie le mot, puis relit les mots du serveur : ce qu'on voit est ce qui est vraiment parti. */
