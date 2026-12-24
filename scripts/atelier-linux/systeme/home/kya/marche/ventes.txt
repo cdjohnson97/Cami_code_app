@@ -1,0 +1,7 @@
+mangue 12
+ananas 5
+manioc 20
+safou 8
+mangue 7
+piment 3
+banane 15

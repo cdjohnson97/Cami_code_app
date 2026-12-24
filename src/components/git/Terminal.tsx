@@ -52,7 +52,7 @@ export function Terminal({ entries, chips, options, onRun, prompt, placeholder =
 
   return (
     <div data-code-editor="" className="flex min-w-0 flex-col overflow-hidden rounded-[12px] border font-mono [font-variant-ligatures:none]" style={{ background: "var(--editor-bg)", color: "var(--editor-ink)", borderColor: "var(--editor-line)" }}>
-      <div ref={screen} role="log" aria-label="Terminal" tabIndex={0} className="h-[250px] overflow-y-auto px-3.5 pt-3 text-[13.5px] leading-[1.6] md:h-[300px]" onClick={() => !getSelection()?.toString() && input.current?.focus({ preventScroll: true })}>
+      <div ref={screen} role="log" aria-label="Terminal" tabIndex={0} className="h-[250px] overflow-auto px-3.5 pt-3 text-[13.5px] leading-[1.6] md:h-[300px]" onClick={() => !getSelection()?.toString() && input.current?.focus({ preventScroll: true })}>
         {!entries.length && <p className="m-0" style={{ color: "var(--editor-ink-soft)" }}>Tape une commande, puis Entrée. « help » montre toutes les commandes.</p>}
         {entries.map((e, i) => (
           <div key={i} className="mb-1.5 whitespace-pre-wrap [overflow-wrap:anywhere]">
@@ -63,8 +63,9 @@ export function Terminal({ entries, chips, options, onRun, prompt, placeholder =
                 {e.prompt ? <Host text={e.prompt} /> : <Prompt branch={e.branch} />} {e.line}
               </p>
             )}
+            {/* Une ligne de tableau ne se coupe pas : sur téléphone, on la fait défiler. */}
             {e.out.map((l, j) => (
-              <p key={j} className="m-0" style={{ color: l.kind && COLOR[l.kind], fontWeight: l.kind === "head" ? 600 : undefined }}>{l.text || " "}</p>
+              <p key={j} className={/\S {3,}\S/.test(l.text) ? "m-0 whitespace-pre" : "m-0"} style={{ color: l.kind && COLOR[l.kind], fontWeight: l.kind === "head" ? 600 : undefined }}>{l.text || " "}</p>
             ))}
           </div>
         ))}

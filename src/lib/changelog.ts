@@ -10,6 +10,18 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.33.0",
+    date: "2026-12-24",
+    title: "Nouveau parcours : Docker",
+    major: true,
+    items: [
+      { emoji: "📦", text: "Partie 12 : 29 missions pour ranger ton programme dans une boîte qui marche partout. Rien à installer." },
+      { emoji: "⛵", text: "Découvre Kubernetes : supprime une copie de la boutique, et regarde-la revenir toute seule." },
+      { emoji: "🥭", text: "Mets la boutique de Maman Albertine en ligne, passe à la version suivante, puis sauve-la d’une panne." },
+      { emoji: "🐧", text: "Sur ordinateur, allume un vrai petit Linux dans ton navigateur, pour essayer tout ce que tu veux." },
+    ],
+  },
+  {
     version: "1.32.0",
     date: "2026-12-24",
     title: "Nouveau parcours : Linux",

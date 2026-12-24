@@ -1,0 +1,9 @@
+#!/bin/sh
+nom=$(basename "$0")
+case "$nom" in
+  apk | apt | apt-get) echo "$nom installe des programmes depuis Internet. Cet atelier n'a pas Internet, il n'a donc rien à télécharger." ;;
+  systemctl | journalctl) echo "$nom pilote les services d'Ubuntu. Ce petit Linux n'en a pas. Regarde plutôt : ps, top, dmesg." ;;
+  *) echo "$nom n'est pas dans cet atelier : le système est tout petit, et sans Internet." ;;
+esac
+echo "Tu peux t'entraîner avec $nom dans les missions de KyaCode."
+exit 127

@@ -22,8 +22,8 @@ function routesEtMenage(): Plugin {
       this.emitFile({ type: "asset", fileName: "routes.json", source: JSON.stringify(chemins) });
     },
     closeBundle() {
-      // Inutile dans une appli : le téléchargement de l'extension VS Code.
-      rmSync(`${root}dist-embarque/telechargements`, { recursive: true, force: true });
+      // Inutiles dans une appli : l'extension VS Code, et le vrai Linux (12 Mo, ouvert sur le site).
+      for (const d of ["telechargements", "atelier-linux"]) rmSync(`${root}dist-embarque/${d}`, { recursive: true, force: true });
     },
   };
 }
