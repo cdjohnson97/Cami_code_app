@@ -1700,6 +1700,18 @@ missions (252 exercices). On n'y apprend qu'à se défendre.
 - Adresses d'exemple en `.example` ou `.test` seulement (testé) : aucune vraie adresse ni vraie banque.
 - `lib/quiz.ts` et `components/parts/Quiz.tsx` : cocher et ranger, communs avec KyaCode Pro. Pas encore dans l'extension VS Code (`missionTree` la cache).
 
+## Parcours Linux (2026-12-24, 1.32.0)
+
+`/linux` et `/linux/<chapitre>` (`components/linux/LinuxPage.tsx`, id `linux`) : **Partie 11**, 7 chapitres, 34 missions, du premier `pwd` à un serveur
+préparé, sauvegardé et réparé. Mêmes règles d'accès et de comptage que les autres parties à missions (286 exercices).
+- `lib/linux/sim.ts` : faux Ubuntu **pur et déterministe** (date fixe), avec deux ordinateurs (`pc`, `serveur`) : fichiers, droits, comptes, programmes, services,
+  paquets, pare-feu, ssh, cron. Comme Git, seules les lignes tapées sont gardées et le serveur les rejoue : changer `sim.ts` peut invalider une mission en cours.
+- Le serveur rejoue des lignes venues de n'importe qui : jamais d'expression régulière écrite par l'élève (`glob`, `matches` sont faits main), et tout travail
+  passe par `charge` (`MAX_WORK` par ligne). Une nouvelle commande qui lit ou parcourt beaucoup doit l'appeler.
+- `lib/linux/course.ts` : les objectifs regardent l'état atteint. `typed` = une commande tapée **et réussie**. `tests/unit/linux.test.ts` : départ refusé, solution
+  acceptée sans erreur, raccourcis dangereux refusés, lignes bizarres sans plantage.
+- `Terminal` et `FileEditor` (`components/git/`) sont communs avec Git : `prompt`, `shown`, `placeholder`. Pas dans l'extension VS Code (`missionTree` la cache).
+
 ## Commandes utiles
 
 ```bash

@@ -21,6 +21,7 @@ const LEARNT: Record<string, string> = {
   data: "Tu sais faire parler des chiffres, et repérer un graphique qui trompe.",
   jeux: "Tu sais créer un jeu, et réparer celui d’un autre.",
   protection: "Tu sais repérer un piège, et protéger tes comptes et tes programmes.",
+  linux: "Tu sais préparer un serveur, le protéger et le réparer.",
 };
 
 export function NotificationCenter() {
@@ -73,7 +74,7 @@ export function NotificationCenter() {
       setCompletionDate(new Date().toISOString());
       setModal({
         title: "🏆 Le voyage est un succès !",
-        message: `Bravo${name ? ", " + name : ""} — tu as appris à coder, du tout premier affichage jusqu'à l'intelligence artificielle. Variables, conditions, boucles, fonctions, classes, mini-IA, Git, SQL, sites web, données, jeux, protection : la logique est là, prête à affronter n'importe quel imprévu. La suite de l'histoire ? Elle est à toi de l'écrire, avec ton propre code.`,
+        message: `Bravo${name ? ", " + name : ""} — tu as appris à coder, du tout premier affichage jusqu'à l'intelligence artificielle. Variables, conditions, boucles, fonctions, classes, mini-IA, Git, SQL, sites web, données, jeux, protection, Linux : la logique est là, prête à affronter n'importe quel imprévu. La suite de l'histoire ? Elle est à toi de l'écrire, avec ton propre code.`,
         mood: "celebrate",
         cta: { label: "🎓 Voir mon certificat", onClick: () => goTo("certificat") },
       });

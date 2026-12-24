@@ -25,7 +25,7 @@ describe("KyaCode Pro", () => {
     expect(new Set(PRO_EXERCISES.map((e) => e.id)).size).toBe(PRO_EXERCISES.length);
     for (const m of PRO_MODULES) for (const e of m.exercises) expect(e.id.startsWith(`pro-${m.id}-`)).toBe(true);
     expect(completedCount(all(PRO_EXERCISES))).toBe(0);
-    expect(totalExerciseCount()).toBe(252);
+    expect(totalExerciseCount()).toBe(286);
     expect(Object.keys(PART_META)).not.toContain("pro");
     for (const m of PRO_MODULES) expect(findChapterEntry(m.id)).toBeUndefined();
     const now = Date.now();
