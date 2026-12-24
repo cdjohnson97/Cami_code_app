@@ -1,6 +1,6 @@
 // Les types de KyaCode Pro et les petits outils qui servent à écrire ses exercices (course.ts, jobs.ts).
-/** Une ligne ou une carte à cocher. `ok` : elle fait partie de la bonne réponse. */
-export type PickItem = { t: string; ok?: boolean; why: string };
+import type { PickQuiz, SortQuiz } from "../quiz";
+
 export type Check = { label: string; tip: string; test: (folded: string) => boolean };
 type Base = {
   id: string;
@@ -14,8 +14,8 @@ type Base = {
 };
 export type ProExercise = Base &
   (
-    | { kind: "pick"; view: "cards" | "doc"; docTitle?: string; items: PickItem[]; reply?: (picked: number[]) => string }
-    | { kind: "sort"; cats: string[]; items: { t: string; cat: number; why: string }[] }
+    | (PickQuiz & { reply?: (picked: number[]) => string })
+    | SortQuiz
     | { kind: "write"; starter?: string; placeholder: string; checks: Check[]; model: string; reply?: string }
   );
 export type ProModule = {

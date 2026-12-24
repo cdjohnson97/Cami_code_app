@@ -30,6 +30,8 @@ export function PartIllustration({
       return <DataIllustration size={size} />;
     case "jeux":
       return <GameIllustration size={size} />;
+    case "protection":
+      return <ShieldIllustration size={size} />;
     default:
       return null;
   }
@@ -88,6 +90,17 @@ function GameIllustration({ size }: { size: number }) {
       <path d="M 54 57 V 77 M 44 67 H 64" stroke="var(--paper)" strokeWidth="7" strokeLinecap="round" />
       <circle cx="100" cy="72" r="5.5" fill="var(--paper)" />
       <circle cx="113" cy="60" r="5.5" fill="var(--paper)" />
+    </svg>
+  );
+}
+
+/** 10. Protection : un bouclier et sa serrure */
+function ShieldIllustration({ size }: { size: number }) {
+  return (
+    <svg viewBox="0 0 160 140" width={size} height={(size * 140) / 160} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <ellipse cx="80" cy="70" rx="68" ry="56" fill="var(--part-protection-soft)" opacity="0.7" />
+      <path d="M 80 22 L 119 36 V 66 Q 119 100 80 118 Q 41 100 41 66 V 36 Z" fill="var(--paper)" stroke="var(--part-protection)" strokeWidth="6" strokeLinejoin="round" />
+      <path d="M 80 48 A 12 12 0 0 1 86 70 L 90 90 H 70 L 74 70 A 12 12 0 0 1 80 48 Z" fill="var(--part-protection)" />
     </svg>
   );
 }

@@ -18,14 +18,14 @@ import { GameScreen } from "../jeux/GameScreen";
 import { DataTable } from "../sql/DataTable";
 
 /*
- * Les neuf parties du parcours, à essayer sur place : le code se modifie et le résultat suit, avec les moteurs du cours.
+ * Les dix parties du parcours, à essayer sur place : le code se modifie et le résultat suit, avec les moteurs du cours.
  */
 export function Tour() {
   const [id, setId] = useState(DEMOS[0].id);
   const demo = DEMOS.find((d) => d.id === id)!;
   return (
     <section id="parties" aria-labelledby="titre-parties" className="mx-auto w-full max-w-[1200px] scroll-mt-20 px-5 py-24">
-      <h2 id="titre-parties" className="m-0 max-w-[20ch] text-balance text-[clamp(30px,4.6vw,54px)] leading-[1.06] tracking-[-0.02em]">Neuf parties. <span className="whitespace-nowrap">Essayez-les</span> ici, sans compte.</h2>
+      <h2 id="titre-parties" className="m-0 max-w-[20ch] text-balance text-[clamp(30px,4.6vw,54px)] leading-[1.06] tracking-[-0.02em]">Dix parties. <span className="whitespace-nowrap">Essayez-les</span> ici, sans compte.</h2>
       <div className="mt-10 grid grid-cols-1 gap-x-14 gap-y-8 lg:grid-cols-[340px_minmax(0,1fr)]">
         <div className="flex flex-wrap gap-x-1 gap-y-1 lg:flex-col" role="group" aria-label="Parties du parcours">
           {DEMOS.map((d) => {

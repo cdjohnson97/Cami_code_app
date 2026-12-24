@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
 type Particle = {
   x: number; y: number; vx: number; vy: number; g: number;
@@ -72,12 +73,15 @@ export function Confetti({ token }: { token: number }) {
     return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
   }, [token]);
 
-  return (
+  // Dans <body> : sous une page animée (transform), `fixed` se calerait sur la colonne et ferait déborder la page.
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <canvas
       ref={canvasRef}
       aria-hidden="true"
       className="fixed inset-0 pointer-events-none z-[90]"
       style={{ width: "100vw", height: "100vh" }}
-    />
+    />,
+    document.body
   );
 }

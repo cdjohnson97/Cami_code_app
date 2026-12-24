@@ -10,6 +10,17 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.31.0",
+    date: "2026-12-24",
+    title: "Nouveau parcours : Protection en ligne",
+    major: true,
+    items: [
+      { emoji: "🛡️", text: "Partie 10 : 32 missions pour repérer les faux messages, les faux sites et les mauvais mots de passe." },
+      { emoji: "🕵️", text: "Écris en secret comme Jules César, puis casse son code avec Python." },
+      { emoji: "🔧", text: "Répare des programmes trop confiants, écrits par une intelligence artificielle, avant qu’un voleur ne les trouve." },
+    ],
+  },
+  {
     version: "1.30.0",
     date: "2026-12-24",
     title: "Un KyaCode plus sûr",

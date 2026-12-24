@@ -22,6 +22,7 @@ import { BadgesPage } from "./BadgesPage";
 import { AtelierPage } from "./AtelierPage";
 import { DataPage } from "./data/DataPage";
 import { GamesPage } from "./jeux/GamesPage";
+import { ProtectionPage } from "./protection/ProtectionPage";
 import { FrontDoor } from "./FrontDoor";
 import { ProPage } from "./pro/ProPage";
 import { HtmlPage } from "./html/HtmlPage";
@@ -236,6 +237,7 @@ export function AppShell() {
                 {route.view === "html" && <HtmlPage chapterId={route.partChapter} />}
                 {route.view === "data" && <DataPage chapterId={route.partChapter} />}
                 {route.view === "jeux" && <GamesPage chapterId={route.partChapter} />}
+                {route.view === "protection" && <ProtectionPage chapterId={route.partChapter} />}
               </motion.div>
             </AnimatePresence>
           )}

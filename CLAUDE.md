@@ -1687,6 +1687,19 @@ Avant, chaque fenêtre relisait MongoDB toutes les 4 s. Maintenant une connexion
 - Consignes et tâches sont dans `code["pro-outil-consignes"]` et `code["pro-outil-temps"]`, donc sur le compte. Le calculateur n'utilise que les
   chiffres de la personne : pas de gain inventé. Les notes de version sont lues par les élèves : n'y parle pas de Pro.
 
+## Parcours Protection (2026-12-24, 1.31.0)
+
+`/protection` et `/protection/<chapitre>` (`components/protection/ProtectionPage.tsx`, id `protection`) : **Partie 10**, 6 chapitres, 32 missions : messages
+pièges, adresses, mots de passe, chiffrement, données personnelles, défendre son programme. Mêmes règles d'accès et de comptage que les autres parties à
+missions (252 exercices). On n'y apprend qu'à se défendre.
+- `lib/protection/course.ts` : trois sortes de missions, `pick` (cocher), `sort` (ranger), `code` (une fonction Python). `judgeCode` compare la fonction de
+  l'élève à celle de la solution sur `calls` (montrés) puis `extra` (cachés). `given` = fonctions déjà prêtes, exécutées avant son code.
+- L'interpréteur n'a ni `ord`, ni `texte * nombre`, ni f-string, ni variable globale dans une fonction, ni `for k, v in` : n'en demande pas.
+- Une réponse à cocher ou à ranger est gardée **en phrases** (`toSaved` / `fromSaved`) pour que le ou la prof la lise. Changer le texte d'un élément fait donc
+  perdre cette réponse à qui l'avait donnée (la réussite reste).
+- Adresses d'exemple en `.example` ou `.test` seulement (testé) : aucune vraie adresse ni vraie banque.
+- `lib/quiz.ts` et `components/parts/Quiz.tsx` : cocher et ranger, communs avec KyaCode Pro. Pas encore dans l'extension VS Code (`missionTree` la cache).
+
 ## Commandes utiles
 
 ```bash

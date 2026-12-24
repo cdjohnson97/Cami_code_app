@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { big } from "./kit";
 
 /*
- * Trois directions dans les mêmes neuf parties : une base commune, puis une ligne par métier, avec un élève qui y voyage.
+ * Trois directions dans les mêmes dix parties : une base commune, puis une ligne par métier, avec un élève qui y voyage.
  * Le plan est couché sur ordinateur, debout sur téléphone.
  */
 const TRACKS = [
