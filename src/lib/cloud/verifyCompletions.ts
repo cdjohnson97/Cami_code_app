@@ -4,6 +4,7 @@ import { findMission, MAX_SESSION, playMission, unpackLines } from "@/lib/git/co
 import { findDataMission, judgeData, MAX_DATA } from "@/lib/data/course";
 import { findGameMission, judgeGame, MAX_GAME } from "@/lib/jeux/course";
 import { findHtmlMission, judgeHtml, MAX_HTML } from "@/lib/html/course";
+import { findLinuxMission, MAX_LINUX, playLinux } from "@/lib/linux/course";
 import { findProExercise, judgePro, MAX_PRO } from "@/lib/pro/course";
 import { findProtectionMission, judgeProtection, MAX_PROTECTION } from "@/lib/protection/course";
 import { findSqlMission, judgeSql, MAX_SQL } from "@/lib/sql/course";
@@ -38,6 +39,8 @@ function passes(id: string, code: unknown): boolean {
   if (game) return typeof code === "string" && code.length <= MAX_GAME && judgeGame(game, code).ok;
   const protection = findProtectionMission(id);
   if (protection) return typeof code === "string" && code.length <= MAX_PROTECTION && judgeProtection(protection, code).ok;
+  const linux = findLinuxMission(id);
+  if (linux) return typeof code === "string" && code.length <= MAX_LINUX && playLinux(linux, unpackLines(code)).done;
   const pro = findProExercise(id);
   if (pro) return typeof code === "string" && code.length <= MAX_PRO && judgePro(pro, code).ok;
   const found = exerciseById(id);

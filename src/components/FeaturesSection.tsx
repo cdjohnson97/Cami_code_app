@@ -16,7 +16,7 @@ export function FeaturesSection() {
     {
       icon: "🎓",
       title: "Parcours d'apprentissage",
-      desc: `10 parties (Algorithme, Python, Avancé, IA, Git, SQL, Sites web, Données, Jeux, Protection), ${totalExerciseCount()} exercices corrigés automatiquement, pas à pas.`,
+      desc: `11 parties (Algorithme, Python, Avancé, IA, Git, SQL, Sites web, Données, Jeux, Protection, Linux), ${totalExerciseCount()} exercices corrigés automatiquement, pas à pas.`,
       href: "/carte",
     },
     {

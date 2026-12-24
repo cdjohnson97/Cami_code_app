@@ -10,6 +10,17 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.32.0",
+    date: "2026-12-24",
+    title: "Nouveau parcours : Linux",
+    major: true,
+    items: [
+      { emoji: "🐧", text: "Partie 11 : 34 missions dans un vrai terminal simulé. Tu peux te tromper, rien ne casse." },
+      { emoji: "🌍", text: "Connecte-toi à un serveur au loin, protège-le avec une clé et un pare-feu, et mets une page en ligne." },
+      { emoji: "🚨", text: "La boutique de Maman Albertine ne répond plus : à toi de mener l’enquête et de réparer." },
+    ],
+  },
+  {
     version: "1.31.0",
     date: "2026-12-24",
     title: "Nouveau parcours : Protection en ligne",

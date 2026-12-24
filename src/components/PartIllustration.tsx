@@ -32,6 +32,8 @@ export function PartIllustration({
       return <GameIllustration size={size} />;
     case "protection":
       return <ShieldIllustration size={size} />;
+    case "linux":
+      return <ServerIllustration size={size} />;
     default:
       return null;
   }
@@ -90,6 +92,19 @@ function GameIllustration({ size }: { size: number }) {
       <path d="M 54 57 V 77 M 44 67 H 64" stroke="var(--paper)" strokeWidth="7" strokeLinecap="round" />
       <circle cx="100" cy="72" r="5.5" fill="var(--paper)" />
       <circle cx="113" cy="60" r="5.5" fill="var(--paper)" />
+    </svg>
+  );
+}
+
+/** 11. Linux : un terminal, et son invite */
+function ServerIllustration({ size }: { size: number }) {
+  const line = { fill: "none", stroke: "var(--part-linux)", strokeWidth: 6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  return (
+    <svg viewBox="0 0 160 140" width={size} height={(size * 140) / 160} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <ellipse cx="80" cy="70" rx="68" ry="56" fill="var(--part-linux-soft)" opacity="0.7" />
+      <rect x="30" y="30" width="100" height="80" rx="11" fill="var(--paper)" stroke="var(--part-linux)" strokeWidth="6" />
+      <path d="M 48 54 L 64 70 L 48 86" {...line} />
+      <path d="M 76 88 H 104" {...line} />
     </svg>
   );
 }
