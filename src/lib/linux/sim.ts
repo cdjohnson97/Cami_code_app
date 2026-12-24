@@ -3,6 +3,10 @@
 // l'ancien. Tout est déterministe (date comprise) : le serveur de KyaCode rejoue les lignes tapées pour vérifier une mission.
 // Aucune expression régulière ne vient de l'élève (voir `matches`) : une recherche piégée bloquerait le serveur.
 import type { Line } from "../git/sim";
+import { compose } from "../docker/compose";
+import { cloneDocker, docker, DockerError, published, type Docker, type Host, type Img } from "../docker/engine";
+import { readApp } from "../docker/app";
+import { cluster, kubectl } from "../docker/kube";
 
 /** `d` : dossier ; `t` : texte ; `m` : droits (0o644) ; `u`, `g` : propriétaire et groupe ; `z` : taille en Mo d'un gros fichier. */
 export type Node = { d?: true; t?: string; m: number; u: string; g: string; z?: number };
@@ -23,9 +27,11 @@ export type Machine = {
   /** Place du disque, en Mo, et ce que prend le système. */
   disk: number;
   system: number;
+  /** Seulement dans le parcours Docker : sans lui, les commandes docker et kubectl n'existent pas. */
+  docker?: Docker;
 };
 type Seat = { machine: string; user: string; cwd: string; old: string };
-export type LinuxState = { machines: Record<string, Machine>; /** Les connexions ouvertes : la dernière est celle où l'on est. */ seats: Seat[]; /** 0 si la dernière commande a réussi. */ code: number };
+export type LinuxState = { machines: Record<string, Machine>; /** Les connexions ouvertes : la dernière est celle où l'on est. */ seats: Seat[]; /** 0 si la dernière commande a réussi. */ code: number; /** Le registre d'images commun aux ordinateurs (parcours Docker). */ hub?: Record<string, Img> };
 export type Result = { state: LinuxState; out: Line[]; error: boolean; open?: string };
 
 const NOW = "déc. 24 10:00";
@@ -122,10 +128,11 @@ type Token = Word | { op: string };
 class Oops extends Error {}
 const cloneAll = <T extends object>(o: Record<string, T>, copy: (x: T) => T = (x) => ({ ...x })) => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, copy(x)]));
 /** Copie de l'état : les textes sont partagés, pas recopiés (structuredClone les doublait à chaque ligne). */
-const clone = (s: LinuxState): LinuxState => ({
+export const clone = (s: LinuxState): LinuxState => ({
   code: s.code,
   seats: s.seats.map((x) => ({ ...x })),
-  machines: cloneAll(s.machines, (m) => ({ ...m, fs: cloneAll(m.fs), users: cloneAll(m.users, (u) => ({ ...u, groups: [...u.groups] })), procs: [...m.procs], services: cloneAll(m.services, (x) => ({ ...x, log: [...x.log] })), installed: [...m.installed], old: [...m.old], fw: { ...m.fw, allow: [...m.fw.allow] }, cron: { ...m.cron } })),
+  machines: cloneAll(s.machines, (m) => ({ ...m, fs: cloneAll(m.fs), users: cloneAll(m.users, (u) => ({ ...u, groups: [...u.groups] })), procs: [...m.procs], services: cloneAll(m.services, (x) => ({ ...x, log: [...x.log] })), installed: [...m.installed], old: [...m.old], fw: { ...m.fw, allow: [...m.fw.allow] }, cron: { ...m.cron }, ...(m.docker && { docker: cloneDocker(m.docker) }) })),
+  ...(s.hub && { hub: { ...s.hub } }),
 });
 function charge(sh: Sh, work: number) {
   if ((sh.budget.work -= work) < 0) throw new Oops("Trop de travail d’un coup pour ce Linux simulé.");
@@ -140,6 +147,7 @@ export function tokens(line: string, get: (name: string) => string): Token[] {
   const variable = (i: number, quoted: boolean): number => {
     const sub = /^\$\(date(?: \+(\S+?))?\)/.exec(line.slice(i));
     if (sub) { add(sub[1] === "%F" || !sub[1] ? TODAY : TODAY.replace(/-/g, ""), quoted); return i + sub[0].length - 1; }
+    if (line.startsWith("$(pwd)", i)) { add(get("PWD"), quoted); return i + 5; }
     const name = /^\$(\w+|\?)/.exec(line.slice(i));
     if (!name) { add("$", quoted); return i; }
     add(get(name[1]), quoted);
@@ -308,7 +316,7 @@ const portOf = (w: string) => ({ openssh: "22", ssh: "22", http: "80", "nginx ht
 const target = (sh: Sh, h: string) => Object.entries(sh.s.machines).find(([k, m]) => k === h || m.host === h || (k === "serveur" && h === "203.0.113.10"));
 
 const COMMANDS: Record<string, Cmd> = {
-  help: () => ok(["Se déplacer : pwd  ls  cd  tree", "Fichiers : cat  nano  touch  mkdir  cp  mv  rm  rmdir  tar", "Chercher : grep  find  head  tail  wc  sort  uniq  |  >  >>", "Droits : whoami  id  chmod  chown  sudo  adduser  usermod  su", "Programmes : ps  top  kill  apt  systemctl  journalctl  crontab", "Machine et réseau : df  du  free  hostname  ssh  ssh-keygen  ssh-copy-id  scp  exit  ufw  curl", "« man commande » explique une commande. « clear » vide l’écran."].join("\n")),
+  help: (sh) => ok([...(sh.m.docker ? ["Docker : docker  docker compose  kubectl (« docker help » les montre)"] : []), "Se déplacer : pwd  ls  cd  tree", "Fichiers : cat  nano  touch  mkdir  cp  mv  rm  rmdir  tar", "Chercher : grep  find  head  tail  wc  sort  uniq  |  >  >>", "Droits : whoami  id  chmod  chown  sudo  adduser  usermod  su", "Programmes : ps  top  kill  apt  systemctl  journalctl  crontab", "Machine et réseau : df  du  free  hostname  ssh  ssh-keygen  ssh-copy-id  scp  exit  ufw  curl", "« man commande » explique une commande. « clear » vide l’écran."].join("\n")),
   man: (_sh, a) => (own(MAN, a[0] ?? "") ? ok(MAN[a[0]]) : no(a[0] ? `Aucune entrée de manuel pour ${a[0]}` : "Quelle page de manuel voulez-vous ? Exemple : man ls")),
   pwd: (sh) => ok(seat(sh.s).cwd),
   whoami: (sh) => ok(sh.user),
@@ -701,14 +709,15 @@ const COMMANDS: Record<string, Cmd> = {
   ss: (sh) => ok(["État    Port   Programme", ...(sh.m.services.ssh.active ? ["LISTEN  22     sshd"] : []), ...(sh.m.services.nginx?.active ? ["LISTEN  80     nginx"] : [])].join("\n")),
   curl: (sh, a) => {
     const { f, rest } = opts(a);
-    const h = /^(?:http:\/\/)?([\w.-]+)(?:\/.*)?$/.exec(rest[0] ?? "")?.[1];
+    const u = /^(?:http:\/\/)?([\w.-]+)(?::(\d{1,5}))?(\/\S*)?$/.exec(rest[0] ?? ""), h = u?.[1], port = Number(u?.[2] ?? 80);
     if (!h) return no(rest[0]?.startsWith("https") ? "curl: (7) Ce Linux simulé ne parle que http. Essaie http://localhost" : "curl: essayez « curl http://localhost »");
     const local = h === "localhost" || h === "127.0.0.1" || h === sh.m.host;
     const m = local ? sh.m : target(sh, h)?.[1];
     if (!m) return no(`curl: (6) Could not resolve host: ${h}`, 6);
-    const r = web(m, !local);
-    if (!r) return no(`curl: (7) Failed to connect to ${h} port 80: Connexion refusée`, 7);
-    return ok(f.has("I") ? `HTTP/1.1 ${r.status} ${{ 200: "OK", 403: "Forbidden", 404: "Not Found" }[r.status]}\nServer: nginx` : r.body);
+    const r = page(sh.s, m, port, u?.[3] ?? "/", !local, (n) => charge(sh, n));
+    if (r === "coupé") return no("curl: (56) Recv failure: Connexion ré-initialisée par le correspondant", 56);
+    if (!r) return no(`curl: (7) Failed to connect to ${h} port ${port}: Connexion refusée`, 7);
+    return ok(f.has("I") ? `HTTP/1.1 ${r.status} ${{ 200: "OK", 403: "Forbidden", 404: "Not Found", 500: "Internal Server Error" }[r.status]}${m.docker ? "" : "\nServer: nginx"}` : r.body);
   },
   ping: (sh, a) => { const h = opts(a).rest.find((x) => !/^\d+$/.test(x)) ?? ""; return h === "localhost" || target(sh, h) ? ok(`64 octets de ${h}: icmp_seq=1 ttl=64 temps=0,8 ms\n1 paquets transmis, 1 reçus, 0% perte de paquets`) : no(`ping: ${h}: Nom ou service inconnu`, 2); },
   "ssh-keygen": (sh) => {
@@ -798,7 +807,43 @@ const COMMANDS: Record<string, Cmd> = {
   bash: (sh, a) => script(sh, a[0] ?? "", a.slice(1), 4),
   sh: (sh, a) => script(sh, a[0] ?? "", a.slice(1), 4),
   true: () => ok(),
+  docker: (sh, a) => { const h = hostOf(sh.s, sh.m, (n) => charge(sh, n), sh); return h ? guard(() => (a[0] === "compose" ? compose(h, a.slice(1)) : docker(h, a))) : no("docker : commande introuvable", 127); },
+  kubectl: (sh, a) => { const h = hostOf(sh.s, sh.m, (n) => charge(sh, n), sh); return h ? guard(() => kubectl(h, a)) : no("kubectl : commande introuvable", 127); },
+  /** Lancer un programme sans Docker, avec les paquets de cet ordinateur. */
+  python3: (sh, a) => {
+    if (!sh.m.docker) return no("python3 : commande introuvable", 127);
+    const n = find(sh, a[0] ?? "", 4);
+    if (!a[0]) return no("python3 : donne un fichier. Exemple : python3 app.py");
+    if (typeof n === "string" || n.d) return no(`python3: can't open file '${a[0]}': [Errno 2] No such file or directory`, 2);
+    charge(sh, n.t?.length ?? 0);
+    const app = readApp(a[0], n.t ?? "", { HOME: sh.m.users[sh.user].home }, sh.m.docker.pip);
+    if (app.dead) return app.dead.code ? no(app.dead.logs.join("\n"), app.dead.code) : ok(app.dead.logs.join("\n"));
+    return ok(` * Serving Flask app\n * Running on http://${app.open ? "0.0.0.0" : "127.0.0.1"}:${app.port}\n^C\nKya : ça marche ! Je l’arrête avec Ctrl+C pour te rendre le terminal.`);
+  },
 };
+const HIDDEN = ["docker", "kubectl", "python3"];
+/** Les erreurs de Docker deviennent des messages. */
+function guard(f: () => Io): Io {
+  try { return f(); } catch (e) { if (e instanceof DockerError) return no(e.message, e.code); throw e; }
+}
+/** Ce que cet ordinateur prête à Docker : ses fichiers, ses ports. */
+export function hostOf(s: LinuxState, m: Machine, work: (n: number) => void, sh?: Sh): Host | null {
+  if (!m.docker) return null;
+  return {
+    d: m.docker,
+    hub: (s.hub ??= {}),
+    fs: m.fs,
+    work,
+    path: (p) => (sh ? abs(sh, p) : resolve("/", "/root", p)),
+    busy: (port) => (port === 80 && !!m.services.nginx?.active) || (port === 22 && m.services.ssh.active),
+    mkdir: (p) => { for (let i = p.indexOf("/", 1); ; i = p.indexOf("/", i + 1)) { const d = i > 0 ? p.slice(0, i) : p; if (Object.keys(m.fs).length < MAX_NODES) m.fs[d] ??= dir(); if (i < 0) return; } },
+  };
+}
+/** Une page demandée à un ordinateur : un conteneur, la grappe Kubernetes, ou le nginx installé dessus. */
+export function page(s: LinuxState, m: Machine, port: number, path: string, outside: boolean, work: (n: number) => void = () => {}): { status: number; body: string } | "coupé" | null {
+  const h = hostOf(s, m, work);
+  return (h && (published(h, port, path, outside) ?? cluster(h, port, path))) ?? (port === 80 ? web(m, outside) : null);
+}
 const MAN: Record<string, string> = {
   pwd: "pwd : affiche le dossier où tu es.", ls: "ls [-l] [-a] [dossier] : montre le contenu d’un dossier. -l : détails et droits. -a : fichiers cachés.", cd: "cd dossier : entre dans un dossier. cd .. : remonte. cd : revient chez toi. cd - : revient au dossier d’avant.",
   cat: "cat fichier : affiche un fichier.", nano: "nano fichier : ouvre l’éditeur de texte.", touch: "touch fichier : crée un fichier vide.", mkdir: "mkdir [-p] dossier : crée un dossier. -p : crée aussi les dossiers au-dessus.",
@@ -811,7 +856,7 @@ const MAN: Record<string, string> = {
   ssh: "ssh nom@serveur : ouvre un terminal sur un autre ordinateur. exit pour revenir.", "ssh-keygen": "ssh-keygen : crée une paire de clés, privée et publique.", "ssh-copy-id": "ssh-copy-id nom@serveur : dépose ta clé publique sur le serveur.", scp: "scp fichier nom@serveur:dossier : copie un fichier vers un serveur.",
   ufw: "ufw status | allow port | enable : le pare-feu.", curl: "curl adresse : demande une page web. -I : seulement l’en-tête.", df: "df -h : la place sur le disque.", du: "du -sh dossier : la taille d’un dossier.", tar: "tar -czf archive.tar.gz dossier : crée une archive. -tzf : liste. -xzf : extrait.",
 };
-export const COMMAND_NAMES = Object.keys(COMMANDS);
+export const COMMAND_NAMES = Object.keys(COMMANDS).filter((c) => !HIDDEN.includes(c));
 /** À installer avant de s'en servir. */
 const NEEDS: Record<string, string> = { tree: "tree", nginx: "nginx", htop: "htop" };
 

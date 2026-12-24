@@ -1,0 +1,2 @@
+ttyS0::respawn:/sbin/getty -n -L -l /usr/local/bin/entrer 115200 ttyS0 xterm-256color
+::ctrlaltdel:/sbin/reboot

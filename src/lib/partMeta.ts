@@ -69,4 +69,10 @@ export const PART_META: Record<string, { icon: string; tagline: string; color: s
     color: "var(--part-linux)",
     soft: "var(--part-linux-soft)",
   },
+  docker: {
+    icon: "📦",
+    tagline: "Mettre son app en ligne : la ranger dans un conteneur, l'envoyer sur un serveur, la mettre à jour, et découvrir Kubernetes.",
+    color: "var(--part-docker)",
+    soft: "var(--part-docker-soft)",
+  },
 };

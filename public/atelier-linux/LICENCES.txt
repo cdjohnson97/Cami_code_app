@@ -1,0 +1,49 @@
+Le vrai Linux de KyaCode (page /vrai-linux) est fait uniquement de logiciels libres, non modifiés.
+Seuls les réglages sont à nous (compte « kya », messages en français).
+
+Le fichier etat.bin.gz contient un petit système Alpine Linux 3.25 (x86) déjà allumé :
+
+  Linux 7.3.11 (linux-virt 7.3.11-r0)      GPL-2.0        https://www.kernel.org
+  BusyBox 1.38.0-r9                        GPL-2.0        https://busybox.net
+  alpine-baselayout 3.8.0-r0               GPL-2.0
+  musl 1.2.6-r7                            MIT            https://musl.libc.org
+  musl-utils 1.2.6-r7                      MIT, BSD-2-Clause, GPL-2.0-or-later
+  scanelf (pax-utils) 1.3.11-r0            GPL-2.0
+  zlib 1.4-r0                              Zlib
+  GNU nano 9.4-r0                          GPL-3.0-or-later   https://www.nano-editor.org
+  ncurses 6.6_p20261114-r0                 X11
+  tree 2.3.2-r0                            GPL-2.0-or-later
+  sudo 1.9.17_p2-r4                        ISC et autres      https://www.sudo.ws
+
+Code source exact de ces versions (recettes, corrections et archives d'Alpine) :
+  https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.25-stable
+  https://distfiles.alpinelinux.org/distfiles/v3.25/
+Textes des licences : https://www.gnu.org/licenses/ et https://spdx.org/licenses/
+Ces logiciels sont fournis sans aucune garantie.
+
+L'affichage du terminal utilise xterm.js 6.0.0 (licence MIT, https://github.com/xtermjs/xterm.js).
+
+libv86.mjs et v86.wasm sont v86 0.5.494 (https://github.com/copy/v86), sous la licence suivante :
+
+Copyright (c) 2012, The v86 contributors
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

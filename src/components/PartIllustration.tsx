@@ -34,6 +34,8 @@ export function PartIllustration({
       return <ShieldIllustration size={size} />;
     case "linux":
       return <ServerIllustration size={size} />;
+    case "docker":
+      return <CrateIllustration size={size} />;
     default:
       return null;
   }
@@ -92,6 +94,23 @@ function GameIllustration({ size }: { size: number }) {
       <path d="M 54 57 V 77 M 44 67 H 64" stroke="var(--paper)" strokeWidth="7" strokeLinecap="round" />
       <circle cx="100" cy="72" r="5.5" fill="var(--paper)" />
       <circle cx="113" cy="60" r="5.5" fill="var(--paper)" />
+    </svg>
+  );
+}
+
+/** 12. Docker : des conteneurs empilés, comme au port */
+function CrateIllustration({ size }: { size: number }) {
+  const line = { fill: "var(--paper)", stroke: "var(--part-docker)", strokeWidth: 6, strokeLinejoin: "round" as const };
+  const ribs = (x: number, y: number) => [15, 27, 39].map((k) => <path key={k} d={`M ${x + k} ${y + 11} V ${y + 23}`} stroke="var(--part-docker)" strokeWidth="5" strokeLinecap="round" />);
+  return (
+    <svg viewBox="0 0 160 140" width={size} height={(size * 140) / 160} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <ellipse cx="80" cy="70" rx="68" ry="56" fill="var(--part-docker-soft)" opacity="0.7" />
+      <rect x="53" y="32" width="54" height="34" rx="4" {...line} />
+      {ribs(53, 32)}
+      <rect x="24" y="70" width="54" height="34" rx="4" {...line} />
+      {ribs(24, 70)}
+      <rect x="82" y="70" width="54" height="34" rx="4" {...line} />
+      {ribs(82, 70)}
     </svg>
   );
 }

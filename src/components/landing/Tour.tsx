@@ -7,6 +7,7 @@ import { previewDoc } from "@/lib/html/preview";
 import { dureeLisible } from "@/lib/complexityLab";
 import { attention, PHRASE } from "@/lib/landing/attention";
 import { DEMOS, GIT_STEPS, gitTrail, mesureTravail, type Demo } from "@/lib/landing/demos";
+import { DOCKER_MISSIONS, dockerWords } from "@/lib/docker/course";
 import { linuxShown, linuxWords, LINUX_MISSIONS } from "@/lib/linux/course";
 import { promptOf, run as runLinux, type LinuxState } from "@/lib/linux/sim";
 import { PART_META } from "@/lib/partMeta";
@@ -21,14 +22,14 @@ import { GameScreen } from "../jeux/GameScreen";
 import { DataTable } from "../sql/DataTable";
 
 /*
- * Les onze parties du parcours, à essayer sur place : le code se modifie et le résultat suit, avec les moteurs du cours.
+ * Les douze parties du parcours, à essayer sur place : le code se modifie et le résultat suit, avec les moteurs du cours.
  */
 export function Tour() {
   const [id, setId] = useState(DEMOS[0].id);
   const demo = DEMOS.find((d) => d.id === id)!;
   return (
     <section id="parties" aria-labelledby="titre-parties" className="mx-auto w-full max-w-[1200px] scroll-mt-20 px-5 py-24">
-      <h2 id="titre-parties" className="m-0 max-w-[20ch] text-balance text-[clamp(30px,4.6vw,54px)] leading-[1.06] tracking-[-0.02em]">Onze parties. <span className="whitespace-nowrap">Essayez-les</span> ici, sans compte.</h2>
+      <h2 id="titre-parties" className="m-0 max-w-[20ch] text-balance text-[clamp(30px,4.6vw,54px)] leading-[1.06] tracking-[-0.02em]">Douze parties. <span className="whitespace-nowrap">Essayez-les</span> ici, sans compte.</h2>
       <div className="mt-10 grid grid-cols-1 gap-x-14 gap-y-8 lg:grid-cols-[340px_minmax(0,1fr)]">
         <div className="flex flex-wrap gap-x-1 gap-y-1 lg:flex-col" role="group" aria-label="Parties du parcours">
           {DEMOS.map((d) => {
@@ -42,7 +43,7 @@ export function Tour() {
         </div>
         <div className="min-w-0 lg:min-h-[600px]">
           <p className="m-0 mb-4 text-[18px] leading-relaxed">{demo.text}{demo.try && <span style={{ color: "var(--ink-soft)" }}> {demo.try}</span>}</p>
-          {demo.id === "git" ? <Git /> : demo.id === "linux" ? <Linux /> : <Bench key={demo.id} demo={demo} />}
+          {demo.id === "git" ? <Git /> : demo.id === "linux" || demo.id === "docker" ? <Shell key={demo.id} docker={demo.id === "docker"} /> : <Bench key={demo.id} demo={demo} />}
         </div>
       </div>
     </section>
@@ -101,16 +102,16 @@ function Output({ id, lang, code }: { id: string; lang: string; code: string }) 
   }, [id, lang, code]);
 }
 
-/** Le terminal du parcours Linux, sur l'ordinateur de la première mission. */
-function Linux() {
-  const [{ s, entries }, set] = useState<{ s: LinuxState; entries: Entry[] }>(() => ({ s: LINUX_MISSIONS[0].start(), entries: [] }));
+/** Le terminal des parcours Linux et Docker, sur l'ordinateur d'une de leurs missions. */
+function Shell({ docker }: { docker: boolean }) {
+  const [{ s, entries }, set] = useState<{ s: LinuxState; entries: Entry[] }>(() => ({ s: docker ? DOCKER_MISSIONS.find((m) => m.id === "docker-2-1")!.start() : LINUX_MISSIONS[0].start(), entries: [] }));
   const send = (line: string) => {
     if (line === "clear") return set({ s, entries: [] });
     const r = runLinux(s, line);
-    const out = r.open ? [{ text: "L’éditeur s’ouvre dans le parcours. Ici, essayez plutôt : cat bienvenue.txt", kind: "dim" as const }] : r.out;
+    const out = r.open ? [{ text: "L’éditeur s’ouvre dans le parcours. Ici, essayez les commandes proposées.", kind: "dim" as const }] : r.out;
     set({ s: r.state, entries: [...entries, { line, branch: null, prompt: promptOf(s), out }].slice(-60) });
   };
-  return <Terminal entries={entries} prompt={promptOf(s)} placeholder="ls" shown={linuxShown} chips={["ls", "cat bienvenue.txt", "cd cours", "pwd", "ps aux"]} options={linuxWords(s)} onRun={send} />;
+  return <Terminal entries={entries} prompt={promptOf(s)} placeholder={docker ? "docker run hello-world" : "ls"} shown={linuxShown} chips={docker ? ["docker run hello-world", "docker run -d --name web -p 8080:80 nginx", "curl http://localhost:8080", "docker ps -a", "docker rm -f web"] : ["ls", "cat bienvenue.txt", "cd cours", "pwd", "ps aux"]} options={(docker ? dockerWords : linuxWords)(s)} onRun={send} />;
 }
 
 /** Du neurone aux transformers : l'idée d'« attention », sur une phrase (lib/landing/attention.ts). */

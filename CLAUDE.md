@@ -1712,6 +1712,29 @@ préparé, sauvegardé et réparé. Mêmes règles d'accès et de comptage que l
   acceptée sans erreur, raccourcis dangereux refusés, lignes bizarres sans plantage.
 - `Terminal` et `FileEditor` (`components/git/`) sont communs avec Git : `prompt`, `shown`, `placeholder`. Pas dans l'extension VS Code (`missionTree` la cache).
 
+## Parcours Docker (2026-12-24, 1.33.0)
+
+`/docker` et `/docker/<chapitre>` (`components/docker/DockerPage.tsx`, id `docker`) : **Partie 12**, 6 chapitres, 29 missions, de « qu'est-ce qu'un serveur ? » à une
+boutique mise en ligne, mise à jour et réparée, avec une découverte de Kubernetes. Mêmes règles d'accès et de comptage que les autres parties à missions (315 exercices).
+- Le faux Docker vit **dans le Linux simulé** : `Machine.docker` (absent = `docker`, `kubectl` et `python3` « introuvables », comme dans le parcours Linux). `cd`, `nano`,
+  `ssh`, `scp` et `curl` sont donc ceux de Linux. `lib/docker/` : `engine.ts` (images, conteneurs, recette), `compose.ts`, `kube.ts`, `yaml.ts`, `app.ts`.
+- Aucun programme n'est exécuté : `readApp` (`app.ts`) **lit** les petits sites Flask du cours (imports, `os.environ`, pages, `redis`). Une forme de code nouvelle dans une
+  mission doit d'abord y être ajoutée. Tout travail passe par `h.work` : le serveur rejoue des lignes venues de n'importe qui.
+- Le registre (`LinuxState.hub`, `registre.example`) est commun aux deux ordinateurs. Les buts regardent le site comme un client : `visit(s, port)`, sans changer l'état.
+- `TerminalCourse` (`components/linux/`) est la page commune à Linux et Docker. Comme pour Linux, changer un simulateur peut invalider une mission en cours.
+- Le terminal ne coupe plus les lignes de tableau : elles défilent sur téléphone. Pas dans l'extension VS Code (`missionTree` la cache).
+
+## Un vrai Linux : l'atelier libre (2026-12-24, 1.33.0)
+
+`/vrai-linux` (`components/linux/RealLinuxPage.tsx`, `lib/linux/machine.ts`) : un vrai petit Alpine dans le navigateur (v86 + xterm.js), sans mission ni
+correction, ouvert depuis la page Linux. Demandé par l'utilisateur ; les missions restent sur le Linux simulé (vérifiable par le serveur, léger, hors ligne).
+- `public/atelier-linux/` : `etat.bin.gz` est la **mémoire d'une machine déjà allumée** (2 à 3 s au lieu de 10), donc liée à la version de v86 et à `RAM`. Environ 14 Mo,
+  chargés seulement au clic, puis gardés par le service worker. Se refabrique avec `scripts/atelier-linux/` (voir son README), sans Docker.
+- **Ordinateur seulement** (`COMPUTER`) : essai du 2026-12-24, trop lent avec un processeur bridé. Retiré du logiciel PC et de l'appli Android (ils ouvrent le site ou l'expliquent).
+- Licences GPL : `LICENCES.txt` donne les versions et le code source. À mettre à jour avec l'image.
+- Pas d'Internet dedans ; `apt`, `ssh`, `git`… répondent par une phrase (`systeme/usr/local/bin/absent`).
+- Pièges : ne jamais cacher le terminal avec `visibility` (en mouvement réduit, il refuse le clavier) ; arrêter la machine avant `restore_state`.
+
 ## Commandes utiles
 
 ```bash

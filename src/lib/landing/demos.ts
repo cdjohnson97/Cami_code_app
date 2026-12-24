@@ -1,4 +1,4 @@
-// Les onze démos de la page d'accueil (components/landing/Tour.tsx) : de vrais programmes, lancés par les moteurs du cours.
+// Les douze démos de la page d'accueil (components/landing/Tour.tsx) : de vrais programmes, lancés par les moteurs du cours.
 // Le visiteur peut les modifier. tests/unit/landing.test.ts vérifie que chacun marche tel quel.
 import { compterEtapes, devinerComplexite, mesurer, type Classe, type Mesure } from "@/lib/complexityLab";
 import { run, emptyState, type GitState } from "@/lib/git/sim";
@@ -79,6 +79,7 @@ export const DEMOS: Demo[] = [
     try: "Ajoutez une adresse à la liste.",
   },
   { id: "linux", title: "Linux", text: "Piloter un serveur au clavier, comme les gens du métier. Celui-ci est un vrai entraînement : rien ne peut casser.", lang: "linux", code: "ls\ncat bienvenue.txt" },
+  { id: "docker", title: "Docker", text: "Ranger un programme dans une boîte qui marche partout, puis le mettre en ligne. Lancez un vrai serveur web en une ligne.", lang: "docker", code: "docker run -d --name web -p 8080:80 nginx\ncurl http://localhost:8080" },
 ];
 
 /** La démo Git : une commande à la fois, l'historique se dessine. */

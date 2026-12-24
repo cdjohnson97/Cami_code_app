@@ -7,6 +7,8 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    // v86, copié tel quel (le vrai Linux de /vrai-linux)
+    "public/atelier-linux/**",
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
