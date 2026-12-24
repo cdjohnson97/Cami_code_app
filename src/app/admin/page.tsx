@@ -1,103 +1,30 @@
 import { ObjectId } from "mongodb";
 import Link from "next/link";
+import { Suspense } from "react";
 import { currentUserId } from "@/lib/app/requestUser";
 import { collections } from "@/lib/cloud/mongo";
-import { totalExerciseCount, completedCount } from "@/lib/progress";
-import { exerciseStats, hardestExercises } from "@/lib/adminStats";
+import { listAccounts, overview } from "@/lib/cloud/accounts";
+import { PAGE_SIZE } from "@/lib/adminAccounts";
+import { totalExerciseCount } from "@/lib/progress";
 import { checkAdminAccess } from "./access";
-import { EmptyState, HeadRow, Message, PageHeader, Panel, Row, Shell, StatCard, StatGrid, TableCard, formatAvg } from "./ui";
+import { EmptyState, HeadRow, Loading, Message, PageHeader, Panel, Row, Shell, StatCard, StatGrid, TableCard, formatAvg } from "./ui";
 import { LearnersTable } from "@/components/staff/LearnersTable";
 
 export const dynamic = "force-dynamic";
 
-async function loadDashboard() {
-  const { users, progress, preferences } = collections();
-  const [userDocs, progressDocs, preferenceDocs] = await Promise.all([
-    // An ObjectId embeds its creation time: sorting on _id = newest accounts first.
-    users.find({}, { projection: { name: 1, email: 1, role: 1 } }).sort({ _id: -1 }).toArray(),
-    progress
-      .find({}, { projection: { completed: 1, passAttempts: 1, code: 1, streak: 1, bestStreak: 1, updatedAt: 1, usedSolution: 1, usedPaste: 1 } })
-      .toArray(),
-    preferences.find({}, { projection: { name: 1 } }).toArray(),
-  ]);
-
-  const progressByUser = new Map(progressDocs.map((d) => [d._id.toHexString(), d]));
-  const preferencesByUser = new Map(preferenceDocs.map((d) => [d._id.toHexString(), d]));
-  const total = totalExerciseCount();
-
-  const rows = userDocs.map((u) => {
-    const id = u._id.toHexString();
-    const prog = progressByUser.get(id);
-    const done = completedCount(prog?.completed || {});
-    return {
-      id,
-      // The first name chosen in the app wins over the Google account's full name.
-      name: preferencesByUser.get(id)?.name || u.name || null,
-      email: u.email ?? null,
-      role: u.role ?? "student",
-      done,
-      pct: total ? Math.round((done / total) * 100) : 0,
-      streak: prog?.streak ?? 0,
-      bestStreak: prog?.bestStreak ?? 0,
-      updatedAt: prog?.updatedAt ? new Date(prog.updatedAt).toISOString() : null,
-    };
-  });
-
-  return { rows, hardest: hardestExercises(exerciseStats(progressDocs), 10) };
-}
-
-export default async function AdminPage() {
-  const access = await checkAdminAccess();
-  if (!access.ok) {
-    return (
-      <Shell>
-        <Message text={access.message}>
-          <Link href="/login?callbackUrl=/admin" className="btn-primary btn-sm no-underline">
-            Se connecter
-          </Link>
-        </Message>
-      </Shell>
-    );
-  }
-
-  const data = await loadDashboard().catch(() => null);
-  if (!data) {
-    return (
-      <Shell>
-        <Message text="Impossible de joindre MongoDB pour le moment." />
-      </Shell>
-    );
-  }
-
-  const { rows, hardest } = data;
-  const total = totalExerciseCount();
-  const learners = rows.filter((r) => r.role === "student");
-  const avgPct = learners.length ? Math.round(learners.reduce((n, r) => n + r.pct, 0) / learners.length) : 0;
-  const completedCourse = learners.filter((r) => r.pct === 100).length;
+/** Les chiffres et « Exercices où ça bloque » : plus longs à calculer, ils arrivent après le reste de la page. */
+async function OverviewSection() {
+  const data = await overview().catch(() => null);
+  if (!data) return <Message text="Les chiffres n'ont pas pu être calculés pour le moment. Recharge la page dans un instant." />;
+  const { hardest, counts, avgPct, finished } = data;
   const stuckTotal = hardest.reduce((n, s) => n + s.stuck, 0);
-  const myId = await currentUserId();
-  const me = myId ? await collections().users.findOne({ _id: new ObjectId(myId) }, { projection: { name: 1 } }).catch(() => null) : null;
-  const firstName = (me?.name ?? "").split(" ")[0];
-  const hour = Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hourCycle: "h23", timeZone: "Africa/Brazzaville" }).format(new Date()));
-  const hello = hour >= 5 && hour < 18 ? "Bonjour" : "Bonsoir";
-
+  const accounts = counts.student + counts.teacher + counts.admin;
   return (
-    <Shell>
-      <PageHeader
-        eyebrow="Administration · suivi des apprenant·es"
-        title={`${hello}${firstName ? `, ${firstName}` : ""} !`}
-        subtitle={
-          stuckTotal
-            ? `${stuckTotal} blocage${stuckTotal > 1 ? "s" : ""} en cours : regarde « Exercices où ça bloque » ci-dessous. Le détail de chaque compte est en bas.`
-            : "Aucun blocage en cours. Le détail de chaque compte, exercice par exercice, est en bas."
-        }
-        mood="coding"
-      />
-
+    <>
       <StatGrid>
-        <StatCard index={0} icon="users" label="Comptes" value={rows.length} hint={`${learners.length} élève${learners.length > 1 ? "s" : ""}`} />
+        <StatCard index={0} icon="users" label="Comptes" value={accounts} hint={`${counts.student} élève${counts.student > 1 ? "s" : ""}`} />
         <StatCard index={1} icon="chart" tone="ia" label="Progression moyenne" value={avgPct} suffix=" %" hint="des élèves" />
-        <StatCard index={2} icon="flag" tone="success" label="Parcours terminés" value={completedCourse} />
+        <StatCard index={2} icon="flag" tone="success" label="Parcours terminés" value={finished} />
         <StatCard index={3} icon="puzzle" tone={stuckTotal ? "warn" : "success"} label="Blocages en cours" value={stuckTotal} hint="exercices commencés, pas réussis" />
       </StatGrid>
 
@@ -164,9 +91,54 @@ export default async function AdminPage() {
           </TableCard>
         )}
       </Panel>
+    </>
+  );
+}
+
+export default async function AdminPage() {
+  const access = await checkAdminAccess();
+  if (!access.ok) {
+    return (
+      <Shell>
+        <Message text={access.message}>
+          <Link href="/login?callbackUrl=/admin" className="btn-primary btn-sm no-underline">
+            Se connecter
+          </Link>
+        </Message>
+      </Shell>
+    );
+  }
+
+  const first = await listAccounts({ q: "", role: null, sort: "recent", page: 1, size: PAGE_SIZE }).catch(() => null);
+  if (!first) {
+    return (
+      <Shell>
+        <Message text="Impossible de joindre MongoDB pour le moment." />
+      </Shell>
+    );
+  }
+
+  const myId = await currentUserId();
+  const me = myId ? await collections().users.findOne({ _id: new ObjectId(myId) }, { projection: { name: 1 } }).catch(() => null) : null;
+  const firstName = (me?.name ?? "").split(" ")[0];
+  const hour = Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hourCycle: "h23", timeZone: "Africa/Brazzaville" }).format(new Date()));
+  const hello = hour >= 5 && hour < 18 ? "Bonjour" : "Bonsoir";
+
+  return (
+    <Shell>
+      <PageHeader
+        eyebrow="Administration · suivi des apprenant·es"
+        title={`${hello}${firstName ? `, ${firstName}` : ""} !`}
+        subtitle="Regarde d'abord où ça bloque. Le détail de chaque compte, exercice par exercice, est en bas."
+        mood="coding"
+      />
+
+      <Suspense fallback={<Loading label="Calcul des chiffres…" />}>
+        <OverviewSection />
+      </Suspense>
 
       <Panel icon="users" title="Apprenant·es" description="Clique sur un nom pour voir le détail exercice par exercice, avec son code.">
-        {rows.length === 0 ? <Message text="Personne ne s'est encore connecté." mood="curious" /> : <LearnersTable rows={rows} total={total} />}
+        {first.total === 0 ? <Message text="Personne ne s'est encore connecté." mood="curious" /> : <LearnersTable first={first} total={totalExerciseCount()} />}
       </Panel>
     </Shell>
   );

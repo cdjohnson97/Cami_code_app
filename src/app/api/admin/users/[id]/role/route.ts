@@ -1,5 +1,5 @@
 import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
+import { currentUserId } from "@/lib/app/requestUser";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { checkAdminAccess } from "@/app/admin/access";
@@ -29,6 +29,9 @@ export async function PATCH(
   if (!["student", "teacher", "admin"].includes(body.role)) {
     return error(400, "Rôle invalide (student, teacher, admin)");
   }
+
+  // Sinon, le dernier admin pourrait se retirer l'accès, et plus personne ne pourrait le rendre.
+  if (id.toLowerCase() === (await currentUserId())) return error(400, "Tu ne peux pas changer ton propre rôle : demande à un autre admin.");
 
   const { users } = collections();
   const result = await users.updateOne(

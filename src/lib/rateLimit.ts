@@ -39,9 +39,19 @@ export function rateLimit(key: string, limit: number, windowMs: number): boolean
   return true;
 }
 
-/** Adresse IP du client derrière un proxy (Cloud Run, Render, Fly…), ou "unknown". */
+/** Reprend la dernière tentative : une connexion réussie ne doit pas compter (toute une école partage une adresse). */
+export function refund(key: string) {
+  buckets.get(key)?.hits.pop();
+}
+
+/**
+ * Adresse IP du client, ou "unknown". N'importe qui peut écrire un faux `x-forwarded-for` : on lit donc ce que pose
+ * l'hébergeur lui-même. Render passe par Cloudflare (`cf-connecting-ip`), Railway écrit `x-real-ip` ; ailleurs (Cloud
+ * Run…), la DERNIÈRE adresse de la liste est celle ajoutée par le proxy le plus proche.
+ */
 export function clientIp(request: Request | undefined): string {
-  const fwd = request?.headers.get("x-forwarded-for");
-  if (fwd) return fwd.split(",")[0].trim();
-  return request?.headers.get("x-real-ip")?.trim() || "unknown";
+  const get = (name: string) => request?.headers.get(name)?.trim();
+  const list = (get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const host = process.env.RENDER ? get("cf-connecting-ip") || list[0] : process.env.RAILWAY_ENVIRONMENT_ID ? get("x-real-ip") : null;
+  return host || list.at(-1) || get("x-real-ip") || "unknown";
 }
