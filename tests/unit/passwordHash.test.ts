@@ -9,10 +9,10 @@ describe("mots de passe des comptes créés par l'admin", () => {
     expect(a).toMatch(/^[a-km-z2-9]{4}-[a-km-z2-9]{4}-[a-km-z2-9]{4}$/);
     expect(generatePassword()).not.toBe(a);
   });
-  it("le hachage se vérifie et refuse un autre mot de passe", () => {
+  it("le hachage se vérifie et refuse un autre mot de passe", async () => {
     const salt = makePasswordSalt();
-    const h = hashPassword("bonjour-kya", salt);
-    expect(comparePassword("bonjour-kya", h, salt)).toBe(true);
-    expect(comparePassword("bonjour-kyo", h, salt)).toBe(false);
+    const h = await hashPassword("bonjour-kya", salt);
+    expect(await comparePassword("bonjour-kya", h, salt)).toBe(true);
+    expect(await comparePassword("bonjour-kyo", h, salt)).toBe(false);
   });
 });

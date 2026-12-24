@@ -53,7 +53,7 @@ export async function GET(
   );
 
   // Progression des étudiants
-  const progressDocs = await progress.find({ _id: { $in: studentIds } }).toArray();
+  const progressDocs = await progress.find({ _id: { $in: studentIds } }, { projection: { completed: 1, streak: 1, lastVisitDay: 1 } }).toArray();
   const progressByUser = new Map(progressDocs.map((d) => [d._id.toHexString(), d]));
 
   // Total réel du parcours (le cours est dans le bundle serveur aussi).

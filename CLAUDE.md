@@ -396,8 +396,8 @@ corriger.
   redirection et reçoit **200** : un mauvais mot de passe passait pour une réussite (retour à
   l'accueil, sans connexion ni message). Avec l'en-tête, la réponse est `{ url }` ; l'erreur se
   lit dans `error`/`code` de cette URL. Vérifié dans le navigateur.
-- **Limitation** (`lib/rateLimit.ts`) : 10 tentatives par email et 30 par IP sur 15 min pour la
-  connexion, 20 par IP pour `check-email`. En mémoire : propre à chaque instance (Cloud Run
+- **Limitation** (`lib/rateLimit.ts`, 2026-12-24) : sur 15 min, seuls les essais **ratés** comptent (10 par email et
+  adresse IP, 100 par IP, 50 par email) ; 200 inscriptions et 200 `check-email` par IP (une école = une seule IP). En mémoire : propre à chaque instance (Cloud Run
   peut en lancer plusieurs) et vidée au redémarrage. Un frein, pas une garantie.
 - **Google + email sur la même adresse** : volontairement **pas** de liaison automatique
   (`allowDangerousEmailAccountLinking`). Les emails ne sont pas vérifiés à l'inscription, donc
@@ -1665,6 +1665,27 @@ Avant, chaque fenêtre relisait MongoDB toutes les 4 s. Maintenant une connexion
   direct ne passe pas, relecture toutes les 10 s. « Vu » part du navigateur qui a vraiment reçu le message.
 - L'en-tête `no-transform` est nécessaire : sans lui, la compression retient les messages.
 - Tests : `classChat.test.ts` (vraies routes, fausse base `fakeClass.ts`). Vérifié aussi avec deux navigateurs, pas contre une vraie base ni sur Render.
+
+## Pages admin légères et sécurité (2026-12-24, 1.30.0)
+
+- **Comptes par 25** (`lib/cloud/accounts.ts`, `lib/adminAccounts.ts`, `GET /api/admin/users?q=&role=&sort=&page=`) : la base cherche (sans
+  accents, `searchPattern`), trie et découpe. Ne charge plus jamais tous les comptes : `useAccounts` / `Pager` pour une liste, `StudentPicker` pour
+  choisir un·e élève. Les chiffres de `/admin` (`overview`) arrivent après le reste (`Suspense`), gardés 2 min, et ne relisent que le code des
+  exercices pas encore réussis (`UNFINISHED_CODE`).
+- `src/proxy.ts` refuse les écritures venues d'un autre site et les corps de plus de 4 Mo (`lib/requestGuard.ts`, testé). En-têtes et CSP dans
+  `next.config.ts` : **tout nouveau service externe (image, script, API appelée du navigateur) doit y être ajouté**, sinon le navigateur le bloque.
+  L'aperçu HTML hérite de cette CSP, d'où `base-uri about:`.
+- `clientIp` lit l'en-tête de l'hébergeur (Cloudflare sur Render, `x-real-ip` sur Railway) : à revoir si l'hébergement change.
+- Export CSV : passe toujours par `csvCell` (un nom « =… » serait exécuté comme une formule). Un admin ne peut pas changer son propre rôle.
+- Hachage des mots de passe asynchrone (`await hashPassword`). Pas fait : vérification de l'adresse email, limites partagées entre serveurs.
+
+## Outils de KyaCode Pro (2026-12-24)
+
+`/pro/nettoyeur`, `/pro/consignes`, `/pro/temps` (`PRO_TOOLS`, `components/pro/tools/`), ouverts sans compte et sans module à terminer.
+- `lib/pro/clean.ts` (testé) : des règles, pas un modèle. Même donnée → même étiquette, `restore` remet les vraies données dans la réponse ;
+  `doubts` = mots à relire. **Rien n'est gardé ni envoyé** : n'y ajoute ni sauvegarde ni statistique. La copie attend « J'ai relu ».
+- Consignes et tâches sont dans `code["pro-outil-consignes"]` et `code["pro-outil-temps"]`, donc sur le compte. Le calculateur n'utilise que les
+  chiffres de la personne : pas de gain inventé. Les notes de version sont lues par les élèves : n'y parle pas de Pro.
 
 ## Commandes utiles
 

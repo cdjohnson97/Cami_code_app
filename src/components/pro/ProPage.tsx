@@ -14,6 +14,12 @@ import { AppLink } from "../AppLink";
 import { Mascot } from "../Mascot";
 import { card, cardStyle, soft, Text } from "../parts/ui";
 import { CopyBox, ExerciseView } from "./ProExercises";
+import { PRO_TOOLS } from "@/lib/pro/tools";
+import { Cleaner } from "./tools/Cleaner";
+import { Prompts } from "./tools/Prompts";
+import { TimeSaver } from "./tools/TimeSaver";
+
+const TOOLS: Record<string, () => ReactNode> = { nettoyeur: Cleaner, consignes: Prompts, temps: TimeSaver };
 
 /*
  * KyaCode Pro (/pro) : former des professionnels à l'intelligence artificielle. Espace à part, plein écran, où l'on vouvoie.
@@ -22,6 +28,7 @@ import { CopyBox, ExerciseView } from "./ProExercises";
  */
 export function ProPage({ page }: { page?: string }) {
   const mod = findProModule(page);
+  const Tool = page ? TOOLS[page] : undefined;
   return (
     <div className="flex min-h-dvh w-full flex-col">
       <TopBar page={page} />
@@ -31,7 +38,7 @@ export function ProPage({ page }: { page?: string }) {
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <main className="mx-auto w-full max-w-[920px] px-5 pb-24 pt-8 sm:pt-12 lg:px-10 print:p-0">
-            {mod ? <Gate mod={mod}><Module key={mod.id} mod={mod} /></Gate> : page === "certificat" ? <Attestation /> : <Home />}
+            {mod ? <Gate mod={mod}><Module key={mod.id} mod={mod} /></Gate> : Tool ? <Tool /> : page === "certificat" ? <Attestation /> : <Home />}
           </main>
           <Footer />
         </div>
@@ -84,6 +91,9 @@ function ModuleNav({ page, onNavigate }: { page?: string; onNavigate?: () => voi
         <span className="flex items-baseline justify-between gap-2"><b className="text-[15.5px]">Ma formation</b><span className="text-[14px]" style={soft}>{done} sur {PRO_EXERCISES.length}</span></span>
         <span className="mt-2 block h-1.5 overflow-hidden rounded-full" style={{ background: "var(--line)" }}><span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: "var(--success)" }} /></span>
       </AppLink>
+      {group("Mes outils", PRO_TOOLS.map((t) => (
+        <li key={t.id}><AppLink to={`pro/${t.id}`} onNavigate={onNavigate} aria-current={page === t.id ? "page" : undefined} className="flex min-h-11 items-center gap-3 rounded-[10px] px-2.5 py-1.5 text-[15px] no-underline hover:bg-[var(--accent-soft)]" style={{ color: "var(--ink)", background: page === t.id ? "var(--accent-soft)" : undefined, fontWeight: page === t.id ? 600 : undefined }}><span aria-hidden="true" className="grid h-7 w-7 place-items-center">{t.icon}</span>{t.title}</AppLink></li>
+      )))}
       {group("Les six bases", COMMON.map((m, i) => item(m, i + 1)))}
       {group("Agents et automatisation", ADVANCED.map((m, i) => item(m, COMMON.length + i + 1)))}
       {group("Votre métier", JOBS.map((m) => item(m)))}
@@ -182,7 +192,20 @@ function Home() {
         <div className="hidden shrink-0 sm:block"><Mascot mood="wave" size={72} interactive={false} /></div>
       </section>
 
-      <h2 className="m-0 pt-14 text-[24px]">Les six bases</h2>
+      <h2 className="m-0 pt-14 text-[24px]">Mes outils</h2>
+      <p className="m-0 mt-1" style={soft}>Pour votre vrai travail, dès maintenant.</p>
+      <ul className="m-0 mt-4 list-none p-0">
+        {PRO_TOOLS.map((t) => (
+          <li key={t.id} className="border-t last:border-b" style={{ borderColor: "var(--line-strong)" }}>
+            <AppLink to={`pro/${t.id}`} className="flex items-center gap-4 py-3.5 no-underline" style={{ color: "var(--ink)" }}>
+              <span aria-hidden="true" className="w-6 shrink-0 text-[21px]">{t.icon}</span>
+              <span className="min-w-0 flex-1"><b className="block text-[17px]">{t.title}</b><span className="block text-[15px] leading-snug" style={soft}>{t.goal}</span></span>
+            </AppLink>
+          </li>
+        ))}
+      </ul>
+
+      <h2 className="m-0 pt-12 text-[24px]">Les six bases</h2>
       <p className="m-0 mt-1" style={soft}>Pour tous les métiers. Chaque module ouvre le suivant.</p>
       <ol className="m-0 mt-4 list-none p-0">
         {COMMON.map((m, i) => <Row key={m.id} mod={m} n={i + 1} completed={completed} />)}

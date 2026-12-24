@@ -5,14 +5,8 @@ import { collections } from "@/lib/cloud/mongo";
 import { isPlainObject } from "@/lib/cloud/shape";
 import { checkAdminAccess } from "@/app/admin/access";
 import { disconnect } from "@/lib/cloud/relay";
-
-// Codes d'invitation : 6 majuscules/chiffres, uniques.
-function makeCode(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let code = "";
-  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-  return code;
-}
+import { makeCode } from "@/lib/classCode";
+import { rateLimit } from "@/lib/rateLimit";
 
 const error = (status: number, message: string) => Response.json({ error: message }, { status });
 
@@ -44,7 +38,11 @@ export async function GET() {
   const role = me?.role ?? "student";
 
   if (role === "admin") {
-    const docs = await classes.find().sort({ createdAt: -1 }).toArray();
+    // La base compte les membres : leurs listes ne voyagent pas.
+    const docs = await classes
+      .find({}, { projection: { code: 1, name: 1, teacherId: 1, memberCount: { $size: { $ifNull: ["$members", []] } } } })
+      .sort({ createdAt: -1 })
+      .toArray();
     // Le ou la prof de chaque classe (null : pas encore confiée, l'admin la garde en attendant).
     const owners = docs.map((d) => d.teacherId);
     const [profs, names] = await Promise.all([
@@ -61,7 +59,7 @@ export async function GET() {
         id: d._id.toHexString(),
         code: d.code,
         name: d.name,
-        memberCount: (d.members ?? []).length,
+        memberCount: (d as unknown as { memberCount: number }).memberCount,
       })),
     });
   }
@@ -244,6 +242,8 @@ export async function POST(request: Request) {
     const code = body.code.trim().toUpperCase();
     if (!code) return error(400, "Code d'invitation requis");
 
+    // Assez pour se tromper, pas pour essayer des codes au hasard.
+    if (!rateLimit(`join:${userId.toHexString()}`, 15, 15 * 60_000)) return error(429, "Trop d’essais : attends quelques minutes.");
     const cls = await classes.findOne({ code });
     if (!cls) return error(404, "Code d'invitation inconnu");
 
