@@ -13,7 +13,7 @@ export function Solo() {
         <div className="mt-12 grid grid-cols-1 items-center gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div className="grid gap-7">
             <Two a="Avancez seul, jamais perdu." b="Kya explique, la correction est immédiate, et le parcours reprend où vous l’avez laissé." className="text-[clamp(22px,2.3vw,30px)]" />
-            <Two a="Repartez avec une preuve." b="Au bout des neuf parties, un certificat à votre nom." className="text-[clamp(22px,2.3vw,30px)]" />
+            <Two a="Repartez avec une preuve." b="Au bout des dix parties, un certificat à votre nom." className="text-[clamp(22px,2.3vw,30px)]" />
           </div>
           <div ref={box} className="min-w-0">
             <div className="relative overflow-hidden rounded-[22px] p-5 sm:p-7" style={{ background: "var(--accent-soft)" }} role="img" aria-label="Clara avance seule, étape après étape, puis reçoit son certificat. Mishka fête sa réussite.">

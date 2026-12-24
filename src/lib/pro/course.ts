@@ -2,6 +2,7 @@
 // parcours des élèves : on vouvoie, rien n'est verrouillé, et ces exercices ne comptent ni dans la progression ni dans le
 // certificat des élèves. Les réponses « de l'intelligence artificielle » sont préparées ici : aucun appel à un vrai modèle.
 // Fonctions pures : le serveur revérifie avec le même `judgePro` (verifyCompletions).
+import { judgeQuiz, quizSolution } from "../quiz";
 import { PRO_TOOLS } from "./tools";
 import { ADVANCED } from "./agents";
 import { JOBS } from "./jobs";
@@ -602,33 +603,11 @@ export function remaining(completed: Done): string[] {
 }
 
 // Réponses gardées dans `code` : cases cochées « 0,2,3 » (pick), une catégorie par élément « 0,-,2 » (sort), le texte (write).
-export const picked = (answer: string): number[] => answer.split(",").filter((x) => /^\d+$/.test(x)).map(Number);
-export const sorted = (answer: string, n: number): (number | null)[] => {
-  const parts = answer.split(",");
-  return Array.from({ length: n }, (_, i) => (/^\d+$/.test(parts[i] ?? "") ? Number(parts[i]) : null));
-};
-
 /** `marks` : pick et sort, vrai ou faux pour chaque élément répondu ; write, chaque point de la liste. */
 export type ProVerdict = { ok: boolean; message: string; marks: (boolean | null)[] };
 
 export function judgePro(ex: ProExercise, answer: string): ProVerdict {
-  if (ex.kind === "pick") {
-    const sel = new Set(picked(answer));
-    const marks = ex.items.map((it, i) => (sel.has(i) ? !!it.ok : null));
-    const extra = marks.filter((m) => m === false).length;
-    const missing = ex.items.filter((it, i) => it.ok && !sel.has(i)).length;
-    if (!sel.size) return { ok: false, message: "Choisissez au moins une réponse.", marks };
-    if (!extra && !missing) return { ok: true, message: ex.win, marks };
-    const parts = [extra && (extra > 1 ? `${extra} choix sont en trop` : "1 choix est en trop"), missing && (missing > 1 ? `il en manque ${missing}` : "il en manque 1")].filter(Boolean).join(", et ");
-    return { ok: false, message: `Pas encore : ${parts}.`, marks };
-  }
-  if (ex.kind === "sort") {
-    const got = sorted(answer, ex.items.length);
-    const marks = got.map((c, i) => (c === null ? null : c === ex.items[i].cat));
-    if (got.includes(null)) return { ok: false, message: "Rangez chaque élément avant de vérifier.", marks: marks.map(() => null) };
-    const wrong = marks.filter((m) => !m).length;
-    return wrong ? { ok: false, message: wrong > 1 ? `${wrong} éléments sont mal rangés.` : "Un élément est mal rangé.", marks } : { ok: true, message: ex.win, marks };
-  }
+  if (ex.kind !== "write") return judgeQuiz(ex, answer);
   const t = fold(answer);
   const marks = ex.checks.map((c) => t.length > 0 && c.test(t));
   if (t.length < 25) return { ok: false, message: "Écrivez une ou deux phrases complètes.", marks };
@@ -638,8 +617,7 @@ export function judgePro(ex: ProExercise, answer: string): ProVerdict {
 
 /** Une bonne réponse, sous la forme gardée dans `code`. */
 export function solutionOf(ex: ProExercise): string {
-  if (ex.kind === "pick") return ex.items.flatMap((it, i) => (it.ok ? [i] : [])).join(",");
-  if (ex.kind === "sort") return ex.items.map((it) => it.cat).join(",");
+  if (ex.kind !== "write") return quizSolution(ex);
   return ex.model;
 }
 

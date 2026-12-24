@@ -1,4 +1,4 @@
-// Les neuf démos de la page d'accueil (components/landing/Tour.tsx) : de vrais programmes, lancés par les moteurs du cours.
+// Les dix démos de la page d'accueil (components/landing/Tour.tsx) : de vrais programmes, lancés par les moteurs du cours.
 // Le visiteur peut les modifier. tests/unit/landing.test.ts vérifie que chacun marche tel quel.
 import { compterEtapes, devinerComplexite, mesurer, type Classe, type Mesure } from "@/lib/complexityLab";
 import { run, emptyState, type GitState } from "@/lib/git/sim";
@@ -69,6 +69,14 @@ export const DEMOS: Demo[] = [
     text: "Écrire un jeu, et y jouer dans la minute.",
     lang: "python",
     code: 'def debut(jeu):\n    jeu.fond = "fleuve"\n    jeu.kya = jeu.ajouter("pirogue", 200, 255)\n    jeu.mangue = jeu.ajouter("mangue", 120, 0)\n\ndef boucle(jeu):\n    if jeu.appuie("gauche") and jeu.kya.x > 30:\n        jeu.kya.x = jeu.kya.x - 8\n    if jeu.appuie("droite") and jeu.kya.x < 370:\n        jeu.kya.x = jeu.kya.x + 8\n    jeu.mangue.y = jeu.mangue.y + 4 + jeu.score / 2\n    if jeu.mangue.touche(jeu.kya):\n        jeu.score = jeu.score + 1\n        jeu.mangue.y = 0\n        jeu.mangue.x = jeu.hasard(40, 360)\n    if jeu.mangue.y > 300:\n        jeu.perdre("La mangue est tombée à l’eau !")',
+  },
+  {
+    id: "protection",
+    title: "La protection",
+    text: "Reconnaître un faux lien, un faux message, un mot de passe trop faible.",
+    lang: "python",
+    code: 'def verdict(domaine):\n    if domaine == "banque-fleuve.example":\n        return "la vraie banque"\n    if "banque-fleuve" in domaine:\n        return "un déguisement !"\n    return "un autre site"\n\nfor d in ["banque-fleuve.example", "banque-fleuve.example.gagner.test", "marche.test"]:\n    print(d, ":", verdict(d))',
+    try: "Ajoutez une adresse à la liste.",
   },
 ];
 

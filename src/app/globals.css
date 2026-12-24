@@ -52,7 +52,7 @@
   --part-ia: #0E7C93;
   --part-ia-soft: #D6F1F5;
   --part-sql: #A8396B;
-  --part-sql-soft: #F8E1EB; --part-html: #0F766E; --part-html-soft: #D8F1EC; --part-data: #4453B8; --part-data-soft: #E4E7FA; --part-jeux: #A8386F; --part-jeux-soft: #FADFEC; --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; --viz-4: #f2a600; --viz-5: #ee7fac; --viz-6: #008a17;
+  --part-sql-soft: #F8E1EB; --part-html: #0F766E; --part-html-soft: #D8F1EC; --part-data: #4453B8; --part-data-soft: #E4E7FA; --part-jeux: #A8386F; --part-jeux-soft: #FADFEC; --part-protection: #2F6B3C; --part-protection-soft: #DDF0E0; --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; --viz-4: #f2a600; --viz-5: #ee7fac; --viz-6: #008a17;
 
   --m-body: var(--accent);
   --m-face: #FFFFFF;
@@ -97,7 +97,7 @@
     --part-ia: #4FD1E5;
     --part-ia-soft: #0F2E35;
     --part-sql: #F094BB;
-    --part-sql-soft: #3B1A2A; --part-html: #5CC9B8; --part-html-soft: #12332F; --part-data: #A3AEF7; --part-data-soft: #1F2547; --part-jeux: #F29AC4; --part-jeux-soft: #3D1B2E; --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; --viz-4: #d28e05; --viz-5: #e24d8b; --viz-6: #0aac23;
+    --part-sql-soft: #3B1A2A; --part-html: #5CC9B8; --part-html-soft: #12332F; --part-data: #A3AEF7; --part-data-soft: #1F2547; --part-jeux: #F29AC4; --part-jeux-soft: #3D1B2E; --part-protection: #8FD19E; --part-protection-soft: #17331E; --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; --viz-4: #d28e05; --viz-5: #e24d8b; --viz-6: #0aac23;
   }
 }
 
@@ -115,7 +115,7 @@ html[data-theme="light"] {
   --part-python: #1E8F72; --part-python-soft: #DCF1E7;
   --part-avance: #6D4AAE; --part-avance-soft: #E9E0F7;
   --part-ia: #0E7C93; --part-ia-soft: #D6F1F5;
-  --part-sql: #A8396B; --part-sql-soft: #F8E1EB; --part-html: #0F766E; --part-html-soft: #D8F1EC; --part-data: #4453B8; --part-data-soft: #E4E7FA; --part-jeux: #A8386F; --part-jeux-soft: #FADFEC; --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; --viz-4: #f2a600; --viz-5: #ee7fac; --viz-6: #008a17;
+  --part-sql: #A8396B; --part-sql-soft: #F8E1EB; --part-html: #0F766E; --part-html-soft: #D8F1EC; --part-data: #4453B8; --part-data-soft: #E4E7FA; --part-jeux: #A8386F; --part-jeux-soft: #FADFEC; --part-protection: #2F6B3C; --part-protection-soft: #DDF0E0; --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; --viz-4: #f2a600; --viz-5: #ee7fac; --viz-6: #008a17;
 }
 html[data-theme="dark"] {
   --bg: #0F1622; --paper: #172131; --sidebar: #0C121C;
@@ -131,7 +131,7 @@ html[data-theme="dark"] {
   --part-python: #5FD3AE; --part-python-soft: #163329;
   --part-avance: #B79CF0; --part-avance-soft: #2A2140;
   --part-ia: #4FD1E5; --part-ia-soft: #0F2E35;
-  --part-sql: #F094BB; --part-sql-soft: #3B1A2A; --part-html: #5CC9B8; --part-html-soft: #12332F; --part-data: #A3AEF7; --part-data-soft: #1F2547; --part-jeux: #F29AC4; --part-jeux-soft: #3D1B2E; --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; --viz-4: #d28e05; --viz-5: #e24d8b; --viz-6: #0aac23;
+  --part-sql: #F094BB; --part-sql-soft: #3B1A2A; --part-html: #5CC9B8; --part-html-soft: #12332F; --part-data: #A3AEF7; --part-data-soft: #1F2547; --part-jeux: #F29AC4; --part-jeux-soft: #3D1B2E; --part-protection: #8FD19E; --part-protection-soft: #17331E; --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; --viz-4: #d28e05; --viz-5: #e24d8b; --viz-6: #0aac23;
 }
 
 @theme inline {

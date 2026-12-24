@@ -57,4 +57,10 @@ export const PART_META: Record<string, { icon: string; tagline: string; color: s
     color: "var(--part-jeux)",
     soft: "var(--part-jeux-soft)",
   },
+  protection: {
+    icon: "🛡️",
+    tagline: "Repérer les messages pièges, choisir de bons mots de passe, écrire en secret, et programmer tes propres protections.",
+    color: "var(--part-protection)",
+    soft: "var(--part-protection-soft)",
+  },
 };
