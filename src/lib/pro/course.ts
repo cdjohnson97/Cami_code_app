@@ -2,6 +2,7 @@
 // parcours des élèves : on vouvoie, rien n'est verrouillé, et ces exercices ne comptent ni dans la progression ni dans le
 // certificat des élèves. Les réponses « de l'intelligence artificielle » sont préparées ici : aucun appel à un vrai modèle.
 // Fonctions pures : le serveur revérifie avec le même `judgePro` (verifyCompletions).
+import { PRO_TOOLS } from "./tools";
 import { ADVANCED } from "./agents";
 import { JOBS } from "./jobs";
 import { fold, has, without, type ProExercise, type ProModule } from "./kit";
@@ -582,7 +583,7 @@ export const CORE: ProModule[] = [...COMMON, ...ADVANCED];
 export const PRO_MODULES: ProModule[] = [...CORE, ...JOBS, PROJECT];
 export const PRO_EXERCISES: ProExercise[] = PRO_MODULES.flatMap((m) => m.exercises);
 /** Les adresses sous /pro (routes.ts). */
-export const PRO_PAGES = [...PRO_MODULES.map((m) => m.id), "certificat"];
+export const PRO_PAGES = [...PRO_MODULES.map((m) => m.id), ...PRO_TOOLS.map((t) => t.id), "certificat"];
 export const MAX_PRO = 4000;
 
 export const findProModule = (id: string | undefined) => PRO_MODULES.find((m) => m.id === id);

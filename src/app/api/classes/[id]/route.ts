@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
 import { checkAdminAccess } from "@/app/admin/access";
+import { makeCode } from "@/lib/classCode";
 
 const error = (status: number, message: string) => Response.json({ error: message }, { status });
 
@@ -188,12 +189,4 @@ export async function PATCH(
       maxStudents: updated?.maxStudents ?? null,
     },
   });
-}
-
-// Codes d'invitation : 6 majuscules/chiffres sans caractères ambigus (même alphabet que la création).
-function makeCode(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let code = "";
-  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-  return code;
 }

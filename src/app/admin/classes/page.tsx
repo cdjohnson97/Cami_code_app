@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { alertError, confirmAction, toast } from "@/lib/swal";
 import {
@@ -29,18 +29,16 @@ import {
   fieldStyle,
 } from "@/components/staff/kit";
 import { Icon } from "@/components/staff/icons";
+import { StudentPicker } from "@/components/staff/StudentPicker";
+import { AccountSearch, Pager, fetchAccounts, useAccounts } from "@/components/staff/useAccounts";
+import { PAGE_SIZE, type AccountRow } from "@/lib/adminAccounts";
 
-type UserRow = {
-  id: string;
-  name: string | null;
-  email: string | null;
-  role: string;
-  classes: { id: string; name: string; role: string }[];
-};
+type UserRow = AccountRow;
 
 type ClassRow = { id: string; code: string; name: string; memberCount: number; teacher: { id: string; name: string } | null };
 
-const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+/** Classes affichées d'un coup ; le bouton en montre autant de plus. */
+const STEP = 24;
 
 async function post(body: object) {
   const r = await fetch("/api/classes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -49,20 +47,22 @@ async function post(body: object) {
 }
 
 export default function AdminClassesPage() {
-  const [users, setUsers] = useState<UserRow[]>([]);
+  const accounts = useAccounts();
+  const [profs, setProfs] = useState<UserRow[]>([]);
+  const [picked, setPicked] = useState<UserRow | null>(null);
+  const [visible, setVisible] = useState(STEP);
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"classes" | "users">("classes");
-  const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [uRes, cRes] = await Promise.all([fetch("/api/admin/users"), fetch("/api/classes")]);
-      if (!uRes.ok || !cRes.ok) throw new Error();
-      const [uData, cData] = await Promise.all([uRes.json(), cRes.json()]);
-      setUsers(uData.users ?? []);
+      const [teachers, cRes] = await Promise.all([fetchAccounts({ role: "teacher", sort: "name", size: 500 }), fetch("/api/classes")]);
+      if (!cRes.ok) throw new Error();
+      const cData = await cRes.json();
+      setProfs(teachers.users);
       setClasses(cData.classes ?? []);
       setError(null);
     } catch {
@@ -93,7 +93,7 @@ export default function AdminClassesPage() {
   }
 
   async function handleChangeTeacher(c: ClassRow, select: HTMLSelectElement) {
-    const t = users.find((u) => u.id === select.value);
+    const t = profs.find((u) => u.id === select.value);
     if (!t) return;
     const ok = await confirmAction({
       title: `Confier « ${c.name} » à ${t.name || t.email || "ce compte"} ?`,
@@ -131,17 +131,19 @@ export default function AdminClassesPage() {
 
   async function handleAddMember(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const fd = new FormData(form);
+    if (!picked) return void alertError("Choisis d'abord un·e élève dans la liste proposée.");
+    const fd = new FormData(e.currentTarget);
     const r = await post({
       action: "addMember",
       classId: fd.get("classId"),
-      userId: fd.get("userId"),
+      userId: picked.id,
       memberRole: "student",
     });
     if (!r.ok) return void alertError(r.error ?? "Impossible d'ajouter l'élève.");
     void toast("Élève ajouté·e");
+    setPicked(null);
     void load();
+    accounts.reload();
   }
 
   async function handleRemoveMember(classId: string, className: string, userId: string, userName: string) {
@@ -157,6 +159,7 @@ export default function AdminClassesPage() {
     if (!r.ok) return void alertError(r.error ?? "Impossible de retirer le membre.");
     void toast("Membre retiré");
     void load();
+    accounts.reload();
   }
 
   async function handleChangeRole(u: UserRow, select: HTMLSelectElement) {
@@ -184,14 +187,10 @@ export default function AdminClassesPage() {
       const d = await r.json().catch(() => ({}));
       return void alertError((d as { error?: string }).error ?? "Impossible de changer le rôle.");
     }
-    setUsers((list) => list.map((x) => (x.id === u.id ? { ...x, role } : x)));
     void toast("Rôle mis à jour");
+    void load(); // la liste des profs a pu changer
+    accounts.reload();
   }
-
-  const shownUsers = useMemo(() => {
-    const q = fold(query.trim());
-    return q ? users.filter((u) => fold(`${u.name ?? ""} ${u.email ?? ""}`).includes(q)) : users;
-  }, [users, query]);
 
   if (loading)
     return (
@@ -206,8 +205,10 @@ export default function AdminClassesPage() {
       </Shell>
     );
 
-  const profs = users.filter((u) => u.role === "teacher");
-  const students = users.filter((u) => u.role === "student").length;
+  const counts = accounts.data?.counts ?? { student: 0, teacher: 0, admin: 0 };
+  const students = counts.student;
+  const total = counts.student + counts.teacher + counts.admin;
+  const shownUsers = accounts.data?.users ?? [];
 
   return (
     <Shell>
@@ -221,8 +222,8 @@ export default function AdminClassesPage() {
       <StatGrid>
         <StatCard index={0} icon="school" label="Classes" value={classes.length} />
         <StatCard index={1} icon="users" tone="success" label="Élèves" value={students} />
-        <StatCard index={2} icon="book" tone="ia" label="Enseignant·es" value={profs.length} />
-        <StatCard index={3} icon="user" tone="warn" label="Comptes" value={users.length} />
+        <StatCard index={2} icon="book" tone="ia" label="Enseignant·es" value={counts.teacher} />
+        <StatCard index={3} icon="user" tone="warn" label="Comptes" value={total} />
       </StatGrid>
 
       <Tabs
@@ -230,7 +231,7 @@ export default function AdminClassesPage() {
         onChange={setTab}
         tabs={[
           { key: "classes", label: "Classes", icon: "school", count: classes.length },
-          { key: "users", label: "Utilisateurs", icon: "users", count: users.length },
+          { key: "users", label: "Utilisateurs", icon: "users", count: total },
         ]}
       />
 
@@ -263,7 +264,7 @@ export default function AdminClassesPage() {
             ) : (
               <motion.div layout className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 <AnimatePresence initial={false}>
-                  {classes.map((c, i) => (
+                  {classes.slice(0, visible).map((c, i) => (
                     <motion.div
                       key={c.id}
                       layout
@@ -317,11 +318,18 @@ export default function AdminClassesPage() {
                 </AnimatePresence>
               </motion.div>
             )}
+            {classes.length > visible && (
+              <div className="mt-5 text-center">
+                <Button variant="ghost" onClick={() => setVisible((n) => n + STEP)}>
+                  Voir plus de classes ({classes.length - visible})
+                </Button>
+              </div>
+            )}
 
             {classes.length > 0 && students > 0 && (
               <Panel icon="plus" title="Ajouter un·e élève à une classe" className="mt-10">
                 <Card className="p-4 md:p-5">
-                  <form onSubmit={handleAddMember} className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_1.4fr_auto] md:items-end">
+                  <form onSubmit={handleAddMember} className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_1.4fr_auto] md:items-start">
                     <Field label="Classe">
                       <select name="classId" className={fieldCls} style={fieldStyle}>
                         {classes.map((c) => (
@@ -331,16 +339,11 @@ export default function AdminClassesPage() {
                         ))}
                       </select>
                     </Field>
-                    <Field label="Élève">
-                      <select name="userId" className={fieldCls} style={fieldStyle}>
-                        {users.filter((u) => u.role === "student").map((u) => (
-                          <option key={u.id} value={u.id}>
-                            {u.name || "(sans nom)"} — {u.email || "—"}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                    <Button type="submit" icon="plus">
+                    <div>
+                      <span className="mb-1.5 block text-[12.5px] font-semibold" style={{ color: "var(--ink-soft)" }}>Élève</span>
+                      <StudentPicker value={picked} onChange={setPicked} />
+                    </div>
+                    <Button type="submit" icon="plus" disabled={!picked} className="md:mt-[26px]">
                       Ajouter
                     </Button>
                   </form>
@@ -350,16 +353,18 @@ export default function AdminClassesPage() {
           </>
         ) : (
           <>
-            <label className="relative mb-3 block">
-              <span className="sr-only">Rechercher un compte</span>
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--ink-faint)" }}>
-                <Icon name="search" size={16} />
-              </span>
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un nom ou un email…" className={`${fieldCls} pl-9`} style={fieldStyle} />
-            </label>
+            <div className="mb-3 flex flex-col gap-2 sm:flex-row">
+              <AccountSearch value={accounts.filters.q} onChange={(q) => accounts.change({ q })} />
+              <select aria-label="Filtrer par rôle" value={accounts.filters.role} onChange={(e) => accounts.change({ role: e.target.value as typeof accounts.filters.role })} className={`${fieldCls} sm:w-44`} style={fieldStyle}>
+                <option value="all">Tous les rôles</option>
+                <option value="student">Élèves</option>
+                <option value="teacher">Enseignant·es</option>
+                <option value="admin">Admins</option>
+              </select>
+            </div>
             {shownUsers.length === 0 ? (
               <Card>
-                <EmptyState title={users.length ? "Personne ne correspond" : "Aucun utilisateur pour l'instant"} />
+                <EmptyState title={accounts.busy ? "Chargement…" : total ? "Personne ne correspond" : "Aucun utilisateur pour l'instant"} />
               </Card>
             ) : (
               <TableCard minWidth={760}>
@@ -367,7 +372,6 @@ export default function AdminClassesPage() {
                   <HeadRow columns={["Compte", "Rôle", "Changer le rôle", "Classes"]} />
                 </thead>
                 <tbody>
-                  <AnimatePresence initial={false}>
                     {shownUsers.map((u, i) => (
                       <Row key={u.id} index={i}>
                         <td className="px-4 py-3">
@@ -428,10 +432,10 @@ export default function AdminClassesPage() {
                         </td>
                       </Row>
                     ))}
-                  </AnimatePresence>
                 </tbody>
               </TableCard>
             )}
+            <Pager data={accounts.data} size={PAGE_SIZE} busy={accounts.busy} failed={accounts.failed} onPage={(page) => accounts.change({ page })} onRetry={accounts.reload} />
           </>
         )}
       </TabPanel>

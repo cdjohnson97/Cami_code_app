@@ -2,6 +2,7 @@
 // and the client (navigation, active link, back/forward). The app itself stays one long-lived
 // client tree — see app/(parcours)/ — the URL just says which view it shows.
 import { findProModule, PRO_PAGES } from "./pro/course";
+import { PRO_TOOLS } from "./pro/tools";
 import { findChapterEntry, flatChapters, MISSION_PARTS, missionPartOf } from "./progress";
 
 export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python" | "guide" | "git" | "sql" | "html" | "data" | "jeux" | "pro" | "bienvenue";
@@ -113,7 +114,7 @@ export function titleFor(route: Route): string {
     const entry = findChapterEntry(route.chapterId);
     return entry ? `${entry.chapter.title} · ${entry.phase.label} · KyaCode` : "KyaCode";
   }
-  if (route.view === "pro" && route.partChapter) return `${findProModule(route.partChapter)?.title ?? "Attestation"} · KyaCode Pro`;
+  if (route.view === "pro" && route.partChapter) return `${(findProModule(route.partChapter) ?? PRO_TOOLS.find((t) => t.id === route.partChapter))?.title ?? "Attestation"} · KyaCode Pro`;
   const entry = route.partChapter && findChapterEntry(route.partChapter);
   if (entry) return `${entry.chapter.title} · ${entry.phase.shortLabel} · KyaCode`;
   return `${VIEW_TITLES[route.view]} · KyaCode`;

@@ -1,5 +1,6 @@
 import { completedCount, totalExerciseCount } from "@/lib/progress";
 import { ObjectId } from "mongodb";
+import { csvCell } from "@/lib/csv";
 import { currentUserId } from "@/lib/app/requestUser";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
@@ -41,7 +42,7 @@ export async function GET(
   const [studentDocs, prefDocs, progressDocs] = await Promise.all([
     users.find({ _id: { $in: studentIds } }, { projection: { name: 1, email: 1 } }).toArray(),
     preferences.find({ _id: { $in: studentIds } }, { projection: { _id: 1, name: 1 } }).toArray(),
-    progress.find({ _id: { $in: studentIds } }).toArray(),
+    progress.find({ _id: { $in: studentIds } }, { projection: { completed: 1, streak: 1, lastVisitDay: 1 } }).toArray(),
   ]);
 
   const prefsById = new Map(prefDocs.map((p) => [p._id.toHexString(), p.name]));
@@ -58,7 +59,7 @@ export async function GET(
     const completed = completedCount(prog?.completed ?? {});
     const pct = Math.round((completed / totalExerciseCount()) * 100);
     lines.push(
-      `"${u.name ?? ""}","${u.email ?? ""}","${prefsById.get(id) ?? ""}",${completed},${pct},${prog?.streak ?? 0},"${prog?.lastVisitDay ?? ""}"`
+      [csvCell(u.name), csvCell(u.email), csvCell(prefsById.get(id)), completed, pct, prog?.streak ?? 0, csvCell(prog?.lastVisitDay)].join(",")
     );
   }
 

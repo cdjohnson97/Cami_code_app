@@ -10,6 +10,15 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.30.0",
+    date: "2026-12-24",
+    title: "Un KyaCode plus sûr",
+    items: [
+      { emoji: "🔐", text: "Ton compte est mieux protégé contre les personnes qui essaient des mots de passe au hasard." },
+      { emoji: "🏫", text: "Toute une école peut se connecter en même temps, même avec une seule connexion internet." },
+    ],
+  },
+  {
     version: "1.29.0",
     date: "2026-12-23",
     title: "Réponds aux commentaires de ton prof",

@@ -11,7 +11,7 @@ import { clientIp, rateLimit } from "@/lib/rateLimit";
  */
 export async function POST(request: Request) {
   if (!cloudEnabled) return NextResponse.json({ error: "Backend non configuré" }, { status: 404 });
-  if (!rateLimit(`check-email:${clientIp(request)}`, 20, 15 * 60_000)) {
+  if (!rateLimit(`check-email:${clientIp(request)}`, 200, 15 * 60_000)) {
     return NextResponse.json({ error: "Trop de requêtes" }, { status: 429 });
   }
   try {

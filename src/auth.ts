@@ -6,7 +6,7 @@ import { ObjectId } from "mongodb";
 import { getMongoClient, MONGODB_DB, collections } from "@/lib/cloud/mongo";
 import { isValidEmail, normalizeEmail, passwordProblem, PASSWORD_MAX } from "@/lib/credentials";
 import { comparePassword, hashPassword, makePasswordSalt } from "@/lib/passwordHash";
-import { clientIp, rateLimit } from "@/lib/rateLimit";
+import { clientIp, rateLimit, refund } from "@/lib/rateLimit";
 
 // Auth.js (next-auth v5). Google lit AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET, Auth.js lit AUTH_SECRET.
 // L'adapter stocke les comptes dans MongoDB (`users`, `accounts`) ; les sessions sont des cookies JWT,
@@ -32,10 +32,14 @@ class LoginError extends CredentialsSignin {
   }
 }
 
-// Limites : par IP (tous comptes confondus) et par email (contre le test de mots de passe distribué).
+// Limites par 15 min. Une école entière sort souvent par une seule adresse IP : seuls les essais RATÉS y comptent, et
+// les inscriptions ont leur propre limite, assez large pour plusieurs classes. Par email : 10 ratés depuis une même
+// adresse, 50 en tout (test de mots de passe réparti), sans qu'un inconnu bloque trop vite le compte de quelqu'un.
 const WINDOW_MS = 15 * 60_000;
-const MAX_PER_IP = 30;
-const MAX_PER_EMAIL = 10;
+const MAX_FAILS_PER_IP = 100;
+const MAX_FAILS_PER_EMAIL_AND_IP = 10;
+const MAX_FAILS_PER_EMAIL = 50;
+const MAX_SIGNUPS_PER_IP = 200;
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: MongoDBAdapter(() => getMongoClient(), { databaseName: MONGODB_DB }),
@@ -58,12 +62,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // Avant tout hachage : un mot de passe démesuré coûterait cher au serveur.
         if (password.length > PASSWORD_MAX) throw new LoginError(action === "signup" ? "weak_password" : "credentials");
 
-        if (
-          !rateLimit(`login:ip:${clientIp(request)}`, MAX_PER_IP, WINDOW_MS) ||
-          !rateLimit(`login:email:${email}`, MAX_PER_EMAIL, WINDOW_MS)
-        ) {
-          throw new LoginError("rate_limited");
-        }
+        // Chaque essai compte tout de suite (sinon mille essais lancés ensemble passeraient), puis une réussite est reprise.
+        const ip = clientIp(request);
+        const limits: [string, number][] =
+          action === "signup"
+            ? [[`signup:ip:${ip}`, MAX_SIGNUPS_PER_IP]]
+            : [
+                [`login:pair:${ip}:${email}`, MAX_FAILS_PER_EMAIL_AND_IP],
+                [`login:ip:${ip}`, MAX_FAILS_PER_IP],
+                [`login:email:${email}`, MAX_FAILS_PER_EMAIL],
+              ];
+        if (!limits.every(([key, max]) => rateLimit(key, max, WINDOW_MS))) throw new LoginError("rate_limited");
 
         const { users } = collections();
         const user = await users.findOne(
@@ -80,10 +89,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             email,
             name: email.split("@")[0],
             role: "student",
-            passwordHash: hashPassword(password, salt),
+            passwordHash: await hashPassword(password, salt),
             passwordSalt: salt,
             createdAt: new Date(),
           });
+          // Deux inscriptions au même instant avec la même adresse : on n'en laisse pas deux comptes.
+          if (await users.findOne({ email, _id: { $ne: inserted.insertedId } }, { projection: { _id: 1 } })) {
+            await users.deleteOne({ _id: inserted.insertedId });
+            throw new LoginError("email_taken");
+          }
           const created = await users.findOne(
             { _id: inserted.insertedId },
             { projection: { _id: 1, name: 1, email: 1, role: 1 } },
@@ -99,7 +113,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // signin
         // Même message que l'email soit inconnu ou le mot de passe faux.
         if (!user || !user.passwordHash || !user.passwordSalt) throw new LoginError("credentials");
-        if (!comparePassword(password, user.passwordHash, user.passwordSalt)) throw new LoginError("credentials");
+        if (!(await comparePassword(password, user.passwordHash, user.passwordSalt))) throw new LoginError("credentials");
+        for (const [key] of limits) refund(key);
         return {
           id: user._id.toHexString(),
           email: user.email,

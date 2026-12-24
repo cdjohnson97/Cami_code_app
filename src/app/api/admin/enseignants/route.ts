@@ -20,7 +20,11 @@ export async function GET() {
   const { users, classes } = collections();
   const [teachers, cls] = await Promise.all([
     users.find({ role: "teacher" }, { projection: { name: 1, email: 1, createdAt: 1, passwordHash: 1 } }).sort({ _id: -1 }).toArray(),
-    classes.find({}, { projection: { name: 1, teacherId: 1, members: 1 } }).toArray(),
+    classes
+      .aggregate<{ _id: ObjectId; name: string; teacherId?: ObjectId; students: number }>([
+        { $project: { name: 1, teacherId: 1, students: { $size: { $filter: { input: { $ifNull: ["$members", []] }, as: "m", cond: { $eq: ["$$m.role", "student"] } } } } } },
+      ])
+      .toArray(),
   ]);
   return Response.json(
     {
@@ -33,7 +37,7 @@ export async function GET() {
           createdAt: (t.createdAt ?? t._id.getTimestamp()).toISOString(),
           withPassword: !!t.passwordHash,
           classes: own.map((c) => ({ id: c._id.toHexString(), name: c.name })),
-          students: own.reduce((n, c) => n + (c.members ?? []).filter((m) => m.role === "student").length, 0),
+          students: own.reduce((n, c) => n + c.students, 0),
         };
       }),
     },
@@ -76,7 +80,7 @@ export async function POST(request: Request) {
     email,
     name,
     role: "teacher",
-    passwordHash: hashPassword(password, salt),
+    passwordHash: await hashPassword(password, salt),
     passwordSalt: salt,
     createdAt: new Date(),
   });
