@@ -2,7 +2,7 @@
 
 import { StudentBell } from "@/components/class/StudentBell";
 import { ClassMenuLink } from "@/components/class/ClassHome";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -22,6 +22,7 @@ const NAV_ITEMS: { id: string; icon: string; label: string }[] = [
   { id: "glossaire", icon: "📖", label: "Glossaire" },
   { id: "stats", icon: "📊", label: "Mes statistiques" },
   { id: "sandbox", icon: "🧪", label: "Bac à sable" },
+  { id: "vrai-linux", icon: "🐧", label: "Un vrai Linux" },
   { id: "guide", icon: "⌨️", label: "Guide : éditeur et VS Code" },
   { id: "certificat", icon: "🎓", label: "Certificat" },
   { id: "reglages", icon: "⚙️", label: "Réglages" },
@@ -89,6 +90,45 @@ function SignOutItem({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+/** Un grand bloc du menu, qu'on replie d'un clic. Le choix est retenu sur l'appareil. */
+function MenuGroup({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  const key = `cami_menu_${id}`;
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(key) !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const toggle = () => {
+    setOpen(!open);
+    try {
+      localStorage.setItem(key, open ? "0" : "1");
+    } catch {} // stockage refusé : le menu marche quand même
+  };
+  return (
+    <div className="flex-none border-t pt-2" style={{ borderColor: "var(--line)" }}>
+      <button type="button" aria-expanded={open} aria-controls={key} onClick={toggle} className="flex w-full items-center justify-between rounded-[9px] px-2 py-2 text-left text-[13px] font-semibold hover:bg-[var(--accent-soft)]" style={{ color: "var(--ink-soft)" }}>
+        {title}
+        <span aria-hidden="true" className="text-[16px] leading-none transition-transform duration-200" style={{ transform: open ? "rotate(90deg)" : "none" }}>›</span>
+      </button>
+      <div id={key} hidden={!open}>{children}</div>
+    </div>
+  );
+}
+
+/** La partie de la page affichée ; ailleurs, celle où l'élève s'est arrêté·e, sinon la première pas finie. */
+function useCurrentPart(): { here: string | undefined; current: string } {
+  const route = useAppStore((s) => s.route);
+  const completed = useAppStore((s) => s.completed);
+  const last = useAppStore((s) => s.lastPlace?.chapterId);
+  const chapterId = route.view === "chapter" ? route.chapterId : route.partChapter;
+  const partOf = (id?: string) => ALL_PARTS.find((p) => p.chapters.some((c: Chapter) => c.id === id))?.id;
+  const here = partOf(chapterId) ?? ALL_PARTS.find((p) => p.id === route.view)?.id;
+  const next = ALL_PARTS.find((p) => p.chapters.some((c: Chapter) => !chapterDone(c, completed)));
+  return { here, current: here ?? partOf(last) ?? (next ?? ALL_PARTS[0]).id };
+}
+
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const route = useAppStore((s) => s.route);
   const completed = useAppStore((s) => s.completed);
@@ -97,6 +137,15 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const theme = useAppStore((s) => s.theme);
   const setTheme = useAppStore((s) => s.setTheme);
   const gate = useLoginGate();
+
+  // Une seule partie ouverte à la fois : le menu reste court. Aller dans une autre partie l'ouvre toute seule.
+  const { here, current } = useCurrentPart();
+  const [open, setOpen] = useState<string | null>(current);
+  const [seen, setSeen] = useState(here);
+  if (here !== seen) {
+    setSeen(here);
+    if (here) setOpen(here);
+  }
 
   const total = totalExerciseCount();
   const done = completedCount(completed);
@@ -156,15 +205,31 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </div>
 
-      <nav className="flex flex-col gap-3.5">
+      <MenuGroup id="parcours" title="Le parcours">
+      <nav aria-label="Les parties du parcours" className="flex-none flex flex-col gap-0.5">
         {ALL_PARTS.map((phase) => {
+          const expanded = open === phase.id;
+          const chaptersDone = phase.chapters.filter((c: Chapter) => chapterDone(c, completed)).length;
+          const finished = chaptersDone === phase.chapters.length;
           return (
             <div key={phase.id}>
-              <div className="text-[11px] tracking-wider uppercase font-bold px-2 mb-1.5" style={{ color: "var(--ink-faint)" }}>
-                {phase.label} · {phase.shortLabel}
-              </div>
-              <div className="flex flex-col gap-0.5">
-                {phase.chapters.map((ch: Chapter, ci: number) => {
+              <button
+                type="button"
+                aria-expanded={expanded}
+                aria-controls={`menu-${phase.id}`}
+                onClick={() => setOpen(expanded ? null : phase.id)}
+                className="flex w-full items-center gap-2 rounded-[9px] px-2 py-[5px] text-left text-[14px] font-semibold hover:bg-[var(--accent-soft)]"
+                style={{ color: here === phase.id ? "var(--accent)" : "var(--ink)" }}
+              >
+                <span aria-hidden="true" className="w-3 flex-none text-center text-[15px] leading-none transition-transform duration-200" style={{ transform: expanded ? "rotate(90deg)" : "none", color: "var(--ink-soft)" }}>›</span>
+                <span className="min-w-0 flex-1 truncate" title={phase.label}>{ALL_PARTS.indexOf(phase) + 1}. {phase.shortLabel}</span>
+                <span className="flex-none text-[12px] font-medium" style={{ color: finished ? "var(--success)" : "var(--ink-soft)" }}>
+                  {finished ? "✓" : `${chaptersDone}/${phase.chapters.length}`}
+                  <span className="sr-only"> {finished ? "partie terminée" : "chapitres terminés"}</span>
+                </span>
+              </button>
+              <div id={`menu-${phase.id}`} hidden={!expanded} className="pb-2 pl-2">
+                {expanded && phase.chapters.map((ch: Chapter, ci: number) => {
                   const active = route.view === "chapter" ? route.chapterId === ch.id : route.partChapter === ch.id;
                   const done2 = chapterDone(ch, completed);
                   const unlocked = isChapterUnlocked(ch.id, completed);
@@ -227,8 +292,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           );
         })}
       </nav>
+      </MenuGroup>
 
-      <div className="flex-none flex flex-col gap-0.5 pt-3 border-t" style={{ borderColor: "var(--line)" }}>
+      <MenuGroup id="outils" title="Outils et pages">
+      <div className="flex flex-col gap-0.5">
         {NAV_ITEMS.map((item, ni) => (
           <motion.div
             key={item.id}
@@ -250,6 +317,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             </AppLink>
           </motion.div>
         ))}
+      </div>
+      </MenuGroup>
+      <div className="flex-none flex flex-col gap-0.5">
         <StaffLink />
         <ClassMenuLink />
         <SignOutItem onNavigate={onNavigate} />
@@ -335,7 +405,7 @@ export function Sidebar() {
       )}
 
       <aside
-        className={`md:sticky md:top-0 md:h-screen md:translate-x-0 fixed top-0 left-0 h-screen z-[150] w-[min(84vw,320px)] transition-all duration-300 ease-out border-r flex flex-col gap-6 px-4 py-6 overflow-y-auto overflow-x-hidden overscroll-contain ${drawerOpen ? "translate-x-0" : "-translate-x-full"} ${collapsed ? "md:w-0 md:px-0 md:py-6 md:opacity-0 md:pointer-events-none md:overflow-hidden md:border-transparent" : "md:w-[272px] md:opacity-100"}`}
+        className={`md:sticky md:top-0 md:h-screen md:translate-x-0 fixed top-0 left-0 h-screen z-[150] w-[min(84vw,320px)] transition-all duration-300 ease-out border-r flex flex-col gap-4 px-4 py-6 overflow-y-auto overflow-x-hidden overscroll-contain ${drawerOpen ? "translate-x-0" : "-translate-x-full"} ${collapsed ? "md:w-0 md:px-0 md:py-6 md:opacity-0 md:pointer-events-none md:overflow-hidden md:border-transparent" : "md:w-[272px] md:opacity-100"}`}
         style={{ background: "var(--sidebar)", borderColor: "var(--line)" }}
       >
         <SidebarContent onNavigate={() => setDrawerOpen(false)} />
