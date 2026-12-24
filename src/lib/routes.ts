@@ -5,7 +5,7 @@ import { findProModule, PRO_PAGES } from "./pro/course";
 import { PRO_TOOLS } from "./pro/tools";
 import { findChapterEntry, flatChapters, MISSION_PARTS, missionPartOf } from "./progress";
 
-export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python" | "guide" | "git" | "sql" | "html" | "data" | "jeux" | "pro" | "bienvenue";
+export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python" | "guide" | "git" | "sql" | "html" | "data" | "jeux" | "protection" | "pro" | "bienvenue";
 /** `partChapter` : /git/<chapitre>, /sql/<chapitre> ou /html/<chapitre>, un chapitre précis d'une partie à missions ; /pro/<module>. */
 export type Route = { view: View; partChapter?: string } | { view: "chapter"; chapterId: string };
 
@@ -32,6 +32,7 @@ const SLUGS: Record<Exclude<View, "home">, string> = {
   html: "html",
   data: "donnees",
   jeux: "jeux",
+  protection: "protection",
   pro: "pro",
   bienvenue: "bienvenue",
 };
@@ -56,6 +57,7 @@ const VIEW_TITLES: Record<Exclude<View, "home">, string> = {
   html: "Sites web : lire, réparer et créer une page",
   data: "Données : calculer, dessiner, vérifier",
   jeux: "Jeux en Python : créer, jouer, réparer",
+  protection: "Protection : repérer les pièges et se défendre",
   pro: "KyaCode Pro : l'intelligence artificielle au travail",
   bienvenue: "Bienvenue",
 };
@@ -72,7 +74,7 @@ export function routeForTarget(target: string): Route {
   if (target in SLUGS) return { view: target as View };
   if (target.startsWith("pro/")) return { view: "pro", partChapter: target.slice(4) };
   const part = missionPartOf(target);
-  if (part) return { view: part.id as "git" | "sql" | "html" | "data" | "jeux", partChapter: target };
+  if (part) return { view: part.id as "git" | "sql" | "html" | "data" | "jeux" | "protection", partChapter: target };
   return { view: "chapter", chapterId: target };
 }
 

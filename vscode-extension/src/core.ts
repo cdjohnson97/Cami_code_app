@@ -113,7 +113,8 @@ export const treeOf = (local: LocalProgress): TreePhase[] => phases().map((p) =>
 
 /** Git, SQL, Sites web, Données, Jeux. Comme sur le site, il faut un compte, et les chapitres s'ouvrent l'un après l'autre. */
 export const missionTree = (local: LocalProgress, signedIn: boolean): TreePhase[] =>
-  MISSION_PARTS.map((p) => treePhase(p, local)).map((p) => (signedIn ? p : { ...p, chapters: p.chapters.map((c) => ({ ...c, unlocked: false })) }));
+  // Protection mélange du code et des questions à cocher : elle se fait sur le site.
+  MISSION_PARTS.filter((p) => p.id !== "protection").map((p) => treePhase(p, local)).map((p) => (signedIn ? p : { ...p, chapters: p.chapters.map((c) => ({ ...c, unlocked: false })) }));
 
 function treePhase(phase: Phase, local: LocalProgress): TreePhase {
   return {

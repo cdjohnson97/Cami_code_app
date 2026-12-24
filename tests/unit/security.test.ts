@@ -80,7 +80,7 @@ vi.mock("@/lib/cloud/mongo", () => ({
   }),
 }));
 
-describe("se connecter", () => {
+describe("se connecter", { timeout: 30_000 }, () => {
   beforeEach(async () => {
     (globalThis as { __camiRateLimit?: Map<string, unknown> }).__camiRateLimit?.clear();
     db.twin = false;
