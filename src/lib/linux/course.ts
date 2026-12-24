@@ -657,7 +657,7 @@ export function playLinux(m: LinuxMission, lines: string[]): Ctx & { goals: bool
 }
 
 // ---------- aides du terminal ----------
-const chipOf = (cmd: string) => cmd.replace(/"texte" >> fichier/, '""').replace(/ (dossier|fichier|source copie|ancien nouveau|mot fichier|nom|commande|1234)$/, " ");
+const chipOf = (cmd: string) => cmd.replace(/ nom -.*$/, " ").replace(/ nom commande$/, " ").replace(/"texte" >> fichier/, '""').replace(/ (dossier|fichier|source copie|ancien nouveau|mot fichier|nom|commande|1234)$/, " ");
 export const linuxChips = (c: LinuxChapter) => [...new Set([...c.commands.map(([cmd]) => chipOf(cmd)).filter((x) => !/^commande|\| uniq/.test(x)), "ls", "cd ", "cat "])];
 /** Les mots que la touche Tab sait compléter : les commandes, et ce qui est dans le dossier (ou dans celui qu'on commence à écrire). */
 export function linuxWords(s: LinuxState): string[] {

@@ -22,7 +22,9 @@ import { BadgesPage } from "./BadgesPage";
 import { AtelierPage } from "./AtelierPage";
 import { DataPage } from "./data/DataPage";
 import { GamesPage } from "./jeux/GamesPage";
+import { DockerPage } from "./docker/DockerPage";
 import { LinuxPage } from "./linux/LinuxPage";
+import { RealLinuxPage } from "./linux/RealLinuxPage";
 import { ProtectionPage } from "./protection/ProtectionPage";
 import { FrontDoor } from "./FrontDoor";
 import { ProPage } from "./pro/ProPage";
@@ -239,6 +241,8 @@ export function AppShell() {
                 {route.view === "data" && <DataPage chapterId={route.partChapter} />}
                 {route.view === "jeux" && <GamesPage chapterId={route.partChapter} />}
                 {route.view === "linux" && <LinuxPage chapterId={route.partChapter} />}
+                {route.view === "vrai-linux" && <RealLinuxPage />}
+                {route.view === "docker" && <DockerPage chapterId={route.partChapter} />}
                 {route.view === "protection" && <ProtectionPage chapterId={route.partChapter} />}
               </motion.div>
             </AnimatePresence>

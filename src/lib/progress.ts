@@ -6,6 +6,7 @@ import { SQL_CHAPTERS } from "./sql/course";
 import { DATA_CHAPTERS } from "./data/course";
 import { GAME_CHAPTERS } from "./jeux/course";
 import { HTML_CHAPTERS } from "./html/course";
+import { DOCKER_CHAPTERS } from "./docker/course";
 import { LINUX_CHAPTERS, linuxReadable } from "./linux/course";
 import { PROTECTION_CHAPTERS, protectionSolution, protectionStarter } from "./protection/course";
 import { CURRICULUM, PHASE_ORDER } from "./curriculum";
@@ -42,7 +43,8 @@ const missionPart = (id: string, label: string, shortLabel: string, langTag: str
     exercises: c.missions.map((m) => ({ id: m.id, title: m.title, instr: m.text.map(toHtml).join(" "), starter: m.starter ?? "", hints: m.hints, solution: [m.solution].flat().join("\n"), checker: () => ({ pass: false, message: "" }) })),
   })),
 });
-export const MISSION_PARTS: Phase[] = [missionPart("git", "Partie 5", "Git", "terminal", GIT_CHAPTERS), missionPart("sql", "Partie 6", "SQL", "sql", SQL_CHAPTERS), missionPart("html", "Partie 7", "Sites web", "html", HTML_CHAPTERS), missionPart("data", "Partie 8", "Données", "python", DATA_CHAPTERS), missionPart("jeux", "Partie 9", "Jeux", "python", GAME_CHAPTERS), missionPart("protection", "Partie 10", "Protection", "python", PROTECTION_CHAPTERS.map((c) => ({ ...c, missions: c.missions.map((m) => ({ ...m, solution: protectionSolution(m), starter: protectionStarter(m) })) }))), missionPart("linux", "Partie 11", "Linux", "terminal", LINUX_CHAPTERS.map((c) => ({ ...c, missions: c.missions.map((m) => ({ ...m, solution: m.solution.map(linuxReadable) })) })))];
+const readable = (c: (typeof LINUX_CHAPTERS)[number]) => ({ ...c, missions: c.missions.map((m) => ({ ...m, solution: m.solution.map(linuxReadable) })) });
+export const MISSION_PARTS: Phase[] = [missionPart("git", "Partie 5", "Git", "terminal", GIT_CHAPTERS), missionPart("sql", "Partie 6", "SQL", "sql", SQL_CHAPTERS), missionPart("html", "Partie 7", "Sites web", "html", HTML_CHAPTERS), missionPart("data", "Partie 8", "Données", "python", DATA_CHAPTERS), missionPart("jeux", "Partie 9", "Jeux", "python", GAME_CHAPTERS), missionPart("protection", "Partie 10", "Protection", "python", PROTECTION_CHAPTERS.map((c) => ({ ...c, missions: c.missions.map((m) => ({ ...m, solution: protectionSolution(m), starter: protectionStarter(m) })) }))), missionPart("linux", "Partie 11", "Linux", "terminal", LINUX_CHAPTERS.map(readable)), missionPart("docker", "Partie 12", "Docker", "terminal", DOCKER_CHAPTERS.map(readable))];
 
 /** Toutes les parties du parcours, parties à missions comprises : ce sont elles qui comptent dans la progression et le certificat. */
 export const ALL_PARTS: Phase[] = [...PHASE_ORDER.map((pid: string) => CURRICULUM[pid]), ...MISSION_PARTS];
@@ -180,6 +182,8 @@ export const BADGES: Badge[] = [
     check: (ctx) => partDone("protection", ctx.completed) },
   { id: "linux-maitrise", icon: "🐧", title: "Maître·sse du serveur", titles: { m: "Maître du serveur", f: "Maîtresse du serveur" }, desc: "Réussir toutes les missions du parcours Linux.",
     check: (ctx) => partDone("linux", ctx.completed) },
+  { id: "docker-maitrise", icon: "📦", title: "Capitaine du port", desc: "Réussir toutes les missions du parcours Docker.",
+    check: (ctx) => partDone("docker", ctx.completed) },
   { id: "streak-3", icon: "🔥", title: "3 jours de suite", desc: "Revenir 3 jours d'affilée.",
     check: (ctx) => ctx.streak >= 3 },
   { id: "streak-7", icon: "⚡", title: "Une semaine de suite", desc: "Revenir 7 jours d'affilée.",

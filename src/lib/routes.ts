@@ -5,7 +5,7 @@ import { findProModule, PRO_PAGES } from "./pro/course";
 import { PRO_TOOLS } from "./pro/tools";
 import { findChapterEntry, flatChapters, MISSION_PARTS, missionPartOf } from "./progress";
 
-export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python" | "guide" | "git" | "sql" | "html" | "data" | "jeux" | "protection" | "linux" | "pro" | "bienvenue";
+export type View = "home" | "carte" | "glossaire" | "stats" | "sandbox" | "certificat" | "badges" | "reglages" | "kya" | "atelier" | "complexite" | "complexite-python" | "guide" | "git" | "sql" | "html" | "data" | "jeux" | "protection" | "linux" | "docker" | "vrai-linux" | "pro" | "bienvenue";
 /** `partChapter` : /git/<chapitre>, /sql/<chapitre> ou /html/<chapitre>, un chapitre précis d'une partie à missions ; /pro/<module>. */
 export type Route = { view: View; partChapter?: string } | { view: "chapter"; chapterId: string };
 
@@ -34,6 +34,8 @@ const SLUGS: Record<Exclude<View, "home">, string> = {
   jeux: "jeux",
   protection: "protection",
   linux: "linux",
+  docker: "docker",
+  "vrai-linux": "vrai-linux",
   pro: "pro",
   bienvenue: "bienvenue",
 };
@@ -60,6 +62,8 @@ const VIEW_TITLES: Record<Exclude<View, "home">, string> = {
   jeux: "Jeux en Python : créer, jouer, réparer",
   protection: "Protection : repérer les pièges et se défendre",
   linux: "Linux : piloter un vrai serveur",
+  docker: "Docker : mettre son app en ligne",
+  "vrai-linux": "Un vrai Linux dans ton navigateur",
   pro: "KyaCode Pro : l'intelligence artificielle au travail",
   bienvenue: "Bienvenue",
 };
@@ -76,7 +80,7 @@ export function routeForTarget(target: string): Route {
   if (target in SLUGS) return { view: target as View };
   if (target.startsWith("pro/")) return { view: "pro", partChapter: target.slice(4) };
   const part = missionPartOf(target);
-  if (part) return { view: part.id as "git" | "sql" | "html" | "data" | "jeux" | "protection" | "linux", partChapter: target };
+  if (part) return { view: part.id as "git" | "sql" | "html" | "data" | "jeux" | "protection" | "linux" | "docker", partChapter: target };
   return { view: "chapter", chapterId: target };
 }
 
