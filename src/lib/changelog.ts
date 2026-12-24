@@ -10,6 +10,15 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.33.1",
+    date: "2026-12-24",
+    title: "Un menu plus court",
+    items: [
+      { emoji: "📂", text: "Dans le menu, chaque partie s’ouvre et se referme d’un clic. Celle où tu travailles s’ouvre toute seule. Les outils se replient aussi." },
+      { emoji: "🐧", text: "« Un vrai Linux » est maintenant dans le menu." },
+    ],
+  },
+  {
     version: "1.33.0",
     date: "2026-12-24",
     title: "Nouveau parcours : Docker",

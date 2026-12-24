@@ -1735,6 +1735,11 @@ correction, ouvert depuis la page Linux. Demandé par l'utilisateur ; les missio
 - Pas d'Internet dedans ; `apt`, `ssh`, `git`… répondent par une phrase (`systeme/usr/local/bin/absent`).
 - Pièges : ne jamais cacher le terminal avec `visibility` (en mouvement réduit, il refuse le clavier) ; arrêter la machine avant `restore_state`.
 
+## Menu en parties repliables (2026-12-24, 1.33.1)
+
+`Sidebar.tsx` : une seule partie ouverte à la fois (demande de l'utilisateur : le menu devenait trop long). Aller dans une partie l'ouvre toute seule ; ailleurs,
+c'est celle de `lastPlace`. Les deux grands blocs (« Le parcours », « Outils et pages ») se replient aussi, choix gardé sur l'appareil (`cami_menu_*`). Une nouvelle partie de `ALL_PARTS` y apparaît d'elle-même, une nouvelle page s'ajoute à `NAV_ITEMS`.
+
 ## Commandes utiles
 
 ```bash
