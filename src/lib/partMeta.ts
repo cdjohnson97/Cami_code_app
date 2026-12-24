@@ -63,4 +63,10 @@ export const PART_META: Record<string, { icon: string; tagline: string; color: s
     color: "var(--part-protection)",
     soft: "var(--part-protection-soft)",
   },
+  linux: {
+    icon: "🐧",
+    tagline: "Parler à un ordinateur sans souris : fichiers, droits, services, et un serveur au loin à préparer, protéger et réparer.",
+    color: "var(--part-linux)",
+    soft: "var(--part-linux-soft)",
+  },
 };

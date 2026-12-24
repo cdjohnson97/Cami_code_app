@@ -1,4 +1,4 @@
-// Les dix démos de la page d'accueil (components/landing/Tour.tsx) : de vrais programmes, lancés par les moteurs du cours.
+// Les onze démos de la page d'accueil (components/landing/Tour.tsx) : de vrais programmes, lancés par les moteurs du cours.
 // Le visiteur peut les modifier. tests/unit/landing.test.ts vérifie que chacun marche tel quel.
 import { compterEtapes, devinerComplexite, mesurer, type Classe, type Mesure } from "@/lib/complexityLab";
 import { run, emptyState, type GitState } from "@/lib/git/sim";
@@ -78,6 +78,7 @@ export const DEMOS: Demo[] = [
     code: 'def verdict(domaine):\n    if domaine == "banque-fleuve.example":\n        return "la vraie banque"\n    if "banque-fleuve" in domaine:\n        return "un déguisement !"\n    return "un autre site"\n\nfor d in ["banque-fleuve.example", "banque-fleuve.example.gagner.test", "marche.test"]:\n    print(d, ":", verdict(d))',
     try: "Ajoutez une adresse à la liste.",
   },
+  { id: "linux", title: "Linux", text: "Piloter un serveur au clavier, comme les gens du métier. Celui-ci est un vrai entraînement : rien ne peut casser.", lang: "linux", code: "ls\ncat bienvenue.txt" },
 ];
 
 /** La démo Git : une commande à la fois, l'historique se dessine. */

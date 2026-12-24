@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { complete, shown } from "@/lib/git/course";
+import { complete, shown as gitShown } from "@/lib/git/course";
 import type { Line } from "@/lib/git/sim";
 
-export type Entry = { line: string; branch: string | null; out: Line[] };
+/** `prompt` remplace l'invite « projet (branche) $ » de Git (parcours Linux). */
+export type Entry = { line: string; branch: string | null; prompt?: string; out: Line[] };
 
 const COLOR: Record<NonNullable<Line["kind"]>, string> = {
   ok: "var(--editor-str)",
@@ -15,7 +16,9 @@ const COLOR: Record<NonNullable<Line["kind"]>, string> = {
   head: "var(--editor-kw)",
 };
 
-export function Terminal({ entries, chips, options, onRun }: { entries: Entry[]; chips: string[]; options: string[]; onRun: (line: string) => void }) {
+type Props = { entries: Entry[]; chips: string[]; options: string[]; onRun: (line: string) => void; /** L'invite de la prochaine ligne. */ prompt?: string; placeholder?: string; shown?: (line: string) => string | null };
+
+export function Terminal({ entries, chips, options, onRun, prompt, placeholder = "git status", shown = gitShown }: Props) {
   const [text, setText] = useState("");
   const [back, setBack] = useState(0);
   const screen = useRef<HTMLDivElement>(null);
@@ -57,7 +60,7 @@ export function Terminal({ entries, chips, options, onRun }: { entries: Entry[];
               <p className="m-0" style={{ color: "var(--editor-fn)" }}>{shown(e.line)}</p>
             ) : (
               <p className="m-0">
-                <Prompt branch={e.branch} /> {e.line}
+                {e.prompt ? <Host text={e.prompt} /> : <Prompt branch={e.branch} />} {e.line}
               </p>
             )}
             {e.out.map((l, j) => (
@@ -66,15 +69,16 @@ export function Terminal({ entries, chips, options, onRun }: { entries: Entry[];
           </div>
         ))}
       </div>
+      {prompt && <p className="m-0 border-t px-3.5 pt-2 text-[13px] [overflow-wrap:anywhere]" style={{ borderColor: "var(--editor-line)" }}><Host text={prompt} /></p>}
       <form
-        className="flex items-center gap-2 border-t px-3.5 py-2"
+        className={`flex items-center gap-2 px-3.5 py-2 ${prompt ? "" : "border-t"}`}
         style={{ borderColor: "var(--editor-line)" }}
         onSubmit={(e) => {
           e.preventDefault();
           submit();
         }}
       >
-        <span aria-hidden="true" style={{ color: "var(--editor-str)" }}>$</span>
+        <span aria-hidden="true" style={{ color: "var(--editor-str)" }}>{prompt?.endsWith("#") ? "#" : "$"}</span>
         <input
           ref={input}
           value={text}
@@ -89,7 +93,7 @@ export function Terminal({ entries, chips, options, onRun }: { entries: Entry[];
             }
           }}
           aria-label="Ta commande"
-          placeholder="git status"
+          placeholder={placeholder}
           maxLength={400}
           autoCapitalize="none"
           autoCorrect="off"
@@ -112,6 +116,12 @@ export function Terminal({ entries, chips, options, onRun }: { entries: Entry[];
       </div>
     </div>
   );
+}
+
+/** kya@serveur:~$ — le nom de l'ordinateur change de couleur dès qu'on n'est plus sur le sien. */
+function Host({ text }: { text: string }) {
+  const [who, where] = [text.slice(0, text.indexOf(":")), text.slice(text.indexOf(":"))];
+  return <span style={{ color: "var(--editor-ink-soft)" }}><b style={{ color: who.endsWith("@portable") ? "var(--editor-str)" : "var(--editor-num)" }}>{who}</b>{where}</span>;
 }
 
 function Prompt({ branch }: { branch: string | null }) {

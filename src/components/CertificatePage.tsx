@@ -60,7 +60,7 @@ export function CertificatePage() {
         <h2 className="font-display text-[clamp(26px,4vw,36px)] mb-2">{name || "Toi"}</h2>
         <p className="text-[14.5px] m-0" style={{ color: "var(--ink-soft)" }}>a terminé avec succès le parcours</p>
         <h3 className="font-display text-[17px] font-semibold my-1.5" style={{ color: "var(--accent)" }}>
-          KyaCode — Algorithmique, Python, intelligence artificielle, Git, SQL, sites web, données, jeux et protection en ligne
+          KyaCode — Algorithmique, Python, intelligence artificielle, Git, SQL, sites web, données, jeux, protection en ligne et Linux
         </h3>
         <div className="flex justify-center gap-7 flex-wrap my-5">
           <div className="flex flex-col items-center">
