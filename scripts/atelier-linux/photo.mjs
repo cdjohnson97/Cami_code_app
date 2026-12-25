@@ -10,7 +10,7 @@ const { V86 } = await import(pathToFileURL(`${v86}/libv86.mjs`).href);
 const buffer = (f) => ({ buffer: new Uint8Array(readFileSync(f)).buffer });
 const vm = new V86({
   wasm_path: `${v86}/v86.wasm`,
-  memory_size: +(process.env.RAM || 96) * 1024 * 1024,
+  memory_size: +(process.env.RAM || 192) * 1024 * 1024,
   vga_memory_size: 1024 * 1024,
   bios: buffer(`${v86}/seabios.bin`),
   vga_bios: buffer(`${v86}/vgabios.bin`),
@@ -19,6 +19,8 @@ const vm = new V86({
   cmdline: "console=ttyS0 quiet tsc=reliable mitigations=off random.trust_cpu=on init_on_free=1 rdinit=/init",
   autostart: true,
   disable_speaker: true,
+  // La même carte réseau que dans src/lib/linux/machine.ts, sinon la photo ne se rallume pas.
+  net_device: { type: "virtio", relay_url: "fetch" },
 });
 let out = "";
 vm.add_listener("serial0-output-byte", (b) => (out += String.fromCharCode(b)));

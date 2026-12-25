@@ -5,7 +5,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { Terminal as Screen } from "@xterm/xterm";
 import { COMPUTER, download, DOWNLOAD_MB, start, toBytes, wakeUp, type Machine } from "@/lib/linux/machine";
+import { ouvrirPageConnexion } from "@/lib/authClient";
+import { cloudEnabled } from "@/lib/cloud/config";
 import { pontNatif } from "@/lib/plateforme";
+import { useAuthStore } from "@/store/useAuthStore";
 import { AppLink } from "../AppLink";
 import { Mascot } from "../Mascot";
 import { card, cardStyle, soft } from "../parts/PartKit";
@@ -21,6 +24,8 @@ export function RealLinuxPage() {
   const computer = useSyncExternalStore(watchScreen, () => matchMedia(COMPUTER).matches, () => false);
   const [on, setOn] = useState(false);
   const app = pontNatif();
+  const signedIn = useAuthStore((s) => !!s.user);
+  const loading = useAuthStore((s) => s.authLoading);
   return (
     <div className="grid grid-cols-1 gap-5">
       <header>
@@ -44,7 +49,14 @@ export function RealLinuxPage() {
         <h2 className="m-0 text-[17px]">Ce qui change par rapport aux missions</h2>
         <ul className="m-0 mt-2 grid list-disc gap-2 pl-5">
           <li>C’est Alpine, un Linux tout petit. Les fichiers, les droits, les comptes et les programmes en marche se manipulent comme sur Ubuntu.</li>
-          <li>Il n’a pas Internet : <code>apt</code>, <code>ssh</code>, <code>git</code> ou <code>docker</code> n’y sont pas. Entraîne-toi avec eux dans les missions.</li>
+          <li><code>git</code> est déjà là. Pour ajouter un programme, l’installateur s’appelle <code>apk</code> : <code>sudo apk add sqlite</code>. Compte environ une minute : cet ordinateur imité calcule lentement.</li>
+          <li>
+            Internet passe par un relais de KyaCode : tu peux lire et télécharger sur des sites utiles pour apprendre (GitHub, GitLab, Wikipédia, Alpine), pas ailleurs, et rien envoyer. N’y tape jamais de mot de passe.
+            {cloudEnabled && !loading && !signedIn && !app && (
+              <> Il faut un compte. <button type="button" className="cursor-pointer border-0 bg-transparent p-0 underline" style={{ color: "var(--accent)" }} onClick={() => void ouvrirPageConnexion("/vrai-linux")}>Se connecter</button></>
+            )}
+          </li>
+          <li><code>ssh</code>, <code>docker</code> et la mise en ligne n’y marchent pas. Entraîne-toi avec eux dans les missions.</li>
           <li>Rien n’est enregistré. Quand tu quittes la page, tout repart à neuf.</li>
         </ul>
         <p className="m-0 mt-3 text-[13.5px]" style={soft}>

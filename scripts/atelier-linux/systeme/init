@@ -6,4 +6,10 @@ mkdir -p /dev/pts /dev/shm
 mount -t devpts devpts /dev/pts
 mount -t tmpfs tmp /tmp -o mode=1777
 hostname atelier
+mount -o remount,size=75% / 2>/dev/null # le disque est en mémoire : il lui faut de la place pour apk et git
+for pilote in failover net_failover virtio_net; do insmod /lib/modules/$pilote.ko; done
+ip link set lo up
+ip addr add 192.168.86.100/24 dev eth0
+ip link set eth0 up
+ip route add default via 192.168.86.1
 exec /sbin/init

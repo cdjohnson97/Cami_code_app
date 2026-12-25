@@ -1,5 +1,5 @@
-Le vrai Linux de KyaCode (page /vrai-linux) est fait uniquement de logiciels libres, non modifiés.
-Seuls les réglages sont à nous (compte « kya », messages en français).
+Le vrai Linux de KyaCode (page /vrai-linux) est fait uniquement de logiciels libres, non modifiés
+(les pages de manuel et quelques fichiers inutiles ici ont été retirés). Seuls les réglages sont à nous (compte « kya », messages en français).
 
 Le fichier etat.bin.gz contient un petit système Alpine Linux 3.25 (x86) déjà allumé :
 
@@ -14,6 +14,22 @@ Le fichier etat.bin.gz contient un petit système Alpine Linux 3.25 (x86) déjà
   ncurses 6.6_p20261114-r0                 X11
   tree 2.3.2-r0                            GPL-2.0-or-later
   sudo 1.9.17_p2-r4                        ISC et autres      https://www.sudo.ws
+  git 2.56.1-r0                            GPL-2.0-only       https://git-scm.com
+  apk-tools et libapk 3.0.12-r0            GPL-2.0-only
+  ssl_client 1.38.0-r9                     GPL-2.0-only
+  OpenSSL (libcrypto3, libssl3) 3.5.10-r0  Apache-2.0         https://www.openssl.org
+  libcurl 8.24.0-r0                        curl               https://curl.se
+  pcre2 10.49-r0                           BSD-3-Clause
+  libexpat 2.11.0-r0                       MIT
+  brotli-libs 1.2.1-r0                     MIT
+  c-ares 1.34.9-r0                         MIT
+  nghttp2-libs 1.71.0-r0                   MIT
+  zstd-libs 1.6.0-r1                       BSD-3-Clause ou GPL-2.0-or-later
+  libidn2 2.3.8-r0                         GPL-2.0-or-later ou LGPL-3.0-or-later
+  libunistring 1.4.2-r0                    GPL-2.0-or-later ou LGPL-3.0-or-later
+  libpsl 0.21.5-r3                         MIT
+  ca-certificates-bundle 20261020-r0       MPL-2.0 et MIT
+  alpine-keys 2.6-r0, alpine-release       MIT
 
 Code source exact de ces versions (recettes, corrections et archives d'Alpine) :
   https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.25-stable

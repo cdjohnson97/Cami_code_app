@@ -3,9 +3,9 @@
 
 const BASE = "/atelier-linux/";
 /** Doit rester la mémoire choisie dans photo.mjs, sinon la photo ne se rallume pas. */
-export const RAM = 96 * 1024 * 1024;
+export const RAM = 192 * 1024 * 1024;
 /** Ce que l'élève télécharge la première fois, en Mo (vérifié par tests/unit/atelierLinux.test.ts). */
-export const DOWNLOAD_MB = 14;
+export const DOWNLOAD_MB = 22;
 /** Un écran assez large et une souris : sur téléphone, c'est trop lourd et trop lent (essai du 2026-12-24). */
 export const COMPUTER = "(min-width: 768px) and (any-pointer: fine)";
 
@@ -50,6 +50,8 @@ export async function start(state: ArrayBuffer): Promise<Machine> {
     disable_keyboard: true,
     disable_mouse: true,
     disable_speaker: true,
+    // Ses demandes http:// partent vers notre relais (src/app/api/atelier). La même carte que dans photo.mjs.
+    net_device: { type: "virtio", relay_url: "fetch", cors_proxy: "/api/atelier?url=" },
   });
   await new Promise<void>((ok) => vm.add_listener("emulator-ready", () => ok()));
   await vm.restore_state(state);

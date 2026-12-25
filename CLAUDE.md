@@ -1728,11 +1728,15 @@ boutique mise en ligne, mise à jour et réparée, avec une découverte de Kuber
 
 `/vrai-linux` (`components/linux/RealLinuxPage.tsx`, `lib/linux/machine.ts`) : un vrai petit Alpine dans le navigateur (v86 + xterm.js), sans mission ni
 correction, ouvert depuis la page Linux. Demandé par l'utilisateur ; les missions restent sur le Linux simulé (vérifiable par le serveur, léger, hors ligne).
-- `public/atelier-linux/` : `etat.bin.gz` est la **mémoire d'une machine déjà allumée** (2 à 3 s au lieu de 10), donc liée à la version de v86 et à `RAM`. Environ 14 Mo,
+- `public/atelier-linux/` : `etat.bin.gz` est la **mémoire d'une machine déjà allumée** (2 à 3 s au lieu de 10), donc liée à la version de v86 et à `RAM`. Environ 22 Mo,
   chargés seulement au clic, puis gardés par le service worker. Se refabrique avec `scripts/atelier-linux/` (voir son README), sans Docker.
 - **Ordinateur seulement** (`COMPUTER`) : essai du 2026-12-24, trop lent avec un processeur bridé. Retiré du logiciel PC et de l'appli Android (ils ouvrent le site ou l'expliquent).
 - Licences GPL : `LICENCES.txt` donne les versions et le code source. À mettre à jour avec l'image.
-- Pas d'Internet dedans ; `apt`, `ssh`, `git`… répondent par une phrase (`systeme/usr/local/bin/absent`).
+- **Internet (2026-12-25, 1.34.0)** : `git` et `apk` sont dans l'image. v86 transforme les demandes `http://` (port 80 seulement) en appels à `GET/POST /api/atelier?url=`
+  (`lib/linux/relay.ts`, testé), qui parle en https avec le vrai site. D'où `insteadOf` dans `etc/gitconfig` et le petit programme `web` devant `wget` / `curl`.
+- Le relais parle depuis **notre** adresse : compte obligatoire, liste `SITES`, lecture seule (pas de `git push`), aucun mot de passe transmis, volumes limités (en mémoire, par
+  serveur). Ne l'ouvre pas à tous les sites. Refus en 403, jamais 401 (git demanderait un mot de passe). La réponse n'est jamais rendue comme une page (type remplacé).
+- La carte réseau (`net_device`) doit être la même dans `photo.mjs` et `machine.ts`. `ssh`, `docker`, `ping`… répondent par une phrase (`systeme/usr/local/bin/absent`).
 - Pièges : ne jamais cacher le terminal avec `visibility` (en mouvement réduit, il refuse le clavier) ; arrêter la machine avant `restore_state`.
 
 ## Menu en parties repliables (2026-12-24, 1.33.1)

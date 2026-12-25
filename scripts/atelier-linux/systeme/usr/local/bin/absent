@@ -1,9 +1,12 @@
 #!/bin/sh
 nom=$(basename "$0")
+[ -x "/usr/bin/$nom" ] && exec "/usr/bin/$nom" "$@"
 case "$nom" in
-  apk | apt | apt-get) echo "$nom installe des programmes depuis Internet. Cet atelier n'a pas Internet, il n'a donc rien à télécharger." ;;
+  apt | apt-get) echo "$nom installe des programmes sur Ubuntu. Ici, c'est Alpine, et son installateur s'appelle apk. Essaie : sudo apk add sqlite" ;;
+  ping) echo "ping ne marche pas ici : l'accès à Internet de l'atelier transporte seulement des pages et des fichiers. Essaie : wget -qO- http://example.com"; exit 1 ;;
+  python3) echo "python3 n'est pas encore installé. Tape : sudo apk add python3"; exit 127 ;;
   systemctl | journalctl) echo "$nom pilote les services d'Ubuntu. Ce petit Linux n'en a pas. Regarde plutôt : ps, top, dmesg." ;;
-  *) echo "$nom n'est pas dans cet atelier : le système est tout petit, et sans Internet." ;;
+  *) echo "$nom ne marche pas dans cet atelier : son accès à Internet sert seulement à lire et à télécharger." ;;
 esac
 echo "Tu peux t'entraîner avec $nom dans les missions de KyaCode."
 exit 127

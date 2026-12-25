@@ -5,12 +5,14 @@
 Tout se fait en mémoire : rien de téléchargé n'est exécuté. Résultat : `noyau.bin` et `disque.cpio`, que
 `photo.mjs` démarre une fois pour en garder une « photo » déjà allumée. Voir README.md dans ce dossier.
 """
-import glob, io, os, sys, tarfile
+import glob, gzip, io, os, sys, tarfile
 
 src, out = sys.argv[1], sys.argv[2]
 files = {}  # chemin -> (mode, uid, gid, contenu)
 S_DIR, S_REG, S_LNK, S_CHR = 0o040000, 0o100000, 0o120000, 0o020000
 kernel = None
+# La carte réseau, dans l'ordre où /init les charge.
+DRIVERS = ("failover", "net_failover", "virtio_net")
 
 
 def put(path, mode, data=b"", uid=0, gid=0):
@@ -32,6 +34,8 @@ def unpack(archive):
                     kernel = t.extractfile(m).read()
                 elif name.startswith("boot/config"):
                     open(os.path.join(out, "config.txt"), "wb").write(t.extractfile(m).read())
+                elif os.path.basename(name).removesuffix(".ko.gz") in DRIVERS:
+                    put("lib/modules/" + os.path.basename(name)[:-3], S_REG | 0o644, gzip.decompress(t.extractfile(m).read()))
                 continue
             if m.isdir():
                 put(name, S_DIR | m.mode, uid=m.uid, gid=m.gid)
@@ -45,7 +49,9 @@ def unpack(archive):
 
 for archive in sorted(glob.glob(src + "/alpine-minirootfs-*.tar.gz")) + sorted(glob.glob(src + "/*.apk")):
     unpack(archive)
-for useless in [p for p in files if p.startswith(("usr/share/man", "usr/share/doc", "etc/apk/keys", "usr/share/apk", "etc/ssl", "usr/include", "sbin/apk", "usr/bin/apk", "usr/lib/libapk", "lib/libapk", "usr/lib/libcrypto", "lib/libcrypto", "usr/lib/libssl", "lib/libssl", "usr/bin/ssl_client", "lib/apk/db", "usr/lib/apk/db", "usr/lib/engines", "usr/lib/ossl"))]:
+USELESS = ("usr/share/man", "usr/share/doc", "usr/include", "usr/lib/engines", "usr/lib/ossl", "usr/share/perl5", "usr/bin/git-shell",
+           "usr/libexec/git-core/git-http-push", "usr/libexec/git-core/git-http-fetch", "usr/libexec/git-core/mergetools")
+for useless in [p for p in files if p.startswith(USELESS)]:
     del files[useless]
 
 # --- Nos réglages ----------------------------------------------------------------------------------------------
@@ -61,13 +67,18 @@ for root, _, names in os.walk(here):
             for i in range(2, len(path.split("/"))):
                 files.setdefault("/".join(path.split("/")[:i]), (S_DIR | 0o755, 1000, 1000, b""))
         put(path, S_REG | mode, data, *((1000, 1000) if home else (0, 0)))
-for name in "apk apt apt-get systemctl journalctl ufw ssh scp docker git python3".split():
+for name in "ping apt apt-get systemctl journalctl ufw ssh scp docker python3".split():
     put("usr/local/bin/" + name, S_LNK | 0o777, b"absent")
+for name in ("wget", "curl"):
+    put("usr/local/bin/" + name, S_LNK | 0o777, b"web")
 append = {"etc/passwd": "kya:x:1000:1000:Kya:/home/kya:/bin/sh\n", "etc/shadow": "kya:!:20000:0:99999:7:::\n", "etc/group": "kya:x:1000:\n"}
 for path, line in append.items():
     mode, uid, gid, data = files[path]
     files[path] = (mode, uid, gid, data + line.encode())
 put("dev/console", S_CHR | 0o600)
+# « !pyc » : sans les fichiers précalculés de Python, qui doublent la durée de « apk add python3 ».
+mode, uid, gid, data = files["etc/apk/world"]
+files["etc/apk/world"] = (mode, uid, gid, data + b"!pyc\n")
 
 
 def cpio():

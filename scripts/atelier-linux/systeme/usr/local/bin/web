@@ -1,0 +1,16 @@
+#!/bin/sh
+# wget et curl : le relais de KyaCode ne comprend que http://, puis il parle en https:// avec le vrai site.
+nom=$(basename "$0")
+if [ ! -e "/usr/bin/$nom" ]; then
+  echo "$nom n'est pas encore installé. Tape : sudo apk add $nom   (ou utilise wget)"
+  exit 127
+fi
+n=$#
+while [ "$n" -gt 0 ]; do
+  mot=$1
+  shift
+  case "$mot" in https://*) mot="http://${mot#https://}" ;; esac
+  set -- "$@" "$mot"
+  n=$((n - 1))
+done
+exec "/usr/bin/$nom" "$@"

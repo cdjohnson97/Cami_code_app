@@ -11,5 +11,16 @@ Tu es sur un vrai Linux (Alpine), dans ton navigateur. Essaie par exemple :
   top                        les programmes en marche (q : quitter)
   sudo adduser awa           créer un compte, en administrateur
 
+Avec git (dis-lui d'abord qui tu es) :
+  git config --global user.name "Ton prénom"
+  git config --global user.email "moi@exemple.test"
+  git init projet            commencer un projet
+
+Avec Internet (il faut être connecté à KyaCode) :
+  git clone https://github.com/octocat/Hello-World
+  sudo apk add sqlite        installer un programme (environ une minute)
+  sudo apk add python3       installer Python (quelques minutes)
+Seuls des sites utiles pour apprendre sont ouverts, en lecture.
+
 Tu ne peux rien casser : recharge la page et tout repart à neuf.
 T

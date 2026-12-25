@@ -10,6 +10,15 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.34.0",
+    date: "2026-12-25",
+    title: "Le vrai Linux va sur Internet",
+    items: [
+      { emoji: "🌿", text: "Dans « Un vrai Linux », git est installé : crée un projet, ou récupères-en un sur GitHub avec git clone." },
+      { emoji: "📥", text: "Installe de vrais programmes avec apk, par exemple sqlite ou Python. Il faut être connecté à ton compte." },
+    ],
+  },
+  {
     version: "1.33.1",
     date: "2026-12-24",
     title: "Un menu plus court",

@@ -1,0 +1,5 @@
+# Le relais de KyaCode ne comprend que http:// ; il parle ensuite en https:// avec le vrai site.
+[url "http://"]
+	insteadOf = https://
+[init]
+	defaultBranch = main

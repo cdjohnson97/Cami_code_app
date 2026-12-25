@@ -19,6 +19,6 @@ describe("le vrai Linux de l'atelier libre", () => {
     const info = state.readInt32LE(12);
     expect(state.subarray(16, 16 + info).toString()).toContain(String(RAM));
     expect(readdirSync(dir)).toContain("LICENCES.txt");
-    expect(readFileSync("scripts/atelier-linux/photo.mjs", "utf8")).toContain("|| 96)");
+    expect(readFileSync("scripts/atelier-linux/photo.mjs", "utf8")).toContain("|| 192)");
   });
 });
