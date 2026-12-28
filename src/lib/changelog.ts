@@ -10,6 +10,14 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.33.3",
+    date: "2026-12-28",
+    title: "KyaCode pour VS Code, version 0.12.0",
+    items: [
+      { emoji: "⌨️", text: "Dans VS Code, le parcours suit le même ordre que le site. Télécharge la nouvelle version depuis le Guide, puis installe-la par-dessus l’ancienne." },
+    ],
+  },
+  {
     version: "1.33.2",
     date: "2026-12-28",
     title: "Un parcours mieux rangé, un menu plus vivant",

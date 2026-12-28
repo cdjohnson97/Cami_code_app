@@ -2,10 +2,14 @@
 // electron/preload.cjs pour le logiciel PC. Seulement dans le parcours embarqué : le site ne charge jamais Capacitor.
 import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
+import { registerPlugin, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Preferences } from "@capacitor/preferences";
-import { StatusBar, Style } from "@capacitor/status-bar";
+import { StatusBar } from "@capacitor/status-bar";
 import type { PontNatif } from "@/lib/plateforme";
+
+/** Peint ce qu'on voit derrière les barres transparentes d'Android 15 et plus (FondPlugin.java). */
+const Fond = registerPlugin<{ peindre(o: { couleur: string }): Promise<void> }>("Fond");
 
 const CLE_JETON = "kyacode_jeton";
 const SERVEUR = process.env.NEXT_PUBLIC_APP_URL || "https://cami-ze8d.onrender.com";
@@ -89,7 +93,7 @@ export function installerPontCapacitor(): void {
   suivreTheme();
 }
 
-/** La barre d'état d'Android prend la couleur du thème (clair ou sombre). */
+/** Les barres du haut et du bas d'Android prennent la couleur du thème (clair ou sombre). */
 function suivreTheme(): void {
   let derniere = "";
   const appliquer = () => {
@@ -98,8 +102,12 @@ function suivreTheme(): void {
     const sombre = document.documentElement.dataset.theme === "dark" || (document.documentElement.dataset.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
     if (!/^#[0-9a-f]{6}$/i.test(fond) || fond + sombre === derniere) return;
     derniere = fond + sombre;
-    void StatusBar.setBackgroundColor({ color: fond }).catch(() => {});
-    void StatusBar.setStyle({ style: sombre ? Style.Dark : Style.Light }).catch(() => {});
+    void StatusBar.setBackgroundColor({ color: fond }).catch(() => {}); // Android 14 et avant
+    // (le style remet le fond d'origine : la peinture vient après)
+    void SystemBars.setStyle({ style: sombre ? SystemBarsStyle.Dark : SystemBarsStyle.Light })
+      .catch(() => {})
+      .then(() => Fond.peindre({ couleur: fond }))
+      .catch(() => {});
   };
   appliquer();
   new MutationObserver(appliquer).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
