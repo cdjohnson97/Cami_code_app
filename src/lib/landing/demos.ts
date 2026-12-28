@@ -2,6 +2,7 @@
 // Le visiteur peut les modifier. tests/unit/landing.test.ts vérifie que chacun marche tel quel.
 import { compterEtapes, devinerComplexite, mesurer, type Classe, type Mesure } from "@/lib/complexityLab";
 import { run, emptyState, type GitState } from "@/lib/git/sim";
+import { PART_ORDER } from "@/lib/progress";
 
 export type Demo = { id: string; title: string; text: string; lang: string; code: string; try?: string };
 
@@ -80,7 +81,7 @@ export const DEMOS: Demo[] = [
   },
   { id: "linux", title: "Linux", text: "Piloter un serveur au clavier, comme les gens du métier. Celui-ci est un vrai entraînement : rien ne peut casser.", lang: "linux", code: "ls\ncat bienvenue.txt" },
   { id: "docker", title: "Docker", text: "Ranger un programme dans une boîte qui marche partout, puis le mettre en ligne. Lancez un vrai serveur web en une ligne.", lang: "docker", code: "docker run -d --name web -p 8080:80 nginx\ncurl http://localhost:8080" },
-];
+].sort((a, b) => PART_ORDER.indexOf(a.id) - PART_ORDER.indexOf(b.id));
 
 /** La démo Git : une commande à la fois, l'historique se dessine. */
 export const GIT_STEPS: { cmd: string; what: string }[] = [

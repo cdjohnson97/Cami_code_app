@@ -283,6 +283,12 @@ a { color: var(--accent); }
   margin-bottom: 12px;
   box-shadow: var(--shadow);
 }
+/* le cours se déroule en douceur (là où le navigateur sait le faire) */
+@media (prefers-reduced-motion: no-preference) {
+  .lesson-section { interpolate-size: allow-keywords; }
+  .lesson-section::details-content { height: 0; overflow: clip; opacity: 0; transition: height 0.35s ease, opacity 0.35s ease, content-visibility 0.35s allow-discrete; }
+  .lesson-section[open]::details-content { height: auto; opacity: 1; }
+}
 .lesson-section > summary {
   cursor: pointer;
   list-style: none;

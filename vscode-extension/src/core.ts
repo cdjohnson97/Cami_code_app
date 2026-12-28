@@ -8,7 +8,7 @@ import { findMission } from "@/lib/git/course";
 import { findHtmlMission, judgeHtml } from "@/lib/html/course";
 import { findGameMission, judgeGame } from "@/lib/jeux/course";
 import { GAME_PRELUDE } from "@/lib/jeux/engine";
-import { isChapterUnlocked, langKeyFor, MISSION_PARTS } from "@/lib/progress";
+import { ALL_PARTS, isChapterUnlocked, langKeyFor, MISSION_PARTS, PART_ORDER } from "@/lib/progress";
 import { findSqlMission, judgeSql, MARKET } from "@/lib/sql/course";
 import { runSql } from "@/lib/sql/engine";
 import type { Chapter, CheckResult, EngineResult, Exercise, Phase } from "@/lib/types";
@@ -108,13 +108,19 @@ export type TreePhase = {
   chapters: { id: string; title: string; unlocked: boolean; done: number; exercises: { id: string; title: string; done: boolean; started: boolean }[] }[];
 };
 
-/** Le cours (les 4 premières parties). Les parties à missions sont à part : voir `missionTree`. */
+/** Le cours (Algo, Python, Avancé, IA). Les parties à missions sont à part : voir `missionTree`. */
 export const treeOf = (local: LocalProgress): TreePhase[] => phases().map((p) => treePhase(p, local));
+
+/** Protection (questions à cocher), Linux et Docker (leur terminal) se font sur le site. */
+const SITE_ONLY = ["protection", "linux", "docker"];
 
 /** Git, SQL, Sites web, Données, Jeux. Comme sur le site, il faut un compte, et les chapitres s'ouvrent l'un après l'autre. */
 export const missionTree = (local: LocalProgress, signedIn: boolean): TreePhase[] =>
-  // Protection (questions à cocher) puis Linux et Docker (leur terminal) se font sur le site.
-  MISSION_PARTS.filter((p) => !["protection", "linux", "docker"].includes(p.id)).map((p) => treePhase(p, local)).map((p) => (signedIn ? p : { ...p, chapters: p.chapters.map((c) => ({ ...c, unlocked: false })) }));
+  MISSION_PARTS.filter((p) => !SITE_ONLY.includes(p.id)).map((p) => treePhase(p, local)).map((p) => (signedIn ? p : { ...p, chapters: p.chapters.map((c) => ({ ...c, unlocked: false })) }));
+
+/** Tout le parcours, dans l'ordre du site. */
+export const fullTree = (local: LocalProgress, signedIn: boolean): TreePhase[] =>
+  [...treeOf(local), ...missionTree(local, signedIn)].sort((a, b) => PART_ORDER.indexOf(a.id) - PART_ORDER.indexOf(b.id));
 
 function treePhase(phase: Phase, local: LocalProgress): TreePhase {
   return {
@@ -183,7 +189,7 @@ export function mergeWithAccount(local: LocalProgress, account: unknown): LocalP
 
 /** L'exercice à ouvrir après `id` : le suivant du chapitre, sinon le premier du chapitre suivant (s'il est ouvert). */
 export function nextExercise(id: string, local: LocalProgress): { id: string; title: string } | null {
-  const chapters = (missionEntry(id) ? MISSION_PARTS : phases()).flatMap((p) => p.chapters);
+  const chapters = ALL_PARTS.filter((p) => !SITE_ONLY.includes(p.id)).flatMap((p) => p.chapters);
   const ci = chapters.findIndex((c) => c.exercises.some((e) => e.id === id));
   if (ci < 0) return null;
   const list = chapters[ci].exercises;

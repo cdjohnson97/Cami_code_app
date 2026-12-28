@@ -11,6 +11,7 @@ import { AppLink } from "../AppLink";
 import { LoginWall } from "../LoginWall";
 import { Mascot } from "../Mascot";
 import { PageSkeleton } from "../PageSkeleton";
+import { Unfold } from "../Unfold";
 import { card, cardStyle, soft, Text } from "./ui";
 
 export type PartMission = { id: string; title: string; text: string[]; hints: string[]; win: string };
@@ -82,6 +83,15 @@ export function PartHeader({ title, subtitle, chapters, chapter }: { title: stri
               <span className="text-[12.5px]" style={n === c.missions.length ? { color: "var(--success)", fontWeight: 600 } : soft}>
                 {!unlocked ? "🔒 Après le chapitre d’avant" : n === c.missions.length ? "✓ Terminé" : `${n} sur ${c.missions.length}`}
               </span>
+              {unlocked && (
+                <span aria-hidden="true" className="mt-1.5 flex gap-1">
+                  {c.missions.map((m) => (
+                    <span key={m.id} className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: "var(--line-strong)" }}>
+                      <motion.span className="block h-full origin-left rounded-full" style={{ background: "var(--accent)" }} initial={false} animate={{ scaleX: completed[m.id] ? 1 : 0 }} transition={{ duration: reduced ? 0 : 0.6, ease: "easeOut" }} />
+                    </span>
+                  ))}
+                </span>
+              )}
             </>
           );
           return unlocked ? (
@@ -105,8 +115,7 @@ function Lesson({ chapter, startOpen }: { chapter: PartChapter; startOpen: boole
         <h2 className="m-0 text-[19px]"><span aria-hidden="true">{chapter.emoji}</span> {chapter.title}</h2>
         <span className="shrink-0 text-[13.5px] font-semibold" style={{ color: "var(--accent)" }}>{open ? "Replier" : "Lire la leçon"}</span>
       </button>
-      {open && (
-        <div className="text-[15.5px] leading-relaxed">
+      <Unfold open={open} className="text-[15.5px] leading-relaxed">
           {chapter.intro.map((t) => <p key={t} className="m-0 mt-3"><Text>{t}</Text></p>)}
           <p className="m-0 mt-3 rounded-[12px] p-3.5" style={{ background: "var(--warn-soft)", color: "var(--warn-ink)" }}><Text>{chapter.real}</Text></p>
           <dl className="m-0 mt-4 grid grid-cols-1 gap-x-4 gap-y-2 text-[14.5px] sm:grid-cols-[auto_1fr]">
@@ -117,8 +126,7 @@ function Lesson({ chapter, startOpen }: { chapter: PartChapter; startOpen: boole
               </div>
             ))}
           </dl>
-        </div>
-      )}
+      </Unfold>
     </section>
   );
 }
