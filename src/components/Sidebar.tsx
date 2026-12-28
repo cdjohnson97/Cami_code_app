@@ -2,8 +2,8 @@
 
 import { StudentBell } from "@/components/class/StudentBell";
 import { ClassMenuLink } from "@/components/class/ClassHome";
-import { useState, type ReactNode } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { cloudEnabled } from "@/lib/cloud/config";
@@ -12,6 +12,8 @@ import { ALL_PARTS, chapterDone, isChapterUnlocked, totalExerciseCount, complete
 import { BADGES } from "@/lib/progress";
 import type { Chapter } from "@/lib/types";
 import { AppLink } from "./AppLink";
+import { Ring, Unfold } from "./Unfold";
+import { PART_META } from "@/lib/partMeta";
 import { useResolvedTheme } from "@/lib/theme";
 import { useLoginGate } from "@/lib/loginGate";
 
@@ -112,7 +114,7 @@ function MenuGroup({ id, title, children }: { id: string; title: string; childre
         {title}
         <span aria-hidden="true" className="text-[16px] leading-none transition-transform duration-200" style={{ transform: open ? "rotate(90deg)" : "none" }}>›</span>
       </button>
-      <div id={key} hidden={!open}>{children}</div>
+      <div id={key}><Unfold open={open} className="pt-1">{children}</Unfold></div>
     </div>
   );
 }
@@ -146,6 +148,21 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     setSeen(here);
     if (here) setOpen(here);
   }
+
+  // Le chapitre affiché reste visible dans le menu (on ne fait défiler que le menu, jamais la page).
+  const reduced = !!useReducedMotion();
+  const list = useRef<HTMLElement>(null);
+  const activeId = route.view === "chapter" ? route.chapterId : route.partChapter;
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const row = list.current?.querySelector('[aria-current="page"]');
+      const menu = list.current?.closest("aside");
+      if (!row || !menu) return;
+      const a = row.getBoundingClientRect(), b = menu.getBoundingClientRect();
+      if (a.top < b.top + 60 || a.bottom > b.bottom - 60) menu.scrollBy({ top: a.top - b.top - b.height / 2, behavior: reduced ? "auto" : "smooth" });
+    }, 420); // une fois la partie déroulée
+    return () => window.clearTimeout(t);
+  }, [activeId, reduced]);
 
   const total = totalExerciseCount();
   const done = completedCount(completed);
@@ -206,87 +223,84 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       <MenuGroup id="parcours" title="Le parcours">
-      <nav aria-label="Les parties du parcours" className="flex-none flex flex-col gap-0.5">
-        {ALL_PARTS.map((phase) => {
+      <nav ref={list} aria-label="Les parties du parcours" className="flex-none flex flex-col gap-1">
+        {ALL_PARTS.map((phase, pi) => {
           const expanded = open === phase.id;
+          const { icon, color, soft } = PART_META[phase.id];
           const chaptersDone = phase.chapters.filter((c: Chapter) => chapterDone(c, completed)).length;
           const finished = chaptersDone === phase.chapters.length;
+          const exercises = phase.chapters.flatMap((c: Chapter) => c.exercises);
           return (
-            <div key={phase.id}>
+            <div key={phase.id} className="rounded-[13px] transition-colors duration-300" style={{ background: expanded ? soft : "transparent" }}>
               <button
                 type="button"
                 aria-expanded={expanded}
                 aria-controls={`menu-${phase.id}`}
                 onClick={() => setOpen(expanded ? null : phase.id)}
-                className="flex w-full items-center gap-2 rounded-[9px] px-2 py-[5px] text-left text-[14px] font-semibold hover:bg-[var(--accent-soft)]"
-                style={{ color: here === phase.id ? "var(--accent)" : "var(--ink)" }}
+                className="group flex w-full items-center gap-2.5 rounded-[13px] px-1.5 py-1 text-left text-[14.5px] font-semibold hover:bg-[var(--accent-soft)]"
+                style={{ color: "var(--ink)" }}
               >
-                <span aria-hidden="true" className="w-3 flex-none text-center text-[15px] leading-none transition-transform duration-200" style={{ transform: expanded ? "rotate(90deg)" : "none", color: "var(--ink-soft)" }}>›</span>
-                <span className="min-w-0 flex-1 truncate" title={phase.label}>{ALL_PARTS.indexOf(phase) + 1}. {phase.shortLabel}</span>
+                <span className="transition-transform duration-200 motion-safe:group-hover:scale-110">
+                  <Ring value={exercises.filter((e) => completed[e.id]).length / exercises.length} size={30} color={finished ? "var(--success)" : color}>
+                    <span className="text-[14px]">{icon}</span>
+                  </Ring>
+                </span>
+                <span className="min-w-0 flex-1 truncate" title={phase.label}>{pi + 1}. {phase.shortLabel}</span>
                 <span className="flex-none text-[12px] font-medium" style={{ color: finished ? "var(--success)" : "var(--ink-soft)" }}>
                   {finished ? "✓" : `${chaptersDone}/${phase.chapters.length}`}
                   <span className="sr-only"> {finished ? "partie terminée" : "chapitres terminés"}</span>
                 </span>
+                <span aria-hidden="true" className="w-3 flex-none text-center text-[15px] leading-none transition-transform duration-300" style={{ transform: expanded ? "rotate(90deg)" : "none", color: "var(--ink-soft)" }}>›</span>
               </button>
-              <div id={`menu-${phase.id}`} hidden={!expanded} className="pb-2 pl-2">
-                {expanded && phase.chapters.map((ch: Chapter, ci: number) => {
-                  const active = route.view === "chapter" ? route.chapterId === ch.id : route.partChapter === ch.id;
-                  const done2 = chapterDone(ch, completed);
-                  const unlocked = isChapterUnlocked(ch.id, completed);
-                  const className = "flex items-center gap-2.5 w-full text-left px-2 py-2 rounded-[9px] no-underline text-[14.5px] leading-snug";
-                  const content = (
-                    <>
-                      <span
-                        className="flex-none w-5 h-5 rounded-full border-[1.5px] flex items-center justify-center text-[11px]"
-                        style={
-                          done2
-                            ? { background: "var(--success)", borderColor: "var(--success)", color: "var(--paper)" }
-                            : active
-                            ? { borderColor: "var(--accent)", background: "var(--paper)" }
-                            : { borderColor: "var(--line-strong)", background: "var(--paper)", color: "var(--ink-faint)" }
-                        }
-                      >
-                        {done2 ? "✓" : !unlocked ? "🔒" : gate.mustSignIn(ch.id) ? "🔐" : ""}
-                      </span>
-                      <span>{ch.title}</span>
-                    </>
-                  );
-                  // Locked chapters aren't links: nothing to open yet.
-                  if (!unlocked) {
-                    return (
-                      <motion.span
-                        key={ch.id}
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: ci * 0.02, duration: 0.3 }}
-                        aria-disabled="true"
-                        className={className}
-                        style={{ color: "var(--ink-faint)", cursor: "not-allowed" }}
-                      >
-                        {content}
-                      </motion.span>
+              <div id={`menu-${phase.id}`}>
+                <Unfold open={expanded} className="px-1.5 pb-2 pt-1">
+                  {phase.chapters.map((ch: Chapter, ci: number) => {
+                    const active = activeId === ch.id;
+                    const count = ch.exercises.length;
+                    const passed = ch.exercises.filter((e) => completed[e.id]).length;
+                    const unlocked = isChapterUnlocked(ch.id, completed);
+                    const className = "relative flex w-full items-start gap-2.5 rounded-[10px] px-1 py-[7px] text-left text-[14px] leading-snug no-underline";
+                    const content = (
+                      <>
+                        {/* le rail d'un chapitre au suivant : il se remplit quand le chapitre est fini */}
+                        {ci < phase.chapters.length - 1 && (
+                          <span aria-hidden="true" className="absolute -bottom-[7px] left-[14px] top-[31px] w-[2px]" style={{ background: "var(--line-strong)" }}>
+                            <motion.span className="block h-full w-full origin-top" style={{ background: color }} initial={{ scaleY: 0 }} animate={{ scaleY: passed === count ? 1 : 0 }} transition={{ delay: reduced ? 0 : 0.15 + ci * 0.07, duration: reduced ? 0 : 0.3 }} />
+                          </span>
+                        )}
+                        <Ring value={passed / count} size={22} color={passed === count ? "var(--success)" : color}>
+                          <span className="text-[10.5px] font-bold" style={{ color: passed === count ? "var(--success)" : "var(--ink-soft)" }}>
+                            {passed === count ? "✓" : !unlocked ? "🔒" : gate.mustSignIn(ch.id) ? "🔐" : ci + 1}
+                          </span>
+                        </Ring>
+                        <span className="min-w-0 flex-1 pt-px">{ch.title}</span>
+                        {unlocked && passed < count && (
+                          <span className="flex-none pt-0.5 text-[12px] font-medium" style={{ color: "var(--ink-soft)" }}>
+                            {passed}/{count}<span className="sr-only"> exercices réussis</span>
+                          </span>
+                        )}
+                      </>
                     );
-                  }
-                  return (
-                    <motion.div
-                      key={ch.id}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: ci * 0.02, duration: 0.3 }}
-                      whileHover={{ y: -2 }}
-                    >
-                      <AppLink
-                        to={ch.id}
-                        onNavigate={onNavigate}
-                        aria-current={active ? "page" : undefined}
-                        className={className}
-                        style={active ? { background: "var(--accent-soft)", color: "var(--accent)", fontWeight: 600 } : { color: "var(--ink-soft)" }}
-                      >
-                        {content}
-                      </AppLink>
-                    </motion.div>
-                  );
-                })}
+                    return (
+                      <motion.div key={ch.id} initial={reduced ? false : { opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.06 + ci * 0.035, duration: 0.28, ease: "easeOut" }}>
+                        {unlocked ? (
+                          <AppLink
+                            to={ch.id}
+                            onNavigate={onNavigate}
+                            aria-current={active ? "page" : undefined}
+                            className={`${className} transition-colors duration-200 ${active ? "font-semibold" : "hover:bg-[var(--paper)]"}`}
+                            style={active ? { background: "var(--paper)", color: "var(--ink)", boxShadow: "var(--shadow)" } : { color: "var(--ink)" }}
+                          >
+                            {content}
+                          </AppLink>
+                        ) : (
+                          // Locked chapters aren't links: nothing to open yet.
+                          <span aria-disabled="true" className={className} style={{ color: "var(--ink-soft)", cursor: "not-allowed" }}>{content}</span>
+                        )}
+                      </motion.div>
+                    );
+                  })}
+                </Unfold>
               </div>
             </div>
           );
@@ -301,8 +315,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             key={item.id}
             initial={{ opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.15 + ni * 0.05, duration: 0.3 }}
-            whileHover={{ y: -2, scale: 1.02 }}
+            transition={{ delay: reduced ? 0 : 0.05 + ni * 0.03, duration: reduced ? 0 : 0.28 }}
+            whileHover={reduced ? undefined : { x: 3 }}
             whileTap={{ scale: 0.98 }}
           >
             <AppLink

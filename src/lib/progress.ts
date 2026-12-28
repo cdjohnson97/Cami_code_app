@@ -14,7 +14,7 @@ import type { Badge, BadgeCheckContext, Chapter, Gender, Phase } from "./types";
 
 export type FlatEntry = { phase: Phase; chapter: Chapter; indexInPhase: number };
 
-/** Les chapitres du cours (les 4 premières parties), sans les parties à missions (Git, SQL…) : voir `allChapters`. */
+/** Les chapitres du cours (Algo, Python, Avancé, IA), sans les parties à missions (Git, SQL…) : voir `allChapters`. */
 export function flatChapters(): FlatEntry[] {
   const list: FlatEntry[] = [];
   PHASE_ORDER.forEach((pid: string) => {
@@ -29,9 +29,9 @@ const toHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").rep
 
 type MissionChapter = { id: string; title: string; intro: string[]; missions: { id: string; title: string; text: string[]; hints: string[]; solution: string | string[]; starter?: string }[] };
 /** Une partie à missions (Git, SQL, HTML, Données), sous la même forme que les autres (menu, accueil, statistiques, suivi). Ses missions se font sur /<id>. */
-const missionPart = (id: string, label: string, shortLabel: string, langTag: string, chapters: MissionChapter[]): Phase => ({
+const missionPart = (id: string, shortLabel: string, langTag: string, chapters: MissionChapter[]): Phase => ({
   id,
-  label,
+  label: `Partie ${PART_ORDER.indexOf(id) + 1}`,
   shortLabel,
   langTag,
   run: () => ({ ok: false, output: [], trace: [] }) as unknown as ReturnType<Phase["run"]>,
@@ -44,10 +44,27 @@ const missionPart = (id: string, label: string, shortLabel: string, langTag: str
   })),
 });
 const readable = (c: (typeof LINUX_CHAPTERS)[number]) => ({ ...c, missions: c.missions.map((m) => ({ ...m, solution: m.solution.map(linuxReadable) })) });
-export const MISSION_PARTS: Phase[] = [missionPart("git", "Partie 5", "Git", "terminal", GIT_CHAPTERS), missionPart("sql", "Partie 6", "SQL", "sql", SQL_CHAPTERS), missionPart("html", "Partie 7", "Sites web", "html", HTML_CHAPTERS), missionPart("data", "Partie 8", "Données", "python", DATA_CHAPTERS), missionPart("jeux", "Partie 9", "Jeux", "python", GAME_CHAPTERS), missionPart("protection", "Partie 10", "Protection", "python", PROTECTION_CHAPTERS.map((c) => ({ ...c, missions: c.missions.map((m) => ({ ...m, solution: protectionSolution(m), starter: protectionStarter(m) })) }))), missionPart("linux", "Partie 11", "Linux", "terminal", LINUX_CHAPTERS.map(readable)), missionPart("docker", "Partie 12", "Docker", "terminal", DOCKER_CHAPTERS.map(readable))];
+/**
+ * L'ORDRE DU PARCOURS, choisi par l'utilisateur (2026-12-28). Les numéros (« Partie 3 ») en viennent ; ceux des quatre parties du cours sont
+ * écrits dans curriculum.ts et vérifiés par tests/unit/ordre.test.ts. Penser en Algo, écrire en Python, aller plus loin (Avancé),
+ * s'entraîner avec des Jeux ; puis les bases (SQL) et les Données, avant l'IA ; puis publier : Sites web, Protection, Linux, Docker, Git.
+ */
+export const PART_ORDER = ["algo", "python", "avance", "jeux", "sql", "data", "ia", "html", "protection", "linux", "docker", "git"];
+const inOrder = (a: Phase, b: Phase) => PART_ORDER.indexOf(a.id) - PART_ORDER.indexOf(b.id);
+
+export const MISSION_PARTS: Phase[] = [
+  missionPart("git", "Git", "terminal", GIT_CHAPTERS),
+  missionPart("sql", "SQL", "sql", SQL_CHAPTERS),
+  missionPart("html", "Sites web", "html", HTML_CHAPTERS),
+  missionPart("data", "Données", "python", DATA_CHAPTERS),
+  missionPart("jeux", "Jeux", "python", GAME_CHAPTERS),
+  missionPart("protection", "Protection", "python", PROTECTION_CHAPTERS.map((c) => ({ ...c, missions: c.missions.map((m) => ({ ...m, solution: protectionSolution(m), starter: protectionStarter(m) })) }))),
+  missionPart("linux", "Linux", "terminal", LINUX_CHAPTERS.map(readable)),
+  missionPart("docker", "Docker", "terminal", DOCKER_CHAPTERS.map(readable)),
+].sort(inOrder);
 
 /** Toutes les parties du parcours, parties à missions comprises : ce sont elles qui comptent dans la progression et le certificat. */
-export const ALL_PARTS: Phase[] = [...PHASE_ORDER.map((pid: string) => CURRICULUM[pid]), ...MISSION_PARTS];
+export const ALL_PARTS: Phase[] = [...PHASE_ORDER.map((pid: string) => CURRICULUM[pid]), ...MISSION_PARTS].sort(inOrder);
 
 export function allChapters(): FlatEntry[] {
   return ALL_PARTS.flatMap((phase) => phase.chapters.map((chapter, indexInPhase) => ({ phase, chapter, indexInPhase })));
@@ -129,7 +146,7 @@ export function nextChapterAfter(chapterId: string): Chapter | null {
 }
 
 export function prevChapterBefore(chapterId: string): Chapter | null {
-  const flat = flatChapters();
+  const flat = allChapters();
   const idx = flat.findIndex((x) => x.chapter.id === chapterId);
   return idx > 0 ? flat[idx - 1].chapter : null;
 }

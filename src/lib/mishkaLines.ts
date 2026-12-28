@@ -8,7 +8,7 @@ export type LineContext = {
   name: string | null;
   gender: Gender;
   a: Achievements;
-  /** The part of the course the learner is in, 1 to 4. */
+  /** The part of the course the learner is in: 1 Algo, 2 Python, 3 Avancé, 4 IA (not the number shown on screen). */
   part: number;
 };
 export type Situation = "work" | "congrats" | "chapterDone" | "hello" | "poke";

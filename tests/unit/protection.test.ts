@@ -69,7 +69,7 @@ it("la partie a ses adresses, et le serveur revérifie", () => {
   expect(pathFor(routeForTarget("protection-2"))).toBe("/protection/protection-2");
   expect(routeFromPath("/protection/protection-2")).toEqual({ view: "protection", partChapter: "protection-2" });
   expect(titleFor(routeForTarget("protection-2"))).toContain("Lire une adresse");
-  expect(findChapterEntry("protection-2")?.phase.label).toBe("Partie 10");
+  expect(findChapterEntry("protection-2")?.phase.label).toBe("Partie 9");
   const code = { "protection-1-1": protectionSolution(findProtectionMission("protection-1-1")!), "protection-1-2": "Raccrocher." };
   expect(verifyNewCompletions({ completed: { "protection-1-1": true, "protection-1-2": true }, code }, {}).rejected).toEqual(["protection-1-2"]);
 });

@@ -51,8 +51,8 @@ describe("Git dans le parcours", () => {
     const cours = Object.fromEntries(flatChapters().flatMap((x) => x.chapter.exercises.map((e) => [e.id, true])));
     expect(completedCount(git)).toBe(GIT_MISSIONS.length);
     expect(completedCount({ ...cours, ...git })).toBe(completedCount(cours) + GIT_MISSIONS.length);
-    expect(firstUnfinishedChapterId(cours)).toBe("git-1"); // le cours fini, il reste Git
-    expect(resumePoint({ completed: cours, code: { "git-1-1": "git init" }, lastPlace: null })).toMatchObject({ chapterId: "git-1", draft: null });
+    expect(firstUnfinishedChapterId(cours)).toBe("jeux-1"); // le cours fini, il reste les parties à missions
+    expect(resumePoint({ completed: cours, code: { "git-1-1": "git init" }, lastPlace: { chapterId: "git-1", exerciseId: null, at: 1 } })).toMatchObject({ chapterId: "git-1", draft: null });
     expect(routeFromPath("/chapitre/git-1")).toBeNull();
   });
   it("a une adresse par chapitre", () => {

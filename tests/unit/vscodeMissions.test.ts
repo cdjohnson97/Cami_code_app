@@ -15,10 +15,10 @@ describe("extension VS Code : missions", () => {
     expect(treeOf(emptyLocal()).map((p) => p.id)).not.toContain("git");
     expect(missionTree(emptyLocal(), false).flatMap((p) => p.chapters).some((c) => c.unlocked)).toBe(false);
     const tree = missionTree(emptyLocal(), true);
-    const [git] = tree;
-    expect(tree.map((p) => p.id)).toEqual(["git", "sql", "html", "data", "jeux"]);
+    const git = tree.find((p) => p.id === "git")!;
+    expect(tree.map((p) => p.id)).toEqual(["jeux", "sql", "data", "html", "git"]);
     expect(git.chapters.map((c) => c.unlocked)).toEqual([true, false, false, false, false, false]);
-    const after = missionTree(pass(GIT_CHAPTERS[0].missions.map((m) => m.id)), true)[0];
+    const after = missionTree(pass(GIT_CHAPTERS[0].missions.map((m) => m.id)), true).find((p) => p.id === "git")!;
     expect(after.chapters[1].unlocked).toBe(true);
   });
 
@@ -49,14 +49,16 @@ describe("extension VS Code : missions", () => {
     expect(idOfFile("custom-65a1b2.py")).toBe("custom:65a1b2");
   });
 
-  it("enchaîne les missions, les chapitres, puis Git vers SQL", () => {
+  it("enchaîne les missions, les chapitres, puis Jeux vers SQL", () => {
     const first = GIT_CHAPTERS[0].missions;
     expect(nextExercise(first[0].id, pass([first[0].id]))?.id).toBe(first[1].id);
     const done = pass(first.map((m) => m.id));
     expect(nextExercise(first.at(-1)!.id, done)?.id).toBe(GIT_CHAPTERS[1].missions[0].id);
     expect(finishedChapter(first[0].id, done)).toBe(GIT_CHAPTERS[0].title);
     const all = GIT_CHAPTERS.flatMap((c) => c.missions.map((m) => m.id));
-    expect(nextExercise(all.at(-1)!, pass(all))?.id).toBe(SQL_MISSIONS[0].id);
+    expect(nextExercise(all.at(-1)!, pass(all))).toBeNull(); // Git est la dernière partie
+    const jeux = missionTree(emptyLocal(), true).find((p) => p.id === "jeux")!.chapters.flatMap((c) => c.exercises.map((e) => e.id));
+    expect(nextExercise(jeux.at(-1)!, pass(jeux))?.id).toBe(SQL_MISSIONS[0].id);
     expect(isGitMission(all[0]) && !isGitMission(SQL_MISSIONS[0].id)).toBe(true);
   });
 

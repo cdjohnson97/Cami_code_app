@@ -3017,7 +3017,7 @@ print(read_file("resume.txt"))`,
   ]
 },
 ia: {
-  id:"ia", label:"Partie 4", shortLabel:"IA", langTag:"intelligence artificielle",
+  id:"ia", label:"Partie 7", shortLabel:"IA", langTag:"intelligence artificielle",
   run:(src)=>AlgoEngine.runPython(src),
   chapters:[
     {
@@ -3800,7 +3800,7 @@ print(meilleur_b)`,
     },
     {
       id:"ia-projet", title:"Projet final : le mini-assistant intelligent de Kya",
-      story:"Dernière étape du parcours : Kya rassemble tout ce qu'elle a appris — classes, dictionnaires, règles, classification — pour construire un assistant qui répond ET qui classe.",
+      story:"Dernière étape de ce chantier : Kya rassemble tout ce qu'elle a appris — classes, dictionnaires, règles, classification — pour construire un assistant qui répond ET qui classe.",
       intro:[
         "Ce chapitre n'introduit aucune nouvelle notion : c'est l'occasion de combiner <strong>classes</strong>, <strong>dictionnaires</strong>, un <strong>chatbot à règles</strong> et un <strong>classifieur</strong> dans un dernier projet, pour clore le parcours.",
         "Chaque étape s'appuie sur les précédentes. Si tu bloques, relis le chapitre correspondant : rien de nouveau n'est demandé ici."
