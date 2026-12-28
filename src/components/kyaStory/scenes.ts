@@ -77,7 +77,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: "ia",
-    chip: "Partie 4 · Intelligence artificielle",
+    chip: "Partie 7 · Intelligence artificielle",
     color: PART_META.ia.color,
     backdrop: "ia",
     intro: ({ gender }) => [
@@ -95,8 +95,8 @@ export const SCENES: Scene[] = [
     backdrop: "secret",
     intro: () => [
       { text: "Tu veux savoir un secret ? 🤫", mood: "wink" },
-      { text: "Le tout dernier projet du parcours… c'est moi !", mood: "victory" },
-      { text: "Dans la Partie 4, tu codes un assistant qui répond et qui classe. Son nom ? Kya.", mood: "happy" },
+      { text: "Le plus grand projet du cours… c'est moi !", mood: "victory" },
+      { text: "Dans la Partie 7, tu codes un assistant qui répond et qui classe. Son nom ? Kya.", mood: "happy" },
       { text: "Et ensuite, tu pourras créer ta propre intelligence artificielle. Comment s'appellera-t-elle ?", mood: "curious" },
     ],
     Widget: SecretWidget,

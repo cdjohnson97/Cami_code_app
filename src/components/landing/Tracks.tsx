@@ -10,8 +10,8 @@ import { big } from "./kit";
  */
 const TRACKS = [
   { id: "data", who: "Clara", name: "Data", goal: "Analyser et prévoir", stops: ["Bases de données", "Données", "Git"], color: "var(--viz-1)" },
-  { id: "ia", who: "Rayane", name: "Ingénierie en intelligence artificielle", goal: "Faire apprendre une machine", stops: ["Python avancé", "Intelligence artificielle", "Données"], color: "var(--viz-2)" },
-  { id: "logiciel", who: "Dieuson", name: "Ingénierie logicielle", goal: "Construire des applications", stops: ["Python avancé", "Git", "Sites web"], color: "var(--viz-3)" },
+  { id: "ia", who: "Rayane", name: "Ingénierie en intelligence artificielle", goal: "Faire apprendre une machine", stops: ["Python avancé", "Données", "Intelligence artificielle"], color: "var(--viz-2)" },
+  { id: "logiciel", who: "Dieuson", name: "Ingénierie logicielle", goal: "Construire des applications", stops: ["Python avancé", "Sites web", "Git"], color: "var(--viz-3)" },
 ];
 const BASE = ["Algorithmes", "Python"];
 

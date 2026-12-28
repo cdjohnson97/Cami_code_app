@@ -5,8 +5,8 @@ import { diagnose } from "@/lib/diagnostics";
 import { NOTE_MAX } from "@/lib/liveNotes";
 import { PASTE_LIMIT, pasteStatus, withPaste } from "@/lib/pasteQuota";
 import {
-  emptyLocal, exerciseFileName, FILE_GLOB, findExercise as findCourse, finishedChapter, idOfFile, insertedPart, isBlockInsert, isGitMission, mergeWithAccount, missionEntry, missionTree, squash, nextExercise, recordPass, runCode,
-  treeOf, verdictFor, type FoundExercise, type LocalProgress,
+  emptyLocal, exerciseFileName, FILE_GLOB, findExercise as findCourse, finishedChapter, fullTree, idOfFile, insertedPart, isBlockInsert, isGitMission, mergeWithAccount, missionEntry, missionTree, squash, nextExercise, recordPass, runCode,
+  verdictFor, type FoundExercise, type LocalProgress,
 } from "./core";
 import { GitSpace } from "./git";
 import { Homework } from "./homework";
@@ -79,7 +79,7 @@ class Tree implements vscode.TreeDataProvider<Node> {
   refresh() { this.emitter.fire(); }
 
   getChildren(node?: Node): Node[] {
-    const phases = [...treeOf(local), ...missionTree(local, signedIn)];
+    const phases = fullTree(local, signedIn);
     if (!node) return phases.map((p) => ({ kind: "phase", id: p.id, label: p.label, short: p.short }));
     if (node.kind === "phase") {
       return phases.find((p) => p.id === node.id)!.chapters.map((c) => ({
@@ -156,7 +156,7 @@ async function openExercise(id: string) {
 
 /** Le premier exercice ouvert et pas encore réussi. */
 async function resume() {
-  const next = [...treeOf(local), ...missionTree(local, signedIn)].flatMap((p) => p.chapters).filter((c) => c.unlocked).flatMap((c) => c.exercises).find((e) => !e.done);
+  const next = fullTree(local, signedIn).flatMap((p) => p.chapters).filter((c) => c.unlocked).flatMap((c) => c.exercises).find((e) => !e.done);
   if (next) await openExercise(next.id);
   else if (!signedIn) void vscode.window.showInformationMessage("Tu as fini les quatre premières parties, bravo ! Connecte-toi pour continuer avec Git, SQL, les sites web, les données et les jeux.", "Se connecter").then((c) => c && signIn());
   else void vscode.window.showInformationMessage("Tu as réussi tous les exercices du parcours. Bravo !");

@@ -10,6 +10,16 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.33.2",
+    date: "2026-12-28",
+    title: "Un parcours mieux rangé, un menu plus vivant",
+    items: [
+      { emoji: "🧭", text: "Les 12 parties se suivent maintenant dans l’ordre où on apprend le mieux : Python, des jeux pour s’entraîner, puis les bases, les données et l’intelligence artificielle." },
+      { emoji: "⭕", text: "Dans le menu, un anneau se remplit pour chaque partie et chaque chapitre. En haut d’un chapitre, une barre montre les exercices réussis : touche une case pour y aller." },
+      { emoji: "✅", text: "Seuls les numéros changent. Tout ce que tu as réussi est gardé." },
+    ],
+  },
+  {
     version: "1.33.1",
     date: "2026-12-24",
     title: "Un menu plus court",

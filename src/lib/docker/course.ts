@@ -497,7 +497,7 @@ export const DOCKER_CHAPTERS: LinuxChapter[] = [
         ],
         hints: ["Le décalage compte, toujours avec des espaces : `services:`, puis `site:` décalé de deux espaces, puis `build: .` décalé de quatre.", "Les portes sont une liste, avec un tiret : `- \"8080:5000\"`. L’environnement s’écrit `BASE: base`.", "`docker compose up -d`. Pas besoin de réseau : Compose en crée un tout seul."],
         solution: [writeLine(`${H}/boutique/compose.yaml`, COMPOSE), "docker compose up -d", "docker compose ps", "curl http://localhost:8080"],
-        win: "Quatre commandes à retenir sont devenues un fichier à relire. Il se garde dans Git avec le code : n’importe qui peut lancer ton projet en une ligne.",
+        win: "Quatre commandes à retenir sont devenues un fichier à relire. Il se garde avec le code (dans Git, la partie suivante) : n’importe qui peut lancer ton projet en une ligne.",
       },
       {
         id: "docker-4-3",
@@ -515,7 +515,7 @@ export const DOCKER_CHAPTERS: LinuxChapter[] = [
       {
         id: "docker-4-4",
         title: "Le mot de passe n’a rien à faire là",
-        text: ["Le mot de passe est écrit en clair dans `compose.yaml`, un fichier que toute l’équipe partage dans Git.", "Range-le dans un fichier `.env`, sous la forme `MOT_DE_PASSE=…`, et écris `${MOT_DE_PASSE}` à sa place dans `compose.yaml`. Ajoute `.env` au fichier `.gitignore`, puis mets tout en marche."],
+        text: ["Le mot de passe est écrit en clair dans `compose.yaml`, un fichier que toute l’équipe partage dans Git, l’outil de la partie suivante.", "Range-le dans un fichier `.env`, sous la forme `MOT_DE_PASSE=…`, et écris `${MOT_DE_PASSE}` à sa place dans `compose.yaml`. Ajoute `.env` au fichier `.gitignore`, la liste de ce que Git ne doit pas partager, puis mets tout en marche."],
         start: () => start({ files: project(LOCKED, { "boutique/compose.yaml": COMPOSE.replace("      BASE: base\n", "      BASE: base\n      MOT_DE_PASSE: mangue-bien-mure\n") }) }, enter),
         goals: [
           { label: "compose.yaml ne montre plus le secret", done: ({ s }) => { const t = textAt(s, `${H}/boutique/compose.yaml`) ?? ""; return !t.includes("mangue-bien-mure") && /\$\{MOT_DE_PASSE/.test(t); } },

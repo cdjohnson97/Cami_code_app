@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
-import { MISSION_PARTS, flatChapters, chapterDone, isChapterUnlocked, type FlatEntry } from "@/lib/progress";
+import { ALL_PARTS, MISSION_PARTS, flatChapters, chapterDone, isChapterUnlocked, type FlatEntry } from "@/lib/progress";
 import { MAP_ICONS, PHASE_ORDER, CURRICULUM } from "@/lib/curriculum";
 import { PART_META } from "@/lib/partMeta";
 import { AppLink } from "./AppLink";
@@ -393,13 +393,13 @@ export function JourneyMapPage() {
         )}
       </div>
 
-      {/* ── Git, SQL, sites web, données, jeux, protection, Linux, Docker : des lignes à part, qui se suivent en même temps que le voyage ─────── */}
+      {/* ── Les parties à missions : des lignes à part, à faire à leur tour entre deux étapes du voyage ─────── */}
       {MISSION_PARTS.map((part) => (
       <section key={part.id} className="mt-10 max-w-[820px]" aria-labelledby={`carte-${part.id}`}>
         <h2 id={`carte-${part.id}`} className="m-0 text-[19px]">
           <span aria-hidden="true">{PART_META[part.id].icon}</span> {part.label} · {part.shortLabel}
         </h2>
-        <p className="m-0 mb-3 mt-1 text-[14.5px]" style={{ color: "var(--ink-soft)" }}>{PART_META[part.id].tagline}</p>
+        <p className="m-0 mb-3 mt-1 text-[14.5px]" style={{ color: "var(--ink-soft)" }}>{PART_META[part.id].tagline} <b className="font-semibold">Elle se fait après : {ALL_PARTS[ALL_PARTS.indexOf(part) - 1].shortLabel}.</b></p>
         <ul className="m-0 grid list-none grid-cols-1 gap-2.5 p-0 sm:grid-cols-2">
           {part.chapters.map((c, i) => {
             const open = isChapterUnlocked(c.id, completed);

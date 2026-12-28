@@ -1740,6 +1740,17 @@ correction, ouvert depuis la page Linux. Demandé par l'utilisateur ; les missio
 `Sidebar.tsx` : une seule partie ouverte à la fois (demande de l'utilisateur : le menu devenait trop long). Aller dans une partie l'ouvre toute seule ; ailleurs,
 c'est celle de `lastPlace`. Les deux grands blocs (« Le parcours », « Outils et pages ») se replient aussi, choix gardé sur l'appareil (`cami_menu_*`). Une nouvelle partie de `ALL_PARTS` y apparaît d'elle-même, une nouvelle page s'ajoute à `NAV_ITEMS`.
 
+## Ordre du parcours (2026-12-28, 1.33.2)
+
+Les parties étaient rangées dans l'ordre où elles avaient été écrites. Ordre choisi par l'utilisateur : 1 Algo, 2 Python, 3 Avancé, 4 Jeux, 5 SQL, 6 Données, 7 IA,
+8 Sites web, 9 Protection (place choisie par l'agent), 10 Linux, 11 Docker, 12 Git. **Les numéros cités dans les sections plus haut sont les anciens.**
+- `PART_ORDER` (`lib/progress.ts`) est la seule source : menu, accueil, statistiques, vitrine, extension (`fullTree`). Les numéros en viennent, sauf ceux écrits dans
+  `curriculum.ts` et `kyaStory/scenes.ts` : `tests/unit/ordre.test.ts` vérifie les premiers. Une nouvelle partie s'ajoute à `PART_ORDER`.
+- Rien ne change dans les identifiants, les réussites ni les verrous : Algo, Python, Avancé et IA s'ouvrent l'un après l'autre, les parties à missions dès qu'on a un compte.
+- Menu (`Sidebar`) : un anneau par partie et par chapitre (exercices réussis), rail qui se remplit, `Unfold` pour tout ce qui se déroule. `ChapterProgress` : barre collante
+  en haut d'un chapitre du cours (une case par exercice, trait de lecture) ; `Reveal` : blocs qui arrivent au défilement. Tout est immobile en mouvement réduit.
+- L'ordre des chapitres dans une partie n'a pas bougé : l'histoire de Kya relie chacun au suivant (`story`, `teaser`).
+
 ## Commandes utiles
 
 ```bash

@@ -13,6 +13,7 @@ import { GRAND_O_VOYAGES } from "@/lib/routes";
 import { markVoyageSeen, voyageSeen } from "@/lib/grandO/seen";
 import { LoginWall } from "./LoginWall";
 import { useLoginGate } from "@/lib/loginGate";
+import { ChapterProgress, exerciseAnchor, Reveal } from "./ChapterProgress";
 
 export function ChapterPage({ chapterId }: { chapterId: string }) {
   const completed = useAppStore((s) => s.completed);
@@ -90,6 +91,8 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
         <span>{phase.label} · <b style={{ color: "var(--ink-soft)", fontWeight: 600 }}>{chapter.title}</b></span>
       </div>
 
+      <ChapterProgress chapter={chapter} phase={phase} />
+
       <span className="font-mono text-xs uppercase tracking-wide" style={{ color: "var(--ink-faint)" }}>{phase.langTag}</span>
       <h1 className="text-[clamp(26px,3.4vw,34px)] mt-2 mb-5">{chapter.title}</h1>
 
@@ -135,13 +138,15 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
         <section aria-label="Le cours" className="max-w-[70ch] mt-8 mb-2">
           <h2 className="text-[22px] mb-4">Le cours, pas à pas</h2>
           {chapter.lesson.map((sec, i) => (
-            <details key={i} className="lesson-section" open={i < 2}>
+            <Reveal key={i}>
+            <details className="lesson-section" open={i < 2}>
               <summary>
                 <span className="lesson-num">{i + 1}</span>
                 <span>{sec.title}</span>
               </summary>
               <div className="lesson" dangerouslySetInnerHTML={{ __html: sec.html }} />
             </details>
+            </Reveal>
           ))}
         </section>
       )}
@@ -171,7 +176,9 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
 
       <div className="text-xs uppercase tracking-wide font-bold my-9" style={{ color: "var(--ink-faint)" }}>Exercices</div>
       {chapter.exercises.map((ex, i) => (
-        <ExerciseCard key={ex.id} ex={ex} index={i} chapter={chapter} phase={phase} langKey={langKey} />
+        <Reveal key={ex.id} id={exerciseAnchor(ex.id)}>
+          <ExerciseCard ex={ex} index={i} chapter={chapter} phase={phase} langKey={langKey} />
+        </Reveal>
       ))}
 
       <div className="flex justify-between items-center mt-8 pt-6 border-t" style={{ borderColor: "var(--line)" }}>
