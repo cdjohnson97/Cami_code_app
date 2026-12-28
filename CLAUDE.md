@@ -1464,6 +1464,12 @@ s'était arrêté·e et ouvre ce chapitre. `lib/rappels.ts` (pur, testé) écrit
   Studio). Icônes et écran de démarrage : `node scripts/android-icones.mjs` (tête de Kya).
 - **Pas vérifié** : l'émulateur ne démarre pas depuis Claude (reste « offline »). À essayer sur un vrai téléphone.
 
+### Barre d'état Android (0.2.0, 2026-12-28)
+
+Le haut de l'appli passait sous l'heure et la batterie. **Pas de `viewport-fit=cover` dans `embarque/index.html`** : sans lui, Capacitor (`SystemBars`) décale la page de la
+hauteur exacte des barres de chaque téléphone, encoche et clavier compris, sur toutes les pages. `FondPlugin.java` (`Fond.peindre`) colore ce qu'on voit derrière les barres,
+qu'Android 15 rend transparentes. Pas vérifié : ni émulateur (mémoire insuffisante), ni vrai téléphone.
+
 ### Connexion des applis et APK signé (corrigés le 2026-12-15)
 
 Quatre causes empêchaient la connexion d'aboutir dans le logiciel PC ; à ne pas réintroduire :
