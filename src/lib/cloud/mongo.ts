@@ -1,3 +1,4 @@
+import type { OnlineAnswer } from "@/lib/glossaryOnline";
 import type { ChatEvent } from "@/lib/chatLive";
 import { MongoClient, type Binary, type ObjectId } from "mongodb";
 import type { PreferencesData, ProgressData } from "./shape";
@@ -208,6 +209,9 @@ export type AppNotifDoc = { _id: ObjectId; userId: ObjectId; title: string; body
 /** Réglages du serveur : la paire de clés des notifications, créée toute seule au premier besoin. */
 export type ServerSettingDoc = { _id: string; publicKey: string; privateKey: string };
 
+/** Un mot cherché en ligne depuis le glossaire ; `_id` = le mot sans accents. Jamais qui l'a cherché. */
+export type GlossarySearchDoc = { _id: string; word: string; count: number; last: Date; checkedAt: Date; answer: OnlineAnswer | null };
+
 export function collections() {
   const db = getMongoClient().db(MONGODB_DB);
   return {
@@ -229,6 +233,7 @@ export function collections() {
     avatars: db.collection<AvatarDoc>("avatars"),
     pushSubs: db.collection<PushSubDoc>("push_subscriptions"),
     appNotifs: db.collection<AppNotifDoc>("app_notifs"),
+    glossarySearches: db.collection<GlossarySearchDoc>("glossary_searches"),
     serverSettings: db.collection<ServerSettingDoc>("server_settings"),
   };
 }

@@ -10,6 +10,16 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.34.0",
+    date: "2026-12-28",
+    title: "Un glossaire bien plus riche",
+    items: [
+      { emoji: "📖", text: "80 nouveaux mots : jeux, SQL, données, sites web, protection, Linux, Docker et Git. Chacun a son nom en anglais, ses mots voisins et un lien vers le chapitre où tu l’apprends." },
+      { emoji: "🌐", text: "Un mot manque ? Touche « Chercher en ligne » : Kya regarde dans Vikidia, puis dans Wikipédia." },
+      { emoji: "📱", text: "L’appli Android se télécharge maintenant dans Réglages, rubrique Application." },
+    ],
+  },
+  {
     version: "1.33.3",
     date: "2026-12-28",
     title: "KyaCode pour VS Code, version 0.12.0",

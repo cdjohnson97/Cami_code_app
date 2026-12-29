@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { currentUserId } from "@/lib/app/requestUser";
 import { collections } from "@/lib/cloud/mongo";
 import { listAccounts, overview } from "@/lib/cloud/accounts";
+import { mostWanted } from "@/lib/cloud/glossarySearches";
 import { PAGE_SIZE } from "@/lib/adminAccounts";
 import { totalExerciseCount } from "@/lib/progress";
 import { checkAdminAccess } from "./access";
@@ -95,6 +96,35 @@ async function OverviewSection() {
   );
 }
 
+/** Les mots cherchés en ligne par les élèves : ceux à écrire dans le glossaire. */
+async function WantedWords() {
+  const words = await mostWanted().catch(() => null);
+  return (
+    <Panel icon="flag" title="Mots à ajouter au glossaire" description="Ce que les élèves ont cherché en ligne parce que le mot manquait, du plus demandé au moins demandé. On ne garde jamais qui a cherché.">
+      {!words ? (
+        <Message text="Cette liste n'a pas pu être lue pour le moment." />
+      ) : words.length === 0 ? (
+        <EmptyState mood="clap" title="Aucun mot manquant" text="Personne n'a encore cherché un mot absent du glossaire." />
+      ) : (
+        <TableCard minWidth={0}>
+          <thead>
+            <HeadRow columns={["Mot", "Recherches", "Réponse trouvée"]} />
+          </thead>
+          <tbody>
+            {words.map((w, i) => (
+              <Row key={w.word} index={i}>
+                <td className="px-4 py-3 font-semibold [overflow-wrap:anywhere]">{w.word}</td>
+                <td className="px-4 py-3 tabular-nums">{w.count}</td>
+                <td className="px-4 py-3" style={{ color: "var(--ink-soft)" }}>{w.source ?? "aucune"}</td>
+              </Row>
+            ))}
+          </tbody>
+        </TableCard>
+      )}
+    </Panel>
+  );
+}
+
 export default async function AdminPage() {
   const access = await checkAdminAccess();
   if (!access.ok) {
@@ -140,6 +170,10 @@ export default async function AdminPage() {
       <Panel icon="users" title="Apprenant·es" description="Clique sur un nom pour voir le détail exercice par exercice, avec son code.">
         {first.total === 0 ? <Message text="Personne ne s'est encore connecté." mood="curious" /> : <LearnersTable first={first} total={totalExerciseCount()} />}
       </Panel>
+
+      <Suspense fallback={<Loading label="Lecture des mots cherchés…" />}>
+        <WantedWords />
+      </Suspense>
     </Shell>
   );
 }
