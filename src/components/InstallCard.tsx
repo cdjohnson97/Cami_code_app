@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { ANDROID_APK } from "@/lib/androidApk";
 import { APP_RELEASE } from "@/lib/changelog";
+import { estAppli } from "@/lib/plateforme";
 import { openWhatsNew } from "./WhatsNew";
 import {
   APP_VERSION,
@@ -60,7 +62,30 @@ export function InstallCard() {
           )}
         </>
       )}
+      {!estAppli() && !ios && <AndroidRow />}
       <UpdateRow />
+    </div>
+  );
+}
+
+/** L'appli Android (APK), à télécharger depuis le site. Pas proposée dans nos applis, ni sur iPhone (Apple ne permet pas de l'y installer). */
+function AndroidRow() {
+  return (
+    <div className="mt-4 border-t pt-4" style={{ borderColor: "var(--line)" }}>
+      <h4 className="m-0 text-[14.5px] font-semibold">L’appli pour téléphone Android</h4>
+      <p className="m-0 mt-1 text-[13.5px]" style={{ color: "var(--ink-soft)" }}>
+        Le parcours est dans le téléphone et marche sans connexion. Ouvre cette page sur ton téléphone pour l’installer.
+      </p>
+      <a href={ANDROID_APK.url} download className="btn-primary btn-sm mt-3 inline-block no-underline">
+        Télécharger l’appli Android
+      </a>
+      <p className="m-0 mt-2 text-[12.5px]" style={{ color: "var(--ink-soft)" }}>
+        Version {ANDROID_APK.version}, {ANDROID_APK.size} Mo.
+      </p>
+      <p className="m-0 mt-2 text-[13px]" style={{ color: "var(--ink-soft)" }}>
+        Ouvre ensuite le fichier <b>kyacode.apk</b>. Android demande d’autoriser ton navigateur à installer des applis : accepte, puis touche <b>Installer</b>.
+        Tu pourras retirer cette autorisation après.
+      </p>
     </div>
   );
 }

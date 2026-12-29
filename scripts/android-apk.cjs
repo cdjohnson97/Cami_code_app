@@ -31,4 +31,6 @@ if (!fs.existsSync(apk)) {
 const sortie = process.env.KYACODE_SORTIE || path.join(os.homedir(), "KyaCode-installeur");
 fs.mkdirSync(sortie, { recursive: true });
 fs.copyFileSync(apk, path.join(sortie, "KyaCode.apk"));
+// Celui que le site propose dans Réglages → Application (numéro et taille affichés : src/lib/androidApk.ts).
+fs.copyFileSync(apk, path.join(racine, "public", "telechargements", "kyacode.apk"));
 console.log(`\nAPK prêt : ${path.join(sortie, "KyaCode.apk")}`);
