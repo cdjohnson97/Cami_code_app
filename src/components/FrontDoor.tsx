@@ -76,16 +76,16 @@ function Nav() {
   const user = useAuthStore((s) => s.user);
   return (
     <header className="fixed inset-x-0 top-0 z-30" style={{ background: "color-mix(in srgb, var(--bg) 95%, transparent)", backdropFilter: "blur(12px)" }}>
-      <div className="mx-auto flex h-[64px] max-w-[1200px] items-center gap-1 px-5">
-        <a href="#accueil" className="mr-auto font-display text-[22px] font-semibold no-underline" style={{ color: "var(--ink)" }}>Kya<span style={{ color: "var(--accent)" }}>Code</span></a>
+      <div className="mx-auto flex h-[64px] max-w-[1200px] items-center gap-0.5 px-4 sm:gap-1 sm:px-5">
+        <a href="#accueil" className="mr-auto font-display text-[19px] font-semibold no-underline sm:text-[22px]" style={{ color: "var(--ink)" }}>Kya<span style={{ color: "var(--accent)" }}>Code</span></a>
         <nav aria-label="Sections" className="mr-3 hidden gap-1 text-[15px] lg:flex">
           {[["visite", "La visite"], ["data", "Data"], ["parties", "Les parties"], ["ecoles", "Écoles"], ["pros", "Professionnels"], ["questions", "Questions"]].map(([id, name]) => (
             <a key={id} href={`#${id}`} className="rounded-full px-3 py-2 no-underline hover:bg-[var(--accent-soft)]" style={{ color: "var(--ink-soft)" }}>{name}</a>
           ))}
         </nav>
-        <ThemeButton dark={dark} onToggle={() => setTheme(dark ? "light" : "dark")} />
-        {cloudEnabled && !user && <button type="button" className="min-h-11 rounded-full px-3 text-[15px] font-semibold hover:bg-[var(--accent-soft)]" onClick={() => void ouvrirPageConnexion()}>Se connecter</button>}
-        <button type="button" className="btn-primary btn-sm !rounded-full !px-5 !py-2.5 !text-[15px]" onClick={enter}>Se lancer</button>
+        <span className="max-[359px]:hidden"><ThemeButton dark={dark} onToggle={() => setTheme(dark ? "light" : "dark")} /></span>
+        {cloudEnabled && !user && <button type="button" className="min-h-11 whitespace-nowrap rounded-full px-2 text-[13px] font-semibold sm:px-3 sm:text-[15px] hover:bg-[var(--accent-soft)]" onClick={() => void ouvrirPageConnexion()}>Se connecter</button>}
+        <button type="button" className="btn-primary btn-sm whitespace-nowrap !rounded-full !px-3.5 !py-2 !text-[13px] sm:!px-5 sm:!py-2.5 sm:!text-[15px]" onClick={enter}>Se lancer</button>
       </div>
     </header>
   );
