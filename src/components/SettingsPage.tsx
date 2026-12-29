@@ -223,10 +223,11 @@ export function SettingsPage() {
         </div>
       </motion.header>
 
+      {/* (pas sur téléphone : la barre dépassait de l'écran, on y fait défiler la page) */}
       {/* ── Aller à une section ───────────────────────────────────────────────── */}
       <nav
         aria-label="Sections des réglages"
-        className="-mx-5 mb-7 overflow-x-auto px-5 md:sticky md:top-3 md:z-20 md:mx-0 md:px-0"
+        className="mb-7 hidden overflow-x-auto md:sticky md:top-3 md:z-20 md:block"
         style={{ scrollbarWidth: "none" }}
       >
         <div className="inline-flex gap-1 rounded-full border p-1" style={{ background: "color-mix(in srgb, var(--paper) 88%, transparent)", borderColor: "var(--line)", backdropFilter: "blur(8px)" }}>

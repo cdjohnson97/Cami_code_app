@@ -1,6 +1,6 @@
 "use client";
 
-import { apiFetch } from "@/lib/api";
+import { apiFetch, SESSION_PERDUE } from "@/lib/api";
 import { useEffect, useRef } from "react";
 import { sessionActuelle, terminerConnexion } from "@/lib/authClient";
 import { pontNatif } from "@/lib/plateforme";
@@ -82,6 +82,12 @@ export function CloudSync() {
       const pullFailed = !!u && syncStatus === "error" && readyForUser.current !== u.id;
       if (document.visibilityState === "visible" && navigator.onLine && (unreachable || pullFailed)) ask();
     };
+    // La connexion a expiré : on le montre (« Se connecter »), au lieu d'un compte affiché qui n'enregistre plus rien.
+    const lost = () => {
+      pulledForUser.current = readyForUser.current = null;
+      setUser(null);
+    };
+    window.addEventListener(SESSION_PERDUE, lost);
     window.addEventListener("online", again);
     document.addEventListener("visibilitychange", again);
     const retry = window.setInterval(again, 30_000);
@@ -100,6 +106,7 @@ export function CloudSync() {
     });
     return () => {
       cancelled = true;
+      window.removeEventListener(SESSION_PERDUE, lost);
       window.removeEventListener("online", again);
       document.removeEventListener("visibilitychange", again);
       window.clearInterval(retry);

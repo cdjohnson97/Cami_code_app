@@ -418,3 +418,17 @@ body:has([role="dialog"]) [data-professeur-mobile] {
 @media (prefers-reduced-motion: no-preference) {
   html:has(#titre-accueil) { scroll-behavior: smooth; }
 }
+
+/* ── Menu latéral : de petites animations, coupées en mouvement réduit ── */
+@media (prefers-reduced-motion: no-preference) {
+  .menu-row:hover .menu-icon, .menu-row:active .menu-icon { animation: menu-wiggle 0.5s ease; }
+  .menu-row[aria-current="page"] .menu-icon { animation: menu-pop 0.45s ease; }
+  .menu-flame { animation: menu-flame 1.8s ease-in-out infinite; transform-origin: 50% 90%; }
+  .menu-pulse { animation: menu-pulse 2.6s ease-out infinite; }
+  .menu-shine::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent); transform: translateX(-120%); animation: menu-shine 5s ease-in-out 1.5s infinite; }
+}
+@keyframes menu-wiggle { 25% { transform: rotate(-14deg) scale(1.15); } 60% { transform: rotate(10deg) scale(1.1); } }
+@keyframes menu-pop { 45% { transform: scale(1.35); } }
+@keyframes menu-flame { 50% { transform: scale(1.14, 1.2) rotate(-4deg); } }
+@keyframes menu-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); } 55%, 100% { box-shadow: 0 0 0 8px transparent; } }
+@keyframes menu-shine { 0%, 60% { transform: translateX(-120%); } 100% { transform: translateX(270%); } }

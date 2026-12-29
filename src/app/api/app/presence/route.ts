@@ -1,14 +1,14 @@
 import { ObjectId } from "mongodb";
-import { auth } from "@/auth";
 import { cloudEnabled } from "@/lib/cloud/config";
 import { collections } from "@/lib/cloud/mongo";
+import { currentUserId } from "@/lib/app/requestUser";
 import { bearerToken, verifyAppToken } from "@/lib/app/token";
 import { cleanExerciseId, presenceView } from "@/lib/app/presence";
 import { rateLimit } from "@/lib/rateLimit";
 import { notesFor, recordBeat } from "@/lib/cloud/live";
 
 // POST (extension VS Code, jeton d'appareil) : « je suis là, sur cet exercice ».
-// GET (site, session) : où en est l'élève dans VS Code, pour l'afficher.
+// GET (site, ou une appli avec son jeton) : où en est l'élève dans VS Code, pour l'afficher.
 
 const off = () => Response.json({ error: "Comptes désactivés" }, { status: 404 });
 
@@ -34,8 +34,8 @@ export async function POST(request: Request) {
 
 export async function GET() {
   if (!cloudEnabled) return off();
-  const id = (await auth())?.user?.id;
-  if (!id || !ObjectId.isValid(id)) return Response.json({ error: "Non connecté" }, { status: 401 });
+  const id = await currentUserId();
+  if (!id) return Response.json({ error: "Non connecté" }, { status: 401 });
   const user = await collections().users.findOne({ _id: new ObjectId(id) }, { projection: { vscode: 1 } });
   const v = user?.vscode;
   return Response.json(
