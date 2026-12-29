@@ -10,6 +10,15 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.34.1",
+    date: "2026-12-29",
+    title: "L’appli reste connectée",
+    items: [
+      { emoji: "🔌", text: "L’appli du téléphone et celle de l’ordinateur ne perdent plus ta connexion en silence. Si tu avais le message « Sauvegarde impossible », reconnecte-toi une fois." },
+      { emoji: "✨", text: "Le menu devient une grille d’icônes, et il s’anime : Kya avance sur ta barre de progression, et sur téléphone tu le fermes en glissant le doigt vers la gauche." },
+    ],
+  },
+  {
     version: "1.34.0",
     date: "2026-12-28",
     title: "Un glossaire bien plus riche",

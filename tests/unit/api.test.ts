@@ -65,6 +65,13 @@ describe("apiFetch", () => {
     expect(r.status).toBe(401);
     expect(ecrits).toEqual([null]);
   });
+  it("un refus d'une autre adresse ne fait pas perdre la connexion", async () => {
+    const ecrits: (string | null)[] = [];
+    installer({ lireJeton: async () => "bon", ecrireJeton: async (j) => void ecrits.push(j) }, [401, 401]);
+    await apiFetch("/api/app/presence");
+    await apiFetch("/api/me/photo");
+    expect(ecrits).toEqual([]);
+  });
   it("hors-ligne : l'erreur réseau remonte (l'appelant la gère comme sur le web)", async () => {
     installer({ lireJeton: async () => "j1" }, []);
     vi.stubGlobal("fetch", async () => {

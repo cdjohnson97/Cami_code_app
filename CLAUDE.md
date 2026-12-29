@@ -1771,6 +1771,14 @@ Les parties étaient rangées dans l'ordre où elles avaient été écrites. Ord
 Réglages → Application propose `public/telechargements/kyacode.apk` (`InstallCard`, pas dans nos applis ni sur iPhone). `npm run android:apk` y recopie l'APK ; change alors
 `src/lib/androidApk.ts` : `tests/unit/androidApk.test.ts` compare la version à `build.gradle` et la taille au fichier. Chaque nouvel APK ajoute 17 Mo au dépôt : n'en publie que si utile.
 
+## L'appli perdait la connexion (2026-12-29, 1.34.1, appli Android 0.2.1)
+
+`GET /api/app/presence` lisait `auth()` (cookie du site seulement) et répondait 401 aux applis ; `apiFetch` effaçait alors leur jeton, et plus rien ne s'enregistrait
+(« Sauvegarde impossible ») alors que le réseau marchait. Règles : une route d'API n'appelle jamais `auth()` elle-même (`currentUserId` ou `userIdFromRequest`, vérifié par
+`tests/unit/appSession.test.ts`) ; seul un 401 de `/api/me` fait oublier le jeton, et il envoie `SESSION_PERDUE` (`lib/api.ts`), que `CloudSync` traduit en « non connecté·e ».
+Menu (`Sidebar`), en grille d’icônes (parties et pages sur 3 colonnes, chapitres sur 2, sous la rangée de leur partie ; demande de l’utilisateur) : `Highlight` = fond qui glisse (`layoutId`), mesuré dans le menu grâce à `layoutRoot` ; petites animations `menu-*` dans `globals.css`. Réglages : la barre de
+sections n'existe plus sous 768 px (demande de l'utilisateur).
+
 ## Commandes utiles
 
 ```bash
