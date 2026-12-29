@@ -1,35 +1,25 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { GLOSSARY } from "@/lib/curriculum";
+import { fold, rank, WORDS, type GlossaryLang, type GlossaryWord } from "@/lib/glossary";
+import { cleanQuery } from "@/lib/glossaryOnline";
+import { ALL_PARTS, findChapterEntry, isChapterUnlocked } from "@/lib/progress";
+import { useAppStore } from "@/store/useAppStore";
 import { highlightCode } from "@/lib/highlight";
 import { PART_META } from "@/lib/partMeta";
+import { AppLink } from "./AppLink";
+import { GlossaryOnline } from "./GlossaryOnline";
 import { Mascot } from "./Mascot";
 
 /*
  * Le glossaire, comme le carnet de Kya : le mot du jour en haut, une recherche (sans tenir compte des
  * accents), un filtre par partie du cours, puis les mots rangés par lettre. Chaque mot qui a un exemple
- * l'ouvre sur place, en pseudocode et en Python.
+ * l'ouvre sur place. Chaque mot mène à son chapitre et à ses voisins. Un mot absent se cherche en ligne (GlossaryOnline).
  */
 
-type Entry = { id: string; term: string; tag: string; def: string; example?: Record<string, string> };
-
-const ENTRIES = GLOSSARY as Entry[];
-
-/** Les tags du glossaire, avec la partie du cours dont ils prennent la couleur. */
-const TAGS: { tag: string; label: string; part: string }[] = [
-  { tag: "général", label: "Général", part: "algo" },
-  { tag: "python", label: "Python", part: "python" },
-  { tag: "python avancé", label: "Python avancé", part: "avance" },
-  { tag: "IA", label: "IA", part: "ia" },
-];
-const tagInfo = (tag: string) => TAGS.find((t) => t.tag === tag) ?? { tag, label: tag, part: "algo" };
-
-/** Sans accents ni majuscules (« éléments » se trouve en tapant « elements »), même longueur. */
-const fold = (s: string) =>
-  [...s].map((ch) => ch.normalize("NFD").replace(/\p{Diacritic}/gu, "") || ch).join("").toLowerCase();
-const plain = (html: string) => html.replace(/<[^>]+>/g, "");
+const LANGS: Record<GlossaryLang, string> = { pseudo: "Pseudocode", python: "Python", sql: "SQL", html: "HTML", sh: "Terminal" };
+const partOf = (id: string) => ALL_PARTS.find((p) => p.id === id)!;
 const letterOf = (term: string) => fold(term[0] ?? "#").toUpperCase();
 
 export function GlossaryPage() {
@@ -37,31 +27,49 @@ export function GlossaryPage() {
   const [q, setQ] = useState("");
   const [tag, setTag] = useState<string | null>(null);
 
-  const fq = fold(q.trim());
+  const fq = fold(useDeferredValue(q).trim());
+  const typed = cleanQuery(q);
   const items = useMemo(
     () =>
-      ENTRIES.filter((g) => (!tag || g.tag === tag) && (!fq || fold(g.term).includes(fq) || fold(plain(g.def)).includes(fq))).sort(
+      WORDS.filter((g) => (!tag || g.part === tag) && (!fq || rank(g, fq) > 0)).sort(
         (a, b) => fold(a.term).localeCompare(fold(b.term)),
       ),
     [fq, tag],
   );
   const groups = useMemo(() => {
-    const m = new Map<string, Entry[]>();
+    const m = new Map<string, GlossaryWord[]>();
     for (const g of items) m.set(letterOf(g.term), [...(m.get(letterOf(g.term)) ?? []), g]);
     return [...m.entries()];
   }, [items]);
 
   // le mot du jour : change chaque jour, le même toute la journée
-  const [today] = useState(() => ENTRIES[Math.floor(Date.now() / 86_400_000) % ENTRIES.length]);
+  const [today] = useState(() => WORDS[Math.floor(Date.now() / 86_400_000) % WORDS.length]);
 
   const jump = (letter: string) =>
     document.getElementById(`g-${letter}`)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+
+  /** Un mot voisin : on enlève les filtres, et on y va dès que la liste entière est affichée. */
+  const [target, setTarget] = useState<string | null>(null);
+  const going = useRef<string | null>(null);
+  const goToWord = (id: string) => {
+    going.current = id;
+    setQ("");
+    setTag(null);
+    setTarget(id);
+  };
+  useEffect(() => {
+    const el = going.current && items.length === WORDS.length ? document.getElementById(`mot-${going.current}`) : null;
+    if (!el) return;
+    going.current = null;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+  }, [items, target, reduced]);
 
   return (
     <div>
       <h1 className="m-0 mb-1 text-2xl">Glossaire</h1>
       <p className="mb-6 mt-0 text-[14.5px]" style={{ color: "var(--ink-soft)" }}>
-        Les {ENTRIES.length} mots du parcours, expliqués simplement.
+        Les {WORDS.length} mots du parcours, expliqués simplement.
       </p>
 
       {/* ── Le mot du jour ───────────────────────────────────────────────────── */}
@@ -98,8 +106,8 @@ export function GlossaryPage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             aria-label="Chercher un mot"
-            placeholder="Chercher un mot…"
-            className="block w-full rounded-full border py-2.5 pl-10 pr-10 text-[14.5px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            placeholder="Chercher un mot, en français ou en anglais…"
+            className="block w-full rounded-full border py-2.5 pl-10 pr-10 [&::-webkit-search-cancel-button]:hidden text-[14.5px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             style={{ borderColor: "var(--line-strong)", background: "var(--paper)", color: "var(--ink)" }}
           />
           {q && (
@@ -119,11 +127,10 @@ export function GlossaryPage() {
         </span>
       </div>
 
-      <div role="radiogroup" aria-label="Partie du cours" className="-mx-5 mb-4 flex gap-1.5 overflow-x-auto px-5 pb-1 md:mx-0 md:flex-wrap md:px-0" style={{ scrollbarWidth: "none" }}>
-        {[null, ...TAGS.map((t) => t.tag)].map((t) => {
+      <div role="radiogroup" aria-label="Partie du cours" className="mb-4 flex flex-wrap gap-1.5">
+        {[null, ...ALL_PARTS.map((p) => p.id)].map((t) => {
           const on = tag === t;
-          const info = t ? tagInfo(t) : null;
-          const color = info ? PART_META[info.part]?.color : "var(--accent)";
+          const color = t ? PART_META[t].color : "var(--accent)";
           return (
             <button
               key={t ?? "tous"}
@@ -132,7 +139,7 @@ export function GlossaryPage() {
               aria-checked={on}
               onClick={() => setTag(t)}
               className="relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13.5px] font-semibold"
-              style={{ borderColor: on ? "transparent" : "var(--line)", color: on ? "#fff" : "var(--ink-soft)", background: "var(--paper)" }}
+              style={{ borderColor: on ? "transparent" : "var(--line)", color: on ? "var(--paper)" : "var(--ink-soft)", background: "var(--paper)" }}
             >
               {on && (
                 <motion.span
@@ -142,8 +149,8 @@ export function GlossaryPage() {
                   transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }}
                 />
               )}
-              {info && <span aria-hidden="true" className="relative h-2 w-2 rounded-full" style={{ background: on ? "#fff" : color }} />}
-              <span className="relative">{info ? info.label : "Tous"}</span>
+              {t && <span aria-hidden="true" className="relative h-2 w-2 rounded-full" style={{ background: on ? "var(--paper)" : color }} />}
+              <span className="relative">{t ? partOf(t).shortLabel : "Tous"}</span>
             </button>
           );
         })}
@@ -174,7 +181,7 @@ export function GlossaryPage() {
               key={letter}
               id={`g-${letter}`}
               aria-label={`Lettre ${letter}`}
-              layout={!reduced}
+              layout={!reduced && items.length < 25}
               initial={reduced ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={reduced ? undefined : { opacity: 0 }}
@@ -186,7 +193,7 @@ export function GlossaryPage() {
               </div>
               <div className="flex min-w-0 flex-col gap-2.5">
                 {list.map((g) => (
-                  <Word key={g.id} g={g} q={fq} reduced={reduced} />
+                  <Word key={g.id} g={g} q={fq} still={reduced || items.length >= 25} reduced={reduced} found={target === g.id} onWord={goToWord} />
                 ))}
               </div>
             </motion.section>
@@ -194,37 +201,28 @@ export function GlossaryPage() {
         </AnimatePresence>
 
         {items.length === 0 && (
-          <div className="flex items-center gap-4 rounded-[22px] border px-5 py-5" style={{ background: "var(--paper)", borderColor: "var(--line)" }}>
-            <Mascot mood="think" size={58} />
-            <div>
-              <p className="m-0 text-[14.5px]">
-                « {q.trim() || "…"} » n&apos;est pas dans le glossaire{tag ? ` (${tagInfo(tag).label})` : ""}.
-              </p>
-              <button
-                type="button"
-                className="btn-ghost btn-sm mt-2"
-                onClick={() => {
-                  setQ("");
-                  setTag(null);
-                }}
-              >
-                Voir tous les mots
-              </button>
-            </div>
-          </div>
+          <p className="mb-4 mt-0 text-[14.5px]" role="status">
+            Aucun mot ne correspond{tag ? ` dans la partie ${partOf(tag).shortLabel}` : ""}.{" "}
+            <button type="button" className="font-semibold underline" style={{ color: "var(--accent)" }} onClick={() => { setQ(""); setTag(null); }}>
+              Voir tous les mots
+            </button>
+          </p>
         )}
+        {typed && !(tag && items.length === 0 && WORDS.some((g) => rank(g, fq) > 0)) && <GlossaryOnline key={typed} word={typed} missing={!items.some((g) => rank(g, fq) >= 2)} />}
       </div>
     </div>
   );
 }
 
 /** Un mot : son nom (la recherche surlignée), sa partie, sa définition, et son exemple s'il en a un. */
-function Word({ g, q, reduced }: { g: Entry; q: string; reduced: boolean }) {
+function Word({ g, q, reduced, still, found, onWord }: { g: GlossaryWord; q: string; reduced: boolean; still: boolean; found: boolean; onWord: (id: string) => void }) {
+  const unlocked = useAppStore((s) => isChapterUnlocked(g.chapter, s.completed));
   const [open, setOpen] = useState(false);
-  const langs = g.example ? Object.keys(g.example) : [];
-  const [lang, setLang] = useState(langs[0] ?? "pseudo");
-  const info = tagInfo(g.tag);
-  const meta = PART_META[info.part];
+  const langs = Object.keys(g.example ?? {}) as GlossaryLang[];
+  const [lang, setLang] = useState<GlossaryLang>(langs[0] ?? "pseudo");
+  const part = partOf(g.part);
+  const meta = PART_META[g.part];
+  const chapter = findChapterEntry(g.chapter)!.chapter;
 
   // le terme, avec la partie cherchée surlignée
   const at = q ? fold(g.term).indexOf(q) : -1;
@@ -243,18 +241,38 @@ function Word({ g, q, reduced }: { g: Entry; q: string; reduced: boolean }) {
 
   return (
     <motion.article
-      layout={reduced ? false : "position"}
-      className="overflow-hidden rounded-2xl border"
-      style={{ background: "var(--paper)", borderColor: "var(--line)", borderLeft: `4px solid ${meta?.color ?? "var(--line)"}` }}
+      id={`mot-${g.id}`}
+      tabIndex={-1}
+      layout={still ? false : "position"}
+      className="scroll-mt-24 overflow-hidden rounded-2xl border outline-none transition-shadow duration-500"
+      style={{ background: "var(--paper)", borderColor: "var(--line)", borderLeft: `4px solid ${meta.color}`, boxShadow: found ? "0 0 0 2px var(--accent)" : "none" }}
     >
       <div className="px-4 py-3.5 md:px-5">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-display m-0 text-[17px] font-semibold">{term}</h2>
-          <span className="rounded-full px-2 py-px text-[11.5px] font-semibold" style={{ background: meta?.soft, color: meta?.color }}>
-            {info.label}
+          <span className="rounded-full px-2 py-px text-[11.5px] font-semibold" style={{ background: meta.soft, color: meta.color }}>
+            {part.shortLabel}
           </span>
+          {fold(g.en) !== fold(g.term) && <span lang="en" className="text-[13px] italic" style={{ color: "var(--ink-soft)" }}>{g.en}</span>}
         </div>
         <div className="mt-1.5 text-[14px] leading-relaxed" style={{ color: "var(--ink-soft)" }} dangerouslySetInnerHTML={{ __html: g.def }} />
+        <p className="m-0 mt-2 text-[13px] leading-relaxed" style={{ color: "var(--ink-soft)" }}>
+          {unlocked ? (
+            <>Appris dans <AppLink to={g.chapter} className="font-semibold" style={{ color: "var(--accent)" }}>{part.shortLabel}, « {chapter.title} »</AppLink></>
+          ) : (
+            <>🔒 Tu l’apprendras dans {part.shortLabel}, « {chapter.title} »</>
+          )}
+        </p>
+        {g.see.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[13px]">
+            <span style={{ color: "var(--ink-soft)" }}>Voir aussi</span>
+            {g.see.map((id) => (
+              <button key={id} type="button" onClick={() => onWord(id)} className="rounded-full px-2.5 py-1 font-semibold" style={{ background: "var(--accent-soft)", color: "var(--accent)" }}>
+                {WORDS.find((w) => w.id === id)!.term}
+              </button>
+            ))}
+          </div>
+        )}
         {g.example && (
           <button
             type="button"
@@ -292,7 +310,7 @@ function Word({ g, q, reduced }: { g: Entry; q: string; reduced: boolean }) {
                       className="rounded-md px-2.5 py-1 text-[12.5px] font-semibold"
                       style={lang === l ? { background: "var(--editor-bg)", color: "var(--editor-ink)" } : { color: "var(--ink-faint)" }}
                     >
-                      {l === "pseudo" ? "Pseudocode" : "Python"}
+                      {LANGS[l]}
                     </button>
                   ))}
                 </div>
@@ -300,7 +318,7 @@ function Word({ g, q, reduced }: { g: Entry; q: string; reduced: boolean }) {
               <pre
                 className="m-0 overflow-x-auto whitespace-pre rounded-xl px-4 py-3 font-mono text-[13px] leading-relaxed"
                 style={{ background: "var(--editor-bg)", color: "var(--editor-ink)" }}
-                dangerouslySetInnerHTML={{ __html: highlightCode(g.example[lang] ?? "", lang === "pseudo" ? "pseudo" : "python") }}
+                dangerouslySetInnerHTML={{ __html: highlightCode(g.example[lang] ?? "", lang) }}
               />
             </div>
           </motion.div>

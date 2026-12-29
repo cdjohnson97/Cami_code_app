@@ -1757,6 +1757,20 @@ Les parties étaient rangées dans l'ordre où elles avaient été écrites. Ord
   en haut d'un chapitre du cours (une case par exercice, trait de lecture) ; `Reveal` : blocs qui arrivent au défilement. Tout est immobile en mouvement réduit.
 - L'ordre des chapitres dans une partie n'a pas bougé : l'histoire de Kya relie chacun au suivant (`story`, `teaser`).
 
+## Glossaire enrichi et recherche en ligne (2026-12-28, 1.34.0)
+
+- `lib/glossary.ts` : `WORDS` = les premiers mots (`GLOSSARY` de `curriculum.ts`) + 80 des parties à missions, avec `en`, `part`, `chapter`, `see`. Un nouveau mot s'ajoute à `NEW` ;
+  `tests/unit/glossary.test.ts` vérifie les liens et **exécute les exemples**.
+- `lib/glossaryOnline.ts` : Vikidia puis Wikipédia par leur API officielle (pas de scraping), nom exact puis recherche. Mieux vaut rien qu'un mauvais article : bon titre (ou synonyme)
+  **et** informatique dans les premières phrases. Wikipédia refuse (429) les demandes en rafale : garder le moins d'appels possible. Source et licence toujours affichées.
+- `GET /api/glossaire?q=` : ouvert sans compte, limité par IP. `glossary_searches` garde le mot, le nombre de recherches et la réponse (une semaine), **jamais qui** ; oublié après
+  90 jours. `/admin` montre les mots les plus demandés (`mostWanted`). Pas testé contre une vraie base.
+
+## Télécharger l'appli Android (2026-12-29, 1.34.0)
+
+Réglages → Application propose `public/telechargements/kyacode.apk` (`InstallCard`, pas dans nos applis ni sur iPhone). `npm run android:apk` y recopie l'APK ; change alors
+`src/lib/androidApk.ts` : `tests/unit/androidApk.test.ts` compare la version à `build.gradle` et la taille au fichier. Chaque nouvel APK ajoute 17 Mo au dépôt : n'en publie que si utile.
+
 ## Commandes utiles
 
 ```bash
