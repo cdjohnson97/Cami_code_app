@@ -17,15 +17,15 @@ export interface PontNatif {
   /** Remplace tous les rappels programmés (lib/rappels.ts) : notifications locales, même fenêtre fermée. */
   programmerRappels(rappels: { id: number; dans: number; titre: string; texte: string; url: string }[]): Promise<void>;
   version(): string;
-  /** Logiciel PC : l'espace classe, prof ou admin (une vue du site, dans la même fenêtre) demande de se déconnecter ou change de thème. */
+  /** L'espace classe, prof ou admin (une vue du site, dans la même fenêtre) demande de se déconnecter ou change de thème. */
   surEspace?(rappel: (m: { type: "deconnexion" } | { type: "theme"; theme: "light" | "dark" }) => void): () => void;
 }
 
 declare global {
   interface Window {
     kyacodeNatif?: PontNatif;
-    /** Vrai dans une page du site affichée par le logiciel PC (electron/espace-preload.cjs). */
-    kyacodeEspace?: boolean;
+    /** Page du site affichée dans une appli : `true` = logiciel PC (electron/espace-preload.cjs), "android" (assets/espace.js). */
+    kyacodeEspace?: boolean | "android";
   }
 }
 
@@ -36,7 +36,9 @@ export function plateforme(): Plateforme {
   return pontNatif()?.plateforme ?? "web";
 }
 /** Le logiciel PC, parcours embarqué ou espace du site affiché dedans. */
-export const dansLogiciel = () => plateforme() === "electron" || (typeof window !== "undefined" && !!window.kyacodeEspace);
+export const dansLogiciel = () => plateforme() === "electron" || (typeof window !== "undefined" && window.kyacodeEspace === true);
+/** Une page du site (espace classe, prof, admin) affichée dans le logiciel PC ou l'appli Android. */
+export const dansEspaceAppli = () => typeof window !== "undefined" && !!window.kyacodeEspace;
 export function estAppli(): boolean {
   return plateforme() !== "web";
 }
