@@ -1789,6 +1789,13 @@ Avant, l'espace s'ouvrait dans le navigateur. `EspacePlugin.java` l'affiche dans
 - `android/app/src/main/assets/espace.js` = l'équivalent d'`espace-preload.cjs` ; un export y passe par le partage d'Android. `kyacodeEspace` vaut `"android"` ou `true` (PC).
 - Essayé avec le vrai pont JS de Capacitor et de faux plugins ; la vue Java elle-même **pas** encore sur un téléphone.
 
+## Installer les applis depuis le site (2026-12-30, 1.34.3, applis 0.2.3)
+
+- `lib/androidApk.ts` : adresses, versions et tailles (testées). L'installeur Windows (125 Mo, trop gros pour git) est joint à la release GitHub `v<version>` sous le nom
+  `KyaCode-Setup-<version>.exe`, avec son `.blockmap` et `latest.yml` : c'est aussi là qu'`electron-updater` cherche les mises à jour. **Publier la release avant le site.**
+- Android : `InstallBanner` propose l'appli (plus la PWA) et ouvre `AndroidGuide`, quatre étapes. iPhone : ajout à l'écran d'accueil, seul moyen permis par Apple.
+- L'histoire de Kya ne s'ouvre plus jamais au lancement (demande de l'utilisateur) ; elle reste dans le menu et sur l'accueil. Carte « Ma classe » de l'accueil : ordinateur seulement.
+
 ## Commandes utiles
 
 ```bash

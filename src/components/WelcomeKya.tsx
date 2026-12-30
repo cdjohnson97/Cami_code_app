@@ -32,14 +32,12 @@ function Typed({ text, reduced }: { text: string; reduced: boolean }) {
 /**
  * First questions to the learner (name, then « prêt » or « prête »), asked by Kya herself, in the
  * spirit of her story. Shown once, until `nameAsked`; never on the story page, which asks the name
- * itself. Someone who has not heard the story yet can go and listen to it first.
+ * itself. The story is never pushed at launch (user's request): it stays in the menu and on the home page.
  */
 export function WelcomeKya() {
   const nameAsked = useAppStore((s) => s.nameAsked);
   const setName = useAppStore((s) => s.setName);
   const setGender = useAppStore((s) => s.setGender);
-  const storySeen = useAppStore((s) => s.kyaStorySeen);
-  const goTo = useAppStore((s) => s.goTo);
   const reduced = !!useReducedMotion();
   const [step, setStep] = useState<"name" | "gender">("name");
   const [draft, setDraft] = useState("");
@@ -162,13 +160,6 @@ export function WelcomeKya() {
           )}
         </AnimatePresence>
 
-        {!storySeen && (
-          <div className="mt-5 border-t pt-4 text-center" style={{ borderColor: "var(--line)" }}>
-            <button type="button" className="btn-ghost btn-sm" onClick={() => goTo("kya")}>
-              🤖 Écouter d&apos;abord l&apos;histoire de Kya
-            </button>
-          </div>
-        )}
       </motion.div>
     </div>
   );
