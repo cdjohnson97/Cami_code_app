@@ -16,6 +16,7 @@ function line(n: number, one: string, many: string) {
   return n ? `${n} ${n > 1 ? many : one}` : null;
 }
 
+/** Ordinateur seulement (demande de l'utilisateur) : sur téléphone, « Ma classe » est dans le menu. La fenêtre des nouveautés, elle, vient partout. */
 export function ClassHomeCard() {
   const news = useClassNews();
   if (!news?.classId) return null;
@@ -28,7 +29,7 @@ export function ClassHomeCard() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         whileHover={{ y: -2 }}
-        className="relative flex items-center gap-3 rounded-(--radius) border px-4 py-3 no-underline"
+        className="relative hidden items-center gap-3 rounded-(--radius) border px-4 py-3 no-underline md:flex"
         style={{ borderColor: "var(--accent-soft)", background: "var(--paper)", color: "var(--ink)" }}
       >
         <span aria-hidden className="flex h-11 w-11 flex-none items-center justify-center rounded-[12px] text-[22px]" style={{ background: "var(--accent-soft)" }}>🏫</span>

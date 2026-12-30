@@ -10,6 +10,16 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.34.3",
+    date: "2026-12-30",
+    title: "KyaCode à installer plus facilement",
+    items: [
+      { emoji: "📱", text: "Sur un téléphone Android, le site te guide étape par étape pour installer l’appli." },
+      { emoji: "💻", text: "Le logiciel Windows se télécharge maintenant dans Réglages, rubrique Application." },
+      { emoji: "🤖", text: "Tu arrives directement sur le parcours. L’histoire de Kya t’attend toujours dans le menu." },
+    ],
+  },
+  {
     version: "1.34.2",
     date: "2026-12-30",
     title: "Ta classe s’ouvre dans l’appli",
