@@ -10,6 +10,14 @@ export type Release = { version: string; date: string; title: string; items: Rel
 
 export const RELEASES: Release[] = [
   {
+    version: "1.34.2",
+    date: "2026-12-30",
+    title: "Ta classe s’ouvre dans l’appli",
+    items: [
+      { emoji: "🏫", text: "Sur l’appli Android 0.2.2, ton espace classe s’ouvre dans l’appli, sans passer par le navigateur. Pour l’avoir, télécharge la nouvelle version dans Réglages, rubrique Application." },
+    ],
+  },
+  {
     version: "1.34.1",
     date: "2026-12-29",
     title: "L’appli reste connectée",

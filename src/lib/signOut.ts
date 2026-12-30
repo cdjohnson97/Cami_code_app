@@ -3,7 +3,7 @@
 import { apiFetch } from "@/lib/api";
 import { deconnexion } from "./authClient";
 import { disablePush } from "./push/client";
-import { estAppli } from "./plateforme";
+import { dansEspaceAppli, estAppli } from "./plateforme";
 import { pickPreferences, pickProgress } from "@/lib/cloud/shape";
 import { useAppStore } from "@/store/useAppStore";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -17,7 +17,8 @@ import { useAuthStore } from "@/store/useAuthStore";
  * forced sign-out instead of silently losing unsynced work.
  */
 export async function signOutSafely({ force = false, staffRole }: { force?: boolean; staffRole?: "teacher" | "admin" } = {}): Promise<boolean> {
-  if (!force) {
+  // Dans l'espace d'une appli, la progression est dans le parcours, qui l'enregistre juste après : ici elle est vide.
+  if (!force && !dansEspaceAppli()) {
     const state = useAppStore.getState();
     const saved = await apiFetch("/api/me", {
       method: "PUT",

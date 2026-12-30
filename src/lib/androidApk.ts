@@ -1,2 +1,2 @@
 /** L'appli Android proposée dans Réglages. À changer à chaque nouvel APK (`npm run android:apk`) ; `size` en Mo. */
-export const ANDROID_APK = { url: "/telechargements/kyacode.apk", version: "0.2.1", size: 17 };
+export const ANDROID_APK = { url: "/telechargements/kyacode.apk", version: "0.2.2", size: 17 };

@@ -1,7 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/api";
-import { dansLogiciel, estAppli } from "@/lib/plateforme";
+import { dansEspaceAppli, dansLogiciel, estAppli } from "@/lib/plateforme";
 import { updatesSupported } from "@/lib/pwa";
 import type { PushKind } from "./kinds";
 
@@ -13,7 +13,7 @@ export type PushSupport = "ok" | "logiciel" | "appli" | "iphone" | "dev" | "non"
 
 export function pushSupport(): PushSupport {
   if (dansLogiciel()) return "logiciel"; // le logiciel demande lui-même ses notifications au serveur (electron/main.cjs)
-  if (estAppli()) return "appli"; // appli Android : pas encore branchée
+  if (estAppli() || dansEspaceAppli()) return "appli"; // appli Android : pas encore branchée
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return /iPhone|iPad/.test(navigator.userAgent) ? "iphone" : "non";
   return updatesSupported() ? "ok" : "dev";
 }
