@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { promptInstall, useInstallState } from "@/lib/pwa";
+import { onAndroid } from "@/lib/androidApk";
+import { useInstallState } from "@/lib/pwa";
+import { AndroidGuide } from "./AndroidGuide";
 
-const DISMISSED_KEY = "cami_install_banner_dismissed";
+const DISMISSED_KEY = "cami_app_banner_dismissed";
 
 function readDismissed() {
   try {
@@ -15,13 +17,16 @@ function readDismissed() {
 }
 
 /**
- * Small "install the app" banner — phones only (hidden from md up), only when installation is
- * actually possible, and gone for good once closed (per device). Réglages keeps the full card.
+ * Small "install the app" banner — phones only (hidden from md up), gone for good once closed (per
+ * device). Android: our app (APK), step by step (AndroidGuide). iPhone: Apple only allows adding the
+ * site to the home screen. Réglages keeps the full card.
  */
 export function InstallBanner() {
-  const { installed, canPrompt, ios } = useInstallState();
+  const { installed, ios } = useInstallState();
   const [dismissed, setDismissed] = useState(readDismissed);
   const [showIosHelp, setShowIosHelp] = useState(false);
+  const [guide, setGuide] = useState(false);
+  const [android] = useState(onAndroid);
 
   function dismiss() {
     setDismissed(true);
@@ -32,9 +37,11 @@ export function InstallBanner() {
     }
   }
 
-  const visible = !installed && !dismissed && (canPrompt || ios);
+  const visible = !installed && !dismissed && (android || ios);
 
   return (
+    <>
+    {guide && <AndroidGuide onClose={(done) => { setGuide(false); if (done) dismiss(); }} />}
     <AnimatePresence>
       {visible && (
         <motion.div
@@ -51,11 +58,11 @@ export function InstallBanner() {
             {/* eslint-disable-next-line @next/next/no-img-element -- tiny static icon */}
             <img src="/icons/icon-192.png" alt="" width={36} height={36} className="flex-none rounded-[9px]" />
             <div className="flex-1 min-w-0 text-[13.5px] leading-snug">
-              <b>Installe KyaCode</b>
-              <span className="block" style={{ color: "var(--ink-soft)" }}>Sur ton écran d&apos;accueil, même sans connexion.</span>
+              <b>{android ? "L’appli KyaCode" : "KyaCode sur ton iPhone"}</b>
+              <span className="block" style={{ color: "var(--ink-soft)" }}>{android ? "Pour coder même sans connexion." : "Sur l’écran d’accueil, même sans connexion."}</span>
             </div>
-            {canPrompt ? (
-              <button className="btn-primary btn-sm" onClick={() => void promptInstall()}>Installer</button>
+            {android ? (
+              <button className="btn-primary btn-sm" onClick={() => setGuide(true)}>Installer</button>
             ) : (
               <button className="btn-primary btn-sm" onClick={() => setShowIosHelp((v) => !v)}>Comment ?</button>
             )}
@@ -76,5 +83,6 @@ export function InstallBanner() {
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   );
 }

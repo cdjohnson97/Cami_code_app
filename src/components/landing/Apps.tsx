@@ -1,6 +1,8 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
+import { ANDROID_APK, WINDOWS_APP } from "@/lib/androidApk";
+import { estAppli } from "@/lib/plateforme";
 import { big, MishkaLive, move, Two, usePlay } from "./kit";
 
 /** Le même parcours sur le téléphone et sur l'ordinateur. De vraies captures de l'appli (public/vitrine/app-*.webp). */
@@ -24,8 +26,14 @@ export function Apps() {
           <div className="absolute -bottom-2 right-0 z-10 hidden sm:block"><MishkaLive mood={step >= 3 ? "clap" : "wave"} size={340} facing={-1} /></div>
         </div>
         <div className="mt-12 grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-3">
-          <Two a="Sur téléphone." b="KyaCode s’installe comme une application, avec ses touches pour écrire du code." className={line} />
-          <Two a="Sur ordinateur." b="Un logiciel Windows, qui vous rappelle de revenir coder." className={line} />
+          <div>
+            <Two a="Sur téléphone." b="KyaCode s’installe comme une application, avec ses touches pour écrire du code." className={line} />
+            {!estAppli() && <a href={ANDROID_APK.url} download className="btn-ghost btn-sm mt-4 inline-block no-underline">Télécharger pour Android ({ANDROID_APK.size} Mo)</a>}
+          </div>
+          <div>
+            <Two a="Sur ordinateur." b="Un logiciel Windows, qui vous rappelle de revenir coder." className={line} />
+            {!estAppli() && <a href={WINDOWS_APP.url} className="btn-ghost btn-sm mt-4 inline-block no-underline">Télécharger pour Windows ({WINDOWS_APP.size} Mo)</a>}
+          </div>
           <Two a="Même sans internet." b="Les leçons s’ouvrent hors connexion. La progression suit le compte." className={line} />
         </div>
       </div>

@@ -258,7 +258,7 @@ export function AppShell() {
         <CloudSync />
         <LiveBeat />
         {/* Le site seulement : une appli (PC, Android) est déjà installée et se met à jour elle-même. */}
-        {!story && !appli && <InstallBanner />}
+        {(!story || route.view === "bienvenue") && !appli && <InstallBanner />}
         {!appli && <UpdatePrompt />}
         {appli && <RappelsNatifs />}
         {!story && !splash && <TeacherNoteBubble />}

@@ -94,8 +94,6 @@ function Nav() {
 const Title = ({ children }: { children: ReactNode }) => <h3 className="m-0 text-[clamp(26px,3vw,36px)] leading-[1.1]" style={{ color: "inherit" }}>{children}</h3>;
 function Doors() {
   const { setEspace } = useAppStore.getState();
-  const known = useAppStore((s) => s.kyaStorySeen || Object.keys(s.completed).length > 0);
-  const [first] = useState(!known);
   const door = "flex flex-col rounded-[26px] p-7 no-underline transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none sm:p-9";
   const pill = "mt-7 self-start rounded-full px-6 py-3 text-[16px] font-semibold";
   return (
@@ -103,7 +101,7 @@ function Doors() {
       <h2 id="titre-entrer" className="m-0 text-[clamp(30px,4.6vw,54px)] leading-[1.06] tracking-[-0.02em]">Par où <span className="whitespace-nowrap">voulez-vous</span> entrer ?</h2>
       <p className="m-0 mt-3 text-[18px]" style={{ color: "var(--ink-soft)" }}>Chaque espace est séparé. Votre choix est gardé, et vous pourrez en changer.</p>
       <div className="mt-9 grid grid-cols-1 gap-4 lg:grid-cols-[1.25fr_1fr]">
-        <AppLink to={first ? "kya" : "home"} onClick={() => setEspace("eleve")} className={`${door} lg:row-span-2`} style={{ background: "var(--accent)", color: "var(--accent-ink)" }}>
+        <AppLink to="home" onClick={() => setEspace("eleve")} className={`${door} lg:row-span-2`} style={{ background: "var(--accent)", color: "var(--accent-ink)" }}>
           <span className="mb-8 self-start rounded-full p-4" style={{ background: "var(--paper)" }}><Mascot variant="2d" mood="wave" size={96} interactive={false} /></span>
           <Title>J’apprends à coder</Title>
           <p className="m-0 mt-3 max-w-[44ch] flex-1 text-[17px] leading-relaxed">Avec ta classe ou tout seul. Tu pars de zéro avec Kya, et tu vas jusqu’au certificat. {totalExerciseCount()} exercices, le premier chapitre sans compte.</p>
@@ -126,7 +124,7 @@ function Doors() {
 
 const QUESTIONS: [q: string, a: string][] = [
   ["Faut-il payer ?", "Non. Le premier chapitre et le premier module professionnel s’ouvrent sans compte. La suite demande un compte, gratuit, pour garder votre progression."],
-  ["Faut-il un ordinateur ?", "Non. Tout se fait aussi sur un téléphone, avec une barre de symboles pour écrire du code. KyaCode peut s’installer sur l’écran d’accueil depuis les Réglages."],
+  ["Faut-il un ordinateur ?", "Non. Tout se fait aussi sur un téléphone, avec une barre de symboles pour écrire du code. Une appli Android et un logiciel Windows existent aussi : les liens sont sur cette page."],
   ["Je n’ai jamais codé. C’est pour moi ?", "Oui. Le parcours commence par des consignes en français, avant le moindre mot de Python."],
   ["KyaCode Pro demande-t-il de savoir coder ?", "Non. On y apprend à bien demander, à vérifier une réponse, à protéger les données, à construire un agent et à automatiser une tâche."],
   ["Je n’ai ni école ni classe. Je peux m’inscrire ?", "Oui. Un compte gratuit suffit pour suivre tout le parcours, à votre rythme, jusqu’au certificat. Vous pourrez rejoindre une classe plus tard."],
