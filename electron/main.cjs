@@ -230,8 +230,13 @@ function sortDeLEspace(adresse) {
 const attente = () =>
   `data:text/html;charset=utf-8,${encodeURIComponent(`<body style="margin:0;height:100vh;display:grid;place-items:center;font:600 15px system-ui;background:${sombre ? "#0F1622" : "#F4F7FB"};color:${sombre ? "#A9B8CB" : "#4A5B70"}">Ouverture de ton espace…`)}`;
 
+// Pas encore connecté·e : la connexion se fait dans le navigateur, puis l'espace demandé s'ouvre ici (kyacode:jeton:ecrire).
+let espaceDemande = null;
 function ouvrirEspace(chemin) {
-  if (!lireJeton()) return seConnecter();
+  if (!lireJeton()) {
+    espaceDemande = { chemin, quand: Date.now() };
+    return seConnecter();
+  }
   if (!fenetre) creerFenetre();
   const adresse = SERVEUR + chemin;
   if (espace) return void espace.webContents.loadURL(adresse).catch(() => undefined);
@@ -395,7 +400,11 @@ ipcMain.handle("kyacode:jeton:ecrire", async (_e, jeton) => {
   fermerEspace();
   ecrireReglages({ depuis: undefined });
   await sessionEspace().clearStorageData();
-  if (jeton) void releverNotifs();
+  if (!jeton) return;
+  void releverNotifs();
+  const demande = espaceDemande;
+  espaceDemande = null;
+  if (demande && Date.now() - demande.quand < 10 * 60_000) ouvrirEspace(demande.chemin);
 });
 ipcMain.handle("kyacode:externe", (_e, url) => {
   const u = new URL(url);

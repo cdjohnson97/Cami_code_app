@@ -6,12 +6,27 @@ import { registerPlugin, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Preferences } from "@capacitor/preferences";
 import { StatusBar } from "@capacitor/status-bar";
+import { cheminEspace, destination } from "@/lib/app/espaces";
 import type { PontNatif } from "@/lib/plateforme";
+import { alertError } from "@/lib/swal";
 
 /** Peint ce qu'on voit derrière les barres transparentes d'Android 15 et plus (FondPlugin.java). */
 const Fond = registerPlugin<{ peindre(o: { couleur: string }): Promise<void> }>("Fond");
 
+/** L'espace classe, prof ou admin, dans une vue posée sur le parcours (EspacePlugin.java). */
+interface EspacePlugin {
+  ouvrir(o: { serveur: string; chemin: string; jeton: string; sombre: boolean }): Promise<void>;
+  fermer(): Promise<void>;
+  retour(): Promise<{ gere: boolean }>;
+  oublier(o: { serveur: string }): Promise<void>;
+  addListener(nom: "sortie", f: (e: { url: string }) => void): Promise<unknown>;
+  addListener(nom: "theme", f: (e: { theme: "light" | "dark" }) => void): Promise<unknown>;
+  addListener(nom: "echec", f: (e: { code: number }) => void): Promise<unknown>;
+}
+const Espace = registerPlugin<EspacePlugin>("Espace");
+
 const CLE_JETON = "kyacode_jeton";
+const CLE_DEMANDE = "kyacode_espace_demande";
 const SERVEUR = process.env.NEXT_PUBLIC_APP_URL || "https://cami-ze8d.onrender.com";
 
 /** `kyacode://auth?code=…` → le code, sinon null. */
@@ -45,8 +60,37 @@ export function installerPontCapacitor(): void {
     if (url) window.history.pushState(null, "", url);
   });
 
-  // Bouton retour d'Android : page précédente du parcours, sinon on quitte.
-  void App.addListener("backButton", ({ canGoBack }) => {
+  // ---------- l'espace classe, prof ou admin ----------
+  const lireJeton = async () => (await Preferences.get({ key: CLE_JETON })).value;
+  const surEspace = new Set<Parameters<NonNullable<PontNatif["surEspace"]>>[0]>();
+  const seConnecter = () => Browser.open({ url: `${SERVEUR}/app-connexion?retour=${encodeURIComponent("kyacode://auth")}` });
+  const ouvrirEspace = async (chemin: string) => {
+    const jeton = await lireJeton();
+    if (!jeton) {
+      // La connexion se fait dans le navigateur ; l'espace demandé s'ouvre au retour (ecrireJeton).
+      localStorage.setItem(CLE_DEMANDE, JSON.stringify({ chemin, quand: Date.now() }));
+      return void (await seConnecter());
+    }
+    await Espace.ouvrir({ serveur: SERVEUR, chemin, jeton, sombre: themeSombre() });
+  };
+  const ouvrir = async (url: string) => {
+    const d = destination(url, SERVEUR);
+    if (d.ou === "espace") await ouvrirEspace(d.chemin);
+    else if (d.ou === "parcours") window.history.pushState(null, "", d.chemin);
+    else if (d.ou === "connexion") await seConnecter();
+    else if (d.ou === "deconnexion") surEspace.forEach((f) => f({ type: "deconnexion" }));
+    else if (d.ou === "navigateur") await Browser.open({ url: d.url });
+  };
+  void Espace.addListener("sortie", ({ url }) => void ouvrir(url));
+  void Espace.addListener("theme", ({ theme }) => surEspace.forEach((f) => f({ type: "theme", theme })));
+  void Espace.addListener("echec", ({ code }) => {
+    if (code === 401) void seConnecter();
+    else void alertError("Ton espace ne s’ouvre pas. Il a besoin d’internet : vérifie ta connexion, puis réessaie. Le parcours, lui, marche sans internet.");
+  });
+
+  // Bouton retour d'Android : page précédente de l'espace ouvert ou du parcours, sinon on quitte.
+  void App.addListener("backButton", async ({ canGoBack }) => {
+    if ((await Espace.retour().catch(() => null))?.gere) return;
     if (canGoBack && window.location.pathname !== "/") window.history.back();
     else void App.exitApp();
   });
@@ -57,13 +101,22 @@ export function installerPontCapacitor(): void {
   const pont: PontNatif = {
     plateforme: "android",
     serveur: SERVEUR,
-    lireJeton: async () => (await Preferences.get({ key: CLE_JETON })).value,
+    lireJeton,
     ecrireJeton: async (jeton) => {
       if (jeton) await Preferences.set({ key: CLE_JETON, value: jeton });
       else await Preferences.remove({ key: CLE_JETON });
+      await Espace.oublier({ serveur: SERVEUR }).catch(() => {});
+      const demande = JSON.parse(localStorage.getItem(CLE_DEMANDE) ?? "null") as { chemin: string; quand: number } | null;
+      localStorage.removeItem(CLE_DEMANDE);
+      const chemin = cheminEspace(demande?.chemin);
+      if (jeton && chemin && Date.now() - demande!.quand < 10 * 60_000) await ouvrirEspace(chemin);
     },
     ouvrirExterne: async (url) => {
-      if (/^https?:\/\//.test(url)) await Browser.open({ url });
+      await ouvrir(url);
+    },
+    surEspace: (rappel) => {
+      surEspace.add(rappel);
+      return () => surEspace.delete(rappel);
     },
     surConnexion: (rappel) => {
       ecouteurs.add(rappel);
@@ -93,13 +146,15 @@ export function installerPontCapacitor(): void {
   suivreTheme();
 }
 
+const themeSombre = () => document.documentElement.dataset.theme === "dark" || (document.documentElement.dataset.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+
 /** Les barres du haut et du bas d'Android prennent la couleur du thème (clair ou sombre). */
 function suivreTheme(): void {
   let derniere = "";
   const appliquer = () => {
     const styles = getComputedStyle(document.documentElement);
     const fond = styles.getPropertyValue("--sidebar").trim();
-    const sombre = document.documentElement.dataset.theme === "dark" || (document.documentElement.dataset.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+    const sombre = themeSombre();
     if (!/^#[0-9a-f]{6}$/i.test(fond) || fond + sombre === derniere) return;
     derniere = fond + sombre;
     void StatusBar.setBackgroundColor({ color: fond }).catch(() => {}); // Android 14 et avant

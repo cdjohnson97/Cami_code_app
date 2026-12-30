@@ -1776,8 +1776,18 @@ Réglages → Application propose `public/telechargements/kyacode.apk` (`Install
 `GET /api/app/presence` lisait `auth()` (cookie du site seulement) et répondait 401 aux applis ; `apiFetch` effaçait alors leur jeton, et plus rien ne s'enregistrait
 (« Sauvegarde impossible ») alors que le réseau marchait. Règles : une route d'API n'appelle jamais `auth()` elle-même (`currentUserId` ou `userIdFromRequest`, vérifié par
 `tests/unit/appSession.test.ts`) ; seul un 401 de `/api/me` fait oublier le jeton, et il envoie `SESSION_PERDUE` (`lib/api.ts`), que `CloudSync` traduit en « non connecté·e ».
+Logiciel PC : il embarque ce code, donc un ancien `.exe` garde la panne même si le serveur est à jour (réparé dans le 0.2.2, 2026-12-30). Sans jeton, « Espace élève » passe par le
+navigateur pour la connexion, puis `espaceDemande` (`main.cjs`) ouvre l’espace dans le logiciel. Essayé avec Playwright `_electron` : attendre `kyacode:pret` avant d’envoyer un code.
 Menu (`Sidebar`), en grille d’icônes (parties et pages sur 3 colonnes, chapitres sur 2, sous la rangée de leur partie ; demande de l’utilisateur) : `Highlight` = fond qui glisse (`layoutId`), mesuré dans le menu grâce à `layoutRoot` ; petites animations `menu-*` dans `globals.css`. Réglages : la barre de
 sections n'existe plus sous 768 px (demande de l'utilisateur).
+
+## Espace classe, prof et admin dans l'appli Android (2026-12-30, 1.34.2, appli 0.2.2)
+
+Avant, l'espace s'ouvrait dans le navigateur. `EspacePlugin.java` l'affiche dans une seconde vue posée sur le parcours (cachée dessous, donc animations en pause).
+- `GET /api/app/session?vers=/eleve` échange le jeton de l'appli (en-tête obligatoire) contre le cookie de session du site, un jour. Le serveur doit être en 1.34.2 **avant** l'appli 0.2.2.
+- `lib/app/espaces.ts` (testé) décide où va une adresse ; la liste des pages d'espace est recopiée dans `EspacePlugin.java` et `electron/main.cjs` : change les trois.
+- `android/app/src/main/assets/espace.js` = l'équivalent d'`espace-preload.cjs` ; un export y passe par le partage d'Android. `kyacodeEspace` vaut `"android"` ou `true` (PC).
+- Essayé avec le vrai pont JS de Capacitor et de faux plugins ; la vue Java elle-même **pas** encore sur un téléphone.
 
 ## Commandes utiles
 
